@@ -77,6 +77,11 @@
     // the media view's artwork placeholder, and the two lines the apps grid writes as it changes
     'Artwork': 'الغلاف',
     'No apps yet. Use Add to pin your favourites.': 'لا تطبيقات بعد. استخدم إضافة لتثبيت ما تحب.',
+    'Drag files onto the island to keep them handy, then drag them out anywhere.':
+      'اسحب الملفات إلى الجزيرة لتبقى في متناولك، ثم اسحبها خارجها إلى أي مكان.',
+    'Copied text shows up here': 'النص المنسوخ يظهر هنا',
+    'Offline': 'غير متصل',
+    'Ethernet': 'إيثرنت',
   };
   // lines the app writes with a count inside them: matched by pattern, in both directions
   const RULES = [
