@@ -48,7 +48,7 @@ jobs:
 
       - name: Build the installer
         shell: pwsh
-        run: powershell -ExecutionPolicy Bypass -File nova-next\installer\build.ps1
+        run: powershell -ExecutionPolicy Bypass -File installer\build.ps1
 
       - name: Keep the installer
         uses: actions/upload-artifact@v4
