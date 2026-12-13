@@ -1,95 +1,45 @@
 <div align="center">
 
-# Nova Island
+# Finish Island
 
 **A living island for your Windows desktop.**
 
-Your music, apps, files and alerts in one glass capsule at the top of your screen — with Nova, a little companion who keeps you company.
+Your music, apps, files and alerts in one capsule at the top of your screen.
 
-[**Download for Windows**](https://nova-tech-kit.github.io/nova-island/) · [Microsoft Store](https://apps.microsoft.com/detail/9PHV3N1V2H7M) · Free and open source (GPL v3)
-
-[![Latest release](https://img.shields.io/github/v/release/NOVA-TECH-KIT/nova-island?style=for-the-badge&label=Version&color=3b82f6&labelColor=1c1a2e)](../../releases/latest)
-[![Stars](https://img.shields.io/github/stars/NOVA-TECH-KIT/nova-island?style=for-the-badge&label=Stars&color=f472b6&labelColor=1c1a2e&logo=github&logoColor=white)](../../stargazers)
-[![Support on Ko-fi](https://img.shields.io/badge/Support-Ko--fi-ff5e5b?style=for-the-badge&labelColor=1c1a2e&logo=kofi&logoColor=white)](https://ko-fi.com/binamer)
-[![Join on Telegram](https://img.shields.io/badge/Join-Telegram-2aabee?style=for-the-badge&labelColor=1c1a2e&logo=telegram&logoColor=white)](https://t.me/nova4apps)
-
-![Meet Nova Island](promo/en/01-hero.png)
+[**Download for Windows**](https://github.com/ahmedgared/finish-island/releases/latest) · Free and open source (GPL v3)
 
 </div>
 
-## Features
+## About
 
-### Say hi to Nova
-A little companion who lives in your island. Nova keeps you company while you focus, welcomes you back, cheers your wins, and reminds you to drink water and rest your eyes.
+Finish Island is a modified build of **Nova Island**, the open source Windows island app by
+NOVA-TECH-KIT (<https://github.com/NOVA-TECH-KIT/nova-island>), used and redistributed here under
+the GNU General Public License v3.
 
-![Nova](promo/en/02-nova.png)
+This repository is an independent project. It is not affiliated with, endorsed by or maintained by
+the original authors, and it is not a GitHub fork of their repository: the full source of this build
+lives here.
 
-### Keeps playing while you browse
-Title, artwork and live waveforms of whatever is playing, plus a floating mini player in one click.
+Changes in this build: it presents as Finish Island, the island itself is translated to Arabic
+(right-to-left), every part of the island can be re-coloured, re-sized and moved from
+Settings › Island, the updater reads this repository's releases, and the layout was redesigned.
 
-![Browser](promo/en/03-browser.png)
+The original copyright notices and the GPL v3 licence are kept in this source tree. See
+[LICENSE](LICENSE) and the notices in the source files.
 
-### Never miss a prayer
-Prayer times with a heads-up before the adhan, plus dhikr, du'a and Qur'an verses in the KFGQPC Hafs script, as often as you choose.
+## Build
 
-![Prayer](promo/en/06-faith.png)
+Requires Rust, Node and the WebView2 runtime. The Windows build runs on GitHub Actions:
 
-### Downloads, at a glance
-Progress, speed and time left while you work, with IDM Nova — pause, resume or open a file in one click.
-
-![Downloads](promo/en/04-downloads.png)
-
-### Make it yours
-13 free themes in Settings → Themes, from liquid glass to pure black, sakura pink and pixel green. None of them makes Nova heavier, and the solid ones are even lighter.
-
-![Themes](promo/en/08-themes.png)
-
-### Smart about what you do
-Copy a link, a sum or a color and the island knows what to do with it. It also lets you know when an app turns on your mic or camera.
-
-![Smart](promo/en/05-smart.png)
-
-### Your island, your way
-Turn on only what you need from one simple settings window. Vertical on the screen edge, hides in full screen, starts with Windows.
-
-![Settings](promo/en/07-settings.png)
-
-## Install
-
-1. Download **Nova Island** from [the website](https://nova-tech-kit.github.io/nova-island/), or get it from the [Microsoft Store](https://apps.microsoft.com/detail/9PHV3N1V2H7M).
-2. Run it. With the direct download, Windows may show "Windows protected your PC" because the app is not code-signed yet — choose **More info → Run anyway**. The Store version doesn't show it.
-3. The island appears at the top of your screen. Press **Ctrl + Alt + I** to open it.
-
-Requires Windows 10 or 11 (64-bit).
-
-## Build from source
-
-Nova Island is written in Rust; the app is in [`nova-next/`](nova-next/). You need Windows 10/11 and
-[Rust](https://rustup.rs) (MSVC toolchain):
-
-```bash
+```
 cd nova-next
-cargo build --release -p nova-app     # target/release/nova-island.exe
+cargo build --release
 ```
 
-Everything else (how the pages and the app fit together, tests, the installers) is in
-[nova-next/README.md](nova-next/README.md). Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+The installer is built with NSIS (`nova-next/installer/nsis/nova-island.nsi`); the CI workflow in
+`.github/workflows` produces the setup `.exe` and the `latest.yml` update manifest.
 
-## Support Nova Island ☕
+## Licence
 
-Nova Island is free, with no ads and no tracking, and it always will be. If it makes your day a little better, you can buy us a coffee:
-
-- **Ko-fi** (cards, PayPal): [ko-fi.com/binamer](https://ko-fi.com/binamer)
-- **InstaPay** (Egypt): [Send via InstaPay](https://ipn.eg/S/binamerbm/instapay/38txJO)
-
-Stars ⭐ and sharing it with a friend help a lot too.
-
-## License
-
-Nova Island is free software, licensed under the [GNU General Public License v3.0](LICENSE).
-
-Copyright © 2026 Nova Island by AmerTech.
-
-The Qur'an font in `fonts/` (KFGQPC HAFS Uthmanic Script by the King Fahd Glorious Quran Printing Complex) is included unmodified under its own license — see [fonts/KFGQPC-LICENSE.txt](fonts/KFGQPC-LICENSE.txt). It is not covered by the GPL. The Aref Ruqaa font in `nova-next/assets/fonts/` is under the SIL Open Font License — see [OFL.txt](nova-next/assets/fonts/OFL.txt).
-
-The name "Nova Island" and its logo are not covered by the GPL; please use a different name for modified versions.
+GNU General Public License v3.0. Nova Island and this build are distributed under the same licence;
+the source stays published here.

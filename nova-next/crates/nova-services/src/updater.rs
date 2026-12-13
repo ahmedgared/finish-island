@@ -17,7 +17,7 @@ use crate::ctx::{now_ms, Ctx, Wake};
 // (3.0.1) this fork's own releases, never the upstream project's: upstream publishes a build
 // that would replace this one. Until a release here carries latest.yml (electron-builder's
 // manifest), a check finds nothing to offer and offers nothing.
-pub const FEED: &str = "https://github.com/ahmedgared/nova-island/releases/latest/download/";
+pub const FEED: &str = "https://github.com/ahmedgared/finish-island/releases/latest/download/";
 const FIRST_MS: u64 = 60 * 1000;
 const EVERY_MS: u64 = 6 * 60 * 60 * 1000;
 const DAY_MS: f64 = 24.0 * 60.0 * 60.0 * 1000.0;
