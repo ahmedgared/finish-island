@@ -27,7 +27,7 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "CompanyName", "AmerTech"
+      VALUE "CompanyName", "Finish"
       VALUE "FileDescription", "Finish Island"
       VALUE "FileVersion", "{v}"
       VALUE "InternalName", "Nova Island"
