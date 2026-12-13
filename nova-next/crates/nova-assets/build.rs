@@ -56,25 +56,6 @@ const PATCHES: &[(&str, &str, &str)] = &[
 ", "  <link rel=\"stylesheet\" href=\"prefs.css\">
   <link rel=\"stylesheet\" href=\"prefs-2.css\">
 "),
-    (
-        "prefs/index.html",
-        "      <button class=\"side-social\" data-support=\"facebook\" title=\"facebook.com/nova4kit\">
-        <svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 8.5V6.8c0-.8.2-1.3 1.4-1.3H17V2.6A21 21 0 0 0 14.6 2.5C12.2 2.5 10.6 4 10.6 6.6v1.9H8v3.2h2.6V21.5H14v-9.8h2.6l.4-3.2H14Z\"/></svg>
-        <span>Nova on Facebook</span>
-      </button>
-",
-        "      <div class=\"side-socials\">
-      <button class=\"side-social\" data-support=\"facebook\" title=\"facebook.com/nova4kit\">
-        <svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 8.5V6.8c0-.8.2-1.3 1.4-1.3H17V2.6A21 21 0 0 0 14.6 2.5C12.2 2.5 10.6 4 10.6 6.6v1.9H8v3.2h2.6V21.5H14v-9.8h2.6l.4-3.2H14Z\"/></svg>
-        <span>Facebook</span>
-      </button>
-      <button class=\"side-social tg\" data-support=\"telegram\" title=\"t.me/nova4apps\">
-        <svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M21.4 3.7 2.9 10.9c-1.2.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.5c.2.6.4.9.9.9.4 0 .6-.2.9-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.2-15c.3-1.3-.5-1.9-1.6-1.6Zm-11.9 11-.4 3.6-1.4-4.6L18 7.3l-8.5 7.4Z\"/></svg>
-        <span>Telegram</span>
-      </button>
-      </div>
-",
-    ),
     // Reminders and scenes (water, the adhan) that never left (1.8.1): hovering pauses their
     // countdown, and a card that opened under a mouse resting there (the browser's tabs) counted
     // as hovered, so it stayed until the mouse moved. Now only a mouse that moved since the card
@@ -314,7 +295,7 @@ const PATCHES: &[(&str, &str, &str)] = &[
       <section id="companion" class="page">
         <h1>Companion</h1>
         <div class="group">
-          <h2>Nova</h2>
+          <h2>Your companion</h2>
           <div class="card">
             <label class="row"><b>Eyes</b><input type="checkbox" class="sw" data-feature="novaEyes"></label>
             <label class="row"><b>At the adhan</b><input type="checkbox" class="sw" data-feature="novaPrayer"></label>

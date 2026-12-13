@@ -1,12 +1,11 @@
-/* The island's own look, on top of style.css (1.7), style-2.css (1.8) and themes.css.
-   Loaded last, so it wins where it speaks.
+/* The iPhone Dynamic Island look, on top of style.css (1.7) and style-2.css (1.8).
+   Loaded last, so it wins where it speaks: a black pill, iOS springs, iOS type and colours.
+   Everything here is colour, size and motion; no behaviour lives in this file.
 
-   3.2: the layout itself is different, not just the colours.
-     - the views moved to a dock at the bottom, with the quick actions beside them
-     - the open card has a header (app, clock), the content, then the dock
-     - the media view is a large squircle cover with the words beside it, a thin line under both
-   The surface belongs to the theme; every part can also be overridden by Settings › Island ›
-   Customise, which writes the --lk-* variables (views/look.js) on :root. */
+   3.1: the surface belongs to the theme (themes.css + themes-3.css). This file only stops the
+   screen capture behind the island and points every theme at its own solid look, so a theme is
+   never a see-through wash over a blurred desktop. A theme may also set its own corner geometry
+   (--th-r, --th-r-lg) and its own accent (--th-accent). */
 
 :root {
   /* iOS system colours */
@@ -42,18 +41,11 @@
   --fill-3: rgba(255, 255, 255, .18);
   --card: rgba(255, 255, 255, .06);
   --card-stroke: rgba(255, 255, 255, .07);
-
-  /* the knobs Settings › Customise turns; every one has a sane default */
-  --lk-text-fs: 1;
-  --lk-art: 1;
-  --lk-prog-h: 4px;
 }
 
 /* ---- no screen capture behind the island: the theme paints the surface ---- */
 #bd { opacity: 0 !important; }
-body[data-theme] .clip { background: var(--lk-pill-bg, var(--th-bg, var(--th-solid, #000))); }
-body[data-theme] #island.expanded .clip,
-body[data-theme] #island.peek .clip { background: var(--lk-exp-bg, var(--lk-pill-bg, var(--th-bg, var(--th-solid, #000)))); }
+body[data-theme] .clip { background: var(--th-bg, var(--th-solid, #000)); }
 body[data-theme] .tint,
 body[data-theme] #island.expanded .tint,
 body[data-theme] #island.peek .tint,
@@ -70,118 +62,61 @@ body[data-theme] #island.moving .tint { background: transparent !important; }
   box-shadow: 0 1px 1px rgba(0, 0, 0, .28), 0 18px 44px -12px rgba(0, 0, 0, .72);
 }
 
-/* the theme's (or the user's) text and accent */
+/* the theme's text and accent, unless it has none */
 body[data-theme] {
-  --text-1: var(--lk-text, var(--th-text, #fff));
-  --text-2: var(--lk-text-soft, var(--th-soft, rgba(255, 255, 255, .6)));
+  --text-1: var(--th-text, #fff);
+  --text-2: var(--th-soft, rgba(255, 255, 255, .6));
   --text-3: var(--th-text-3, var(--th-soft, rgba(255, 255, 255, .34)));
-  --accent-rgb: var(--lk-accent, var(--th-accent, 10, 132, 255));
+  --accent-rgb: var(--th-accent, 10, 132, 255);
 }
 
-/* ---- where the island sits, and how big it is ---- */
-#island {
-  left: calc(var(--x, 202px) + var(--lk-x, 0px));
-  top: calc(var(--y, 8px) + var(--lk-y, 0px));
-  transition:
-    width var(--dur-morph) var(--spring), height var(--dur-morph) var(--spring),
-    left var(--dur-morph) var(--spring), top var(--dur-morph) var(--spring);
-}
+/* ---- the pill's corners: round ends by default, the theme may square them ---- */
 #island.idle,
 #island.compact,
 #island.toast,
 #island.vertical.idle,
 #island.vertical.compact,
-#island.vertical.toast {
-  --r: var(--lk-pill-r, var(--th-r, calc(var(--h) / 2)));
-  --h: calc(var(--lk-pill-h, 32px));
-}
-#island.peek { --r: var(--lk-exp-r, var(--th-r-lg, 36px)); }
-#island.expanded { --r: var(--lk-exp-r, var(--th-r-lg, 42px)); --h: 280px; }
+#island.vertical.toast { --r: var(--th-r, calc(var(--h) / 2)); }
+#island.peek { --r: var(--th-r-lg, 36px); }
+#island.expanded { --r: var(--th-r-lg, 42px); --h: 276px; }
 #island.reminder { --r: 36px; }
 #island.scene { --r: 34px; }
+
+/* ---- the morph ---- */
+#island {
+  transition:
+    width var(--dur-morph) var(--spring), height var(--dur-morph) var(--spring),
+    left var(--dur-morph) var(--spring), top var(--dur-morph) var(--spring);
+}
 /* iOS collapses a touch faster than it opens, and without the overshoot */
 #island.shrinking { transition-duration: .34s; transition-timing-function: cubic-bezier(.4, 0, .2, 1); }
 .clip { transition: border-radius var(--dur-morph) var(--spring), box-shadow .4s var(--ease-out), transform .3s var(--spring); }
 
-/* ---- iOS type scale (the size knob scales the lot) ---- */
+/* ---- iOS type scale ---- */
 body { letter-spacing: -.012em; }
-.i-strong { font-size: calc(13.5px * var(--lk-text-fs, 1)); font-weight: 600; letter-spacing: -.02em; }
-.i-soft { font-size: calc(12px * var(--lk-text-fs, 1)); letter-spacing: -.01em; }
-.title { font-size: calc(15px * var(--lk-text-fs, 1)); font-weight: 600; letter-spacing: -.022em; }
-.sub { font-size: calc(12.5px * var(--lk-text-fs, 1)); letter-spacing: -.01em; }
-.clock-time b { font-size: calc(14px * var(--lk-text-fs, 1)); font-weight: 600; letter-spacing: -.02em; }
-.clock-time span { font-size: calc(11px * var(--lk-text-fs, 1)); letter-spacing: 0; }
-.chip { font-size: calc(11.5px * var(--lk-text-fs, 1)); font-weight: 590; letter-spacing: -.01em; }
-.c-time { font-size: calc(13.5px * var(--lk-text-fs, 1)); letter-spacing: -.02em; }
+.i-strong { font-size: 13.5px; font-weight: 600; letter-spacing: -.02em; }
+.i-soft { font-size: 12px; letter-spacing: -.01em; }
+.title { font-size: 15px; font-weight: 600; letter-spacing: -.022em; }
+.sub { font-size: 12.5px; letter-spacing: -.01em; }
+.clock-time b { font-size: 14px; font-weight: 600; letter-spacing: -.02em; }
+.clock-time span { font-size: 11px; letter-spacing: 0; }
+.tab { font-size: 12px; font-weight: 590; letter-spacing: -.01em; }
+.chip { font-size: 11.5px; font-weight: 590; letter-spacing: -.01em; }
+.c-time { font-size: 13.5px; letter-spacing: -.02em; }
 
-/* ---- the open card: header, content, dock ---- */
-.l-expanded { padding: 12px 16px 12px; gap: 0; }
-.topbar { grid-template-columns: 1fr auto; height: 26px; margin-bottom: 8px; }
-.view { padding: 0 2px; }
-
-/* the dock: the views, and the quick actions beside them */
-.dock { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex: none; }
-.dock-acts { display: flex; gap: 4px; flex: none; }
-.dock-acts .qa {
-  width: 30px;
-  height: var(--lk-btn-h, 30px);
-  border-radius: var(--lk-btn-r, 9px);
-  display: grid;
-  place-items: center;
-  background: var(--fill-1);
-  color: var(--text-2);
-  transition: background var(--dur-fast) ease, color var(--dur-fast) ease, transform .2s var(--spring);
-}
-.dock-acts .qa:hover { background: var(--fill-2); color: var(--text-1); }
-.dock-acts .qa:active { transform: scale(.94); }
-.dock-acts .qa.on { color: rgb(var(--accent-rgb)); background: rgba(var(--accent-rgb), .16); }
-.dock-acts .qa svg { width: 15px; height: 15px; }
-.dock .seg { flex: 1; min-width: 0; }
-
-/* the tabs themselves: a filled thumb, iOS weight */
-.seg { background: var(--seg-bg, rgba(118, 118, 128, .24)); box-shadow: none; border-radius: var(--lk-tab-r, 99px); }
+/* ---- iOS controls: a filled thumb, no glassy sheen ---- */
+.seg { background: var(--seg-bg, rgba(118, 118, 128, .24)); box-shadow: none; }
 .seg-thumb {
-  background: var(--lk-tab-accent, var(--seg-thumb, rgba(99, 99, 105, .92)));
+  background: var(--seg-thumb, rgba(99, 99, 105, .92));
   box-shadow: 0 .5px 0 rgba(255, 255, 255, .06);
-  border-radius: var(--lk-tab-r, 99px);
   transition: transform .42s var(--spring), width .42s var(--spring);
 }
-.tab { font-size: calc(12px * var(--lk-tab-fs, 1)); font-weight: 590; letter-spacing: -.01em; color: var(--tab-off, rgba(255, 255, 255, .56)); border-radius: var(--lk-tab-r, 99px); }
-.tab.active, .tab.on { color: var(--text-1); }
-.tab span { max-width: 0; }
+.tab { color: var(--tab-off, rgba(255, 255, 255, .56)); }
+.tab.active, .tab.on { color: #fff; }
 
-/* ---- the media view: a big squircle cover, the words beside it, a thin line under both ---- */
-#v-media .media {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 8px 14px;
-  align-items: center;
-  padding: 2px 0 0;
-  height: 100%;
-}
-#v-media .m-body { display: contents; }
-#v-media .art-wrap { grid-column: 1; grid-row: 1; }
-#v-media .m-art,
-#v-media .m-art-glow {
-  width: calc(84px * var(--lk-art, 1));
-  height: calc(84px * var(--lk-art, 1));
-  border-radius: var(--lk-art-r, 20px);
-}
-#v-media .m-art { box-shadow: 0 8px 22px -8px rgba(0, 0, 0, .7); }
-#v-media .m-head { grid-column: 2; align-items: center; }
-#v-media #m-title { font-size: calc(17px * var(--lk-text-fs, 1)); }
-#v-media #m-artist { font-size: calc(12.5px * var(--lk-text-fs, 1)); }
-#v-media #m-progress { grid-column: 1 / -1; grid-row: 2; }
-#v-media .controls { grid-column: 1 / -1; grid-row: 3; }
-#v-media .progress { gap: 8px; }
-#v-media #m-bar { height: var(--lk-prog-h, 4px); }
-#v-media #m-bar .fill, #v-media #m-bar b { background: var(--lk-prog, rgb(var(--accent-rgb))); }
-#v-media .empty { flex-direction: column; align-items: center; text-align: center; gap: 10px; justify-content: center; }
-#v-media .empty .empty-ico { width: 44px; height: 44px; border-radius: 14px; }
-
-/* ---- the compact pill: what is playing, and the next prayer beside it ---- */
+/* ---- 3.1: what is playing, and the next prayer beside it, in one pill ---- */
 .c-prayer {
-  font-size: calc(11.5px * var(--lk-text-fs, 1));
+  font-size: 11.5px;
   font-weight: 590;
   letter-spacing: -.01em;
   color: var(--text-2);
@@ -201,6 +136,28 @@ body { letter-spacing: -.012em; }
   vertical-align: middle;
 }
 
+/* ---- 3.1: the quick actions under the tabs ---- */
+.quick { display: flex; gap: 6px; margin-top: 10px; flex: none; }
+.quick .qa {
+  flex: 1;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 10px;
+  background: var(--fill-1);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 590;
+  letter-spacing: -.01em;
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease, transform .2s var(--spring);
+}
+.quick .qa:hover { background: var(--fill-2); color: var(--text-1); }
+.quick .qa:active { transform: scale(.97); }
+.quick .qa.on { color: rgb(var(--accent-rgb)); background: rgba(var(--accent-rgb), .16); }
+.quick .qa svg { width: 14px; height: 14px; flex: none; }
+
 /* ---- the hadith and wird cards (views/hadith.js, views/quran.js) ---- */
 .scene-card[lang="ar"] .sc-sub,
 .scene-card .sc-sub .src { font-family: "Segoe UI", "Segoe UI Variable Text", system-ui, sans-serif; }
@@ -217,9 +174,67 @@ body { letter-spacing: -.012em; }
 .scene-card .qn-bars { display: flex; align-items: flex-end; gap: 5px; height: 30px; margin-top: 10px; }
 .scene-card .qn-bars i { flex: 1; min-height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .16); transition: height .4s var(--spring), background .3s; }
 .scene-card .qn-bars i.on { background: var(--ios-green); }
+
+/* the daily cards sit a little narrower than a dhikr card: they carry two or three lines */
 #island.scene .scene-card[lang="ar"] { max-width: 330px; }
 
-/* ---- right to left: the island's own layout, mirrored ---- */
+
+/* ---- 3.3: the knobs from Settings > Island > Customise (views/look.js writes them on :root).
+   Every fallback here is 3.1's own value, so with nothing customised the look is untouched. ---- */
+
+/* the closed pill and the open card */
+body[data-theme] .clip { background: var(--lk-pill-bg, var(--th-bg, var(--th-solid, #000))); }
+body[data-theme] #island.expanded .clip,
+body[data-theme] #island.peek .clip { background: var(--lk-exp-bg, var(--lk-pill-bg, var(--th-bg, var(--th-solid, #000)))); }
+#island.idle,
+#island.compact,
+#island.vertical.idle,
+#island.vertical.compact { --h: var(--lk-pill-h, 32px); }
+#island.toast,
+#island.vertical.toast { --h: var(--lk-pill-h, 34px); }
+#island.idle,
+#island.compact,
+#island.toast,
+#island.vertical.idle,
+#island.vertical.compact,
+#island.vertical.toast { --r: var(--lk-pill-r, var(--th-r, calc(var(--h) / 2))); }
+#island.peek { --r: var(--lk-exp-r, var(--th-r-lg, 36px)); }
+#island.expanded { --r: var(--lk-exp-r, var(--th-r-lg, 42px)); }
+
+/* text and accent */
+body[data-theme] {
+  --text-1: var(--lk-text, var(--th-text, #fff));
+  --text-2: var(--lk-text-soft, var(--th-soft, rgba(255, 255, 255, .6)));
+  --accent-rgb: var(--lk-accent, var(--th-accent, 10, 132, 255));
+}
+.i-strong { font-size: calc(13.5px * var(--lk-text-fs, 1)); }
+.i-soft { font-size: calc(12px * var(--lk-text-fs, 1)); }
+.title, #m-title { font-size: calc(15px * var(--lk-text-fs, 1)); }
+.sub { font-size: calc(12.5px * var(--lk-text-fs, 1)); }
+.clock-time b { font-size: calc(14px * var(--lk-text-fs, 1)); }
+.clock-time span { font-size: calc(11px * var(--lk-text-fs, 1)); }
+.chip { font-size: calc(11.5px * var(--lk-text-fs, 1)); }
+.c-time { font-size: calc(13.5px * var(--lk-text-fs, 1)); }
+
+/* the tabs */
+.seg, .seg-thumb, .tab { border-radius: var(--lk-tab-r, 99px); }
+.seg-thumb { background: var(--lk-tab-accent, var(--seg-thumb, rgba(99, 99, 105, .92))); }
+.tab { font-size: calc(12px * var(--lk-tab-fs, 1)); }
+
+/* the artwork */
+.art-wrap { width: calc(120px * var(--lk-art, 1)); height: calc(120px * var(--lk-art, 1)); }
+.m-art, .m-art-glow { border-radius: var(--lk-art-r, 24px); }
+
+/* the progress bar */
+.slider::before, .slider .fill { height: var(--lk-prog-h, 5px); }
+.slider .fill { background: var(--lk-prog, #fff); }
+
+/* the quick-action buttons */
+.quick .qa { height: var(--lk-btn-h, 30px); border-radius: var(--lk-btn-r, 10px); }
+
+/* where the island sits on the screen */
+#island { left: calc(var(--x, 202px) + var(--lk-x, 0px)); top: calc(var(--y, 8px) + var(--lk-y, 0px)); }
+
 html[dir="rtl"] .topbar { direction: rtl; }
 html[dir="rtl"] .dock { flex-direction: row-reverse; }
 html[dir="rtl"] .l-compact { direction: rtl; }
