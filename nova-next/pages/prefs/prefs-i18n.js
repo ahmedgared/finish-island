@@ -5,7 +5,7 @@
 (() => {
   const AR = {
     // window and sidebar
-    'Nova Island Settings': 'إعدادات Nova Island',
+    'Finish Island Settings': 'إعدادات Finish Island',
     'General': 'عام',
     'Island': 'الجزيرة',
     // Widgets (1.8)
@@ -23,7 +23,7 @@
     'On your desktop': 'على سطح المكتب',
     'Add': 'إضافة',
     'Update ready': 'التحديث جاهز',
-    'A new version of Nova Island is ready to install': 'إصدار جديد من Nova Island جاهز للتثبيت',
+    'A new version of Finish Island is ready to install': 'إصدار جديد من Finish Island جاهز للتثبيت',
     'Update now': 'حدّث الآن',
     'Check for updates': 'البحث عن تحديثات',
     'Check now': 'ابحث الآن',
@@ -167,7 +167,7 @@
     'Open apps first': 'التطبيقات المفتوحة أولًا',
     'Apps with a window open come first in the Apps tab': 'تظهر التطبيقات التي لها نافذة مفتوحة أولًا في تبويب التطبيقات',
     // Themes
-    'Give the island a new look. Every theme is free, and none of them makes Nova heavier; solid themes are even lighter.': 'امنح الجزيرة مظهرًا جديدًا. جميع المظاهر مجانية، ولا يزيد أيٌّ منها من استهلاك Nova، والمظاهر ذات اللون الثابت أخف.',
+    'Give the island a new look. Every theme is free, and none of them makes the island heavier; solid themes are even lighter.': 'امنح الجزيرة مظهرًا جديدًا. جميع المظاهر مجانية، ولا يزيد أيٌّ منها من استهلاك الجزيرة، والمظاهر ذات اللون الثابت أخف.',
     'Theme': 'المظهر',
     'Lighter': 'أخف',
     'Original Nova': 'Nova الأصلي',
@@ -244,8 +244,8 @@
     'Battery': 'البطارية',
     'Keyboard language': 'لغة لوحة المفاتيح',
     'Caps Lock': 'Caps Lock',
-    'News from Nova': 'أخبار Nova',
-    'Plugins, updates and news from the Nova team. Nothing is sent from your PC.': 'إضافات وتحديثات وأخبار من فريق Nova. لا يُرسل أي شيء من جهازك.',
+    'News': 'الأخبار',
+    'Plugins, updates and news from the island\'s team. Nothing is sent from your PC.': 'إضافات وتحديثات وأخبار من فريق الجزيرة. لا يُرسل أي شيء من جهازك.',
     'App notifications on the island': 'إشعارات التطبيقات على الجزيرة',
     "WhatsApp, Telegram and other apps. Turn off Windows' own banners to see each one once": 'واتساب وتيليجرام وغيرهما. أوقف لافتات Windows لترى كل إشعار مرة واحدة',
     'Screenshots': 'لقطات الشاشة',
@@ -287,7 +287,7 @@
     'Running': 'يعمل',
     'Starting…': 'جارٍ التشغيل…',
     'Stopped': 'متوقف',
-    'Allow Nova Island in your antivirus, then restart it': 'اسمح لـ Nova Island في برنامج الحماية، ثم أعد تشغيله',
+    'Allow Finish Island in your antivirus, then restart it': 'اسمح لـ Finish Island في برنامج الحماية، ثم أعد تشغيله',
     'Error log': 'سجل الأخطاء',
     'Open': 'فتح',
     'Copy report': 'نسخ التقرير',
@@ -321,7 +321,7 @@
     'Pause at prayer time': 'الإيقاف وقت الصلاة',
     'Stops the radio when the prayer comes in': 'تتوقف الإذاعة عند دخول وقت الصلاة',
     // Support
-    'Nova Island is free, with no ads, and always will be. If it makes your day a little better:': 'Nova Island مجاني وبلا إعلانات، وسيبقى كذلك دائمًا. إن جعل يومك أجمل قليلًا:',
+    'Finish Island is free, with no ads, and always will be. If it makes your day a little better:': 'Finish Island مجاني وبلا إعلانات، وسيبقى كذلك دائمًا. إن جعل يومك أجمل قليلًا:',
     'Buy us a coffee': 'اشترِ لنا قهوة',
     'Ko-fi · cards and PayPal': 'Ko-fi · البطاقات وPayPal',
     'From Egypt': 'من مصر',
@@ -329,7 +329,7 @@
     'Free, and it helps others find Nova': 'مجانية، وتساعد الآخرين على اكتشاف Nova',
     '⭐ Star': '⭐ نجمة',
     // More by Nova
-    'Other apps from the Nova team. Free and open source, like Nova Island.': 'تطبيقات أخرى من فريق Nova، مجانية ومفتوحة المصدر مثل Nova Island.',
+    'Other apps from the Nova team. Free and open source, like Finish Island.': 'تطبيقات أخرى من فريق Nova، مجانية ومفتوحة المصدر مثل Finish Island.',
     'Beautiful QR codes, in seconds. Links, PDFs, Wi-Fi, contacts and more.': 'رموز QR جميلة في ثوانٍ: روابط وملفات PDF وشبكات Wi-Fi وجهات اتصال والمزيد.',
     'Free': 'مجاني',
     'Open source': 'مفتوح المصدر',

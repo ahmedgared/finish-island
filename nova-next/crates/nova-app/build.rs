@@ -28,12 +28,12 @@ BEGIN
     BLOCK "040904B0"
     BEGIN
       VALUE "CompanyName", "AmerTech"
-      VALUE "FileDescription", "Nova Island"
+      VALUE "FileDescription", "Finish Island"
       VALUE "FileVersion", "{v}"
       VALUE "InternalName", "Nova Island"
       VALUE "LegalCopyright", "Copyright (C) 2026 AmerTech. GPL v3."
       VALUE "OriginalFilename", "Nova Island.exe"
-      VALUE "ProductName", "Nova Island"
+      VALUE "ProductName", "Finish Island"
       VALUE "ProductVersion", "{v}"
     END
   END

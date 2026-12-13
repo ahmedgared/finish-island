@@ -18,7 +18,7 @@ SetCompressor /SOLID lzma
 !include "WordFunc.nsh"
 !include "LogicLib.nsh"
 
-!define APP "Nova Island"
+!define APP "Finish Island"
 !define PUBLISHER "AmerTech"
 ; electron-builder's UUID v5 of the appId com.dynamicnova.app: keeps one entry in Installed apps
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\a9c08701-fc32-5535-8c18-9dda7436a24c"
@@ -220,7 +220,7 @@ Section "Install"
   ${EndIf}
   ${If} ${Errors}
     SetErrorLevel 2
-    MessageBox MB_ICONSTOP "Nova Island is still running and couldn't be replaced. Close it and run the installer again." /SD IDOK
+    MessageBox MB_ICONSTOP "Finish Island is still running and couldn't be replaced. Close it and run the installer again." /SD IDOK
     Abort
   ${EndIf}
   WriteUninstaller "$INSTDIR\Uninstall ${APP}.exe"

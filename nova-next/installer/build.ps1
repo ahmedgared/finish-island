@@ -15,7 +15,7 @@ $target = $Target
 $env:CARGO_TARGET_DIR = $target
 
 $version = (Select-String -Path "$next\crates\nova-app\Cargo.toml" -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
-Write-Host "Nova Island $version"
+Write-Host "Finish Island $version"
 
 Push-Location $next
 cargo build --release -p nova-app
@@ -34,7 +34,7 @@ $makensis = @(
 ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 if (-not $makensis) { throw 'NSIS 3 (makensis.exe) not found: install it from nsis.sourceforge.io' }
 New-Item -ItemType Directory -Force "$target\dist" | Out-Null
-$out = "$target\dist\Nova-Island-Setup-$version.exe"
+$out = "$target\dist\Finish-Island-Setup-$version.exe"
 Push-Location "$here\nsis"
 & $makensis /V2 "/DVERSION=$version" "/DEXE=$target\release\nova-island.exe" "/DOUT=$out" nova-island.nsi
 if ($LASTEXITCODE) { throw 'makensis failed' }
@@ -44,7 +44,7 @@ Pop-Location
 # Windows Error Reporting) can then be read as function names and lines
 New-Item -ItemType Directory -Force "$target\dist\symbols\$version" | Out-Null
 Copy-Item "$target\release\nova_island.pdb" "$target\dist\symbols\$version\nova_island.pdb" -Force
-Copy-Item "$target\release\nova-island.exe" "$target\dist\symbols\$version\Nova Island.exe" -Force
+Copy-Item "$target\release\nova-island.exe" "$target\dist\symbols\$version\Finish Island.exe" -Force
 
 $f = Get-Item $out
 $sha = (Get-FileHash $out -Algorithm SHA256).Hash.ToLower()

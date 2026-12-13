@@ -16,7 +16,7 @@
   version.className = 'ver';
   version.setAttribute('data-no-i18n', '');
   const sub = document.createElement('small');
-  sub.textContent = 'A new version of Nova Island is ready to install';
+  sub.textContent = 'A new version of Finish Island is ready to install';
   const head = document.createElement('div');
   head.append(title, version);
   title.textContent = 'Update ready';

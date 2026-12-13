@@ -222,11 +222,11 @@ fn fail(e: &str) {
         return;
     }
     let webview = e.to_ascii_lowercase().contains("webview");
-    let hint = if webview { "\n\nNova Island needs Microsoft Edge WebView2 Runtime. Install it from https://go.microsoft.com/fwlink/p/?LinkId=2124703 and open Nova Island again." } else { "" };
+    let hint = if webview { "\n\nFinish Island needs Microsoft Edge WebView2 Runtime. Install it from https://go.microsoft.com/fwlink/p/?LinkId=2124703 and open Finish Island again." } else { "" };
     let log = nova_core::log::path().map(|p| p.display().to_string()).unwrap_or_default();
-    let text = format!("Nova Island couldn't start.\n\n{e}{hint}\n\nDetails are in {log}");
+    let text = format!("Finish Island couldn't start.\n\n{e}{hint}\n\nDetails are in {log}");
     unsafe {
-        MessageBoxW(None, &HSTRING::from(text), windows::core::w!("Nova Island"), MB_OK | MB_ICONERROR | MB_TOPMOST);
+        MessageBoxW(None, &HSTRING::from(text), windows::core::w!("Finish Island"), MB_OK | MB_ICONERROR | MB_TOPMOST);
     }
 }
 
@@ -726,7 +726,7 @@ fn run() -> Result<(), String> {
                     restart_self("the running copy didn't answer");
                 }
             },
-            None => return Err("another copy of Nova Island is running but has no island window. End \"Nova Island\" in Task Manager and open it again.".into()),
+            None => return Err("another copy of Finish Island is running but has no island window. End \"Finish Island\" in Task Manager and open it again.".into()),
         }
         return Ok(());
     }
@@ -968,7 +968,7 @@ fn run() -> Result<(), String> {
             // tests: a sample notification from an app (by its AppUserModelId), to see the look
             if let Some(id) = arg("--fake-notify") {
                 let bus = s.bus.clone();
-                let text = arg("--fake-text").unwrap_or_else(|| "Test message from Nova Island".into());
+                let text = arg("--fake-text").unwrap_or_else(|| "Test message from Finish Island".into());
                 let title = arg("--fake-title").unwrap_or_else(|| "Ahmed".into());
                 std::thread::spawn(move || {
                     let (icon, rgb) = nova_sys::icons::start_icon(&id, 44).map(|(i, c)| (json!(i), json!(c))).unwrap_or((json!(""), json!(null)));
@@ -1141,7 +1141,7 @@ pub fn report(a: &Rc<RefCell<App>>) -> String {
     let (total, _) = nova_sys::sysinfo::memory();
     let installed = startup::installed();
     nova_core::log::report(
-        &format!("Nova Island {} ({})", env!("CARGO_PKG_VERSION"), if installed { "installed" } else { "dev" }),
+        &format!("Finish Island {} ({})", env!("CARGO_PKG_VERSION"), if installed { "installed" } else { "dev" }),
         &format!("WebView2 {wv}"),
         &format!("Windows {}.{}.{} · x64 · {} GB", v.dwMajorVersion, v.dwMinorVersion, v.dwBuildNumber, (total / 1e9).round()),
         &[

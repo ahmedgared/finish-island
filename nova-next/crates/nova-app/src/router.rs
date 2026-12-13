@@ -233,7 +233,7 @@ fn prefs_channel(app: &Rc<RefCell<App>>, channel: &str, args: &[Value], id: Opti
         }
         "plugin-install-file" => {
             let hwnd = app.borrow().prefs.as_ref().map(|p| p.hwnd);
-            match crate::files::pick(hwnd, "Install a plugin", false, Some(("Nova Island plugin", "*.nvp"))) {
+            match crate::files::pick(hwnd, "Install a plugin", false, Some(("Finish Island plugin", "*.nvp"))) {
                 Some(p) => app.borrow().plugins.install_file(&p),
                 None => Value::Null,
             }
