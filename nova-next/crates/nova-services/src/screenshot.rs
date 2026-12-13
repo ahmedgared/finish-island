@@ -1,7 +1,7 @@
 //! Copied images (nova.js onClipboardSeq / shotToShelf): a copied image shows as a toast with a
 //! small thumbnail; with "Save screenshots to Shelf" it goes on the shelf by itself for a while.
 //! The Snipping Tool already saves every capture to Pictures\Screenshots: that file goes on the
-//! shelf (no second copy). Any other copied image is saved to Pictures\Nova Island first.
+//! shelf (no second copy). Any other copied image is saved to Pictures\Finish Island first.
 use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
@@ -91,7 +91,7 @@ impl Screenshots {
             let file = match file {
                 Some(f) => f,
                 None => {
-                    let dir = pictures().join("Nova Island");
+                    let dir = pictures().join("Finish Island");
                     let zone = nova_prayer::icu::default_zone();
                     let Some(t) = nova_prayer::wall(&zone, copied_at) else { return };
                     let base = format!("Screenshot {}-{:02}-{:02} {:02}{:02}{:02}", t.year, t.month, t.day, t.hour, t.minute, t.second);

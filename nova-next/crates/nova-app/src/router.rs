@@ -99,6 +99,7 @@ fn support_link(key: &str) -> Option<&'static str> {
         "kofi" => "https://ko-fi.com/binamer",
         "instapay" => "https://ipn.eg/S/binamerbm/instapay/38txJO",
         "github" => "https://github.com/ahmedgared/finish-island",
+        "upstream" => "https://github.com/NOVA-TECH-KIT/nova-island",
         "facebook" => "https://www.facebook.com/nova4kit/",
         "telegram" => "https://t.me/nova4apps",
         "qrnova" => "https://github.com/NOVA-TECH-KIT/qr-nova/releases/latest",
