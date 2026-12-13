@@ -31,7 +31,7 @@ fn prayer_times_like_prayer_js() {
     let cases = cases.as_array().unwrap();
     for c in cases {
         let loc = &c["loc"];
-        let s = Settings { asr_hanafi: c["hanafi"].as_bool().unwrap(), hijri_adjust: c["adjust"].as_i64().unwrap() };
+        let s = Settings { asr_hanafi: c["hanafi"].as_bool().unwrap(), hijri_adjust: c["adjust"].as_i64().unwrap(), ..Settings::default() };
         let tz = loc["timezone"].as_str().unwrap();
         let got = calc_day(day(&c["day"]), loc["country"].as_str().unwrap(), loc["lat"].as_f64().unwrap(), loc["lon"].as_f64().unwrap(), tz, tz, &s);
         let ok = match (&got, c.get("out"), c.get("error")) {

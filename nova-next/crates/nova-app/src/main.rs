@@ -544,7 +544,11 @@ pub fn features_changed(a: &Rc<RefCell<App>>, before: &Value) {
     }
     let slow = s.glass.perf(&s.core.features).slow();
     s.system.set_stats_every(if slow { 5000 } else { 2000 });
-    if now["asrHanafi"] != before["asrHanafi"] || now["hijriAdjust"] != before["hijriAdjust"] {
+    if now["asrHanafi"] != before["asrHanafi"]
+        || now["hijriAdjust"] != before["hijriAdjust"]
+        || now["prayerMethod"] != before["prayerMethod"]
+        || now["hijriCalendar"] != before["hijriCalendar"]
+    {
         s.prayer.refresh();
     }
     if now["clipboardHistory"] == false && before["clipboardHistory"] != false {

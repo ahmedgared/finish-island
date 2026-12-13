@@ -33,6 +33,12 @@ pub fn defaults() -> Map<String, Value> {
         ("asrHanafi", json!(false)), // Asr by the Hanafi shadow rule
         ("adhanSound", json!(false)), // (1.8.7) the adhan plays with the prayer alert (off until turned on)
         ("hijriAdjust", json!(0)),   // days added to the Hijri date (local moon sighting)
+        // (3.0) the faith settings the island and the prayer service read
+        ("prayerMethod", json!("auto")),             // "auto" follows the country; else EGYPT, MAKKAH, MWL, ...
+        ("hijriCalendar", json!("islamic-umalqura")), // Umm al-Qura, or the tabular "islamic-civil"
+        ("hadithCard", json!(true)),                 // a short hadith on the island, once a day
+        ("quranTracker", json!(true)),               // the wird card, and the week's pages
+        ("quranGoalPages", json!(2)),                // pages of Qur'an a day
         // IDM Nova
         ("downloads", json!(true)),
         ("dlToasts", json!(true)),
@@ -112,6 +118,7 @@ fn range(key: &str) -> Option<(f64, f64)> {
         "breakMin" => (1.0, 60.0),
         "longBreakMin" => (5.0, 60.0),
         "hijriAdjust" => (-2.0, 2.0),
+        "quranGoalPages" => (1.0, 20.0),
         "waterEvery" => (15.0, 240.0),
         "waterGoal" => (4.0, 16.0),
         "shotShelfMinutes" => (5.0, 1440.0),
@@ -122,6 +129,10 @@ fn range(key: &str) -> Option<(f64, f64)> {
 
 /// Settings that are one of a fixed list.
 pub const THEMES: &[&str] = &["original", "bakka", "outline", "midnight", "forest", "snow", "cat", "galaxy", "aurora", "ocean", "nody", "lava", "retro", "madar"];
+/// (3.0) The prayer calculation methods Settings offers; "auto" follows the country.
+pub const PRAYER_METHODS: &[&str] = &["auto", "EGYPT", "MAKKAH", "MWL", "KARACHI", "ISNA", "TURKEY", "DUBAI"];
+/// (3.0) The Hijri calendars Settings offers.
+pub const HIJRI_CALENDARS: &[&str] = &["islamic-umalqura", "islamic-civil"];
 /// Themes without glass: no screen capture behind them.
 pub const SOLID_THEMES: &[&str] = &["bakka", "midnight", "forest", "cat", "galaxy", "aurora", "ocean", "nody", "lava", "retro", "madar"];
 
@@ -140,6 +151,14 @@ pub fn pick(obj: &Value, defaults: &Map<String, Value>) -> Map<String, Value> {
             }
         } else if k == "prefsLang" {
             if v.as_str().is_some_and(|s| s == "en" || s == "ar") {
+                out.insert(k.clone(), v.clone());
+            }
+        } else if k == "prayerMethod" {
+            if v.as_str().is_some_and(|s| PRAYER_METHODS.contains(&s)) {
+                out.insert(k.clone(), v.clone());
+            }
+        } else if k == "hijriCalendar" {
+            if v.as_str().is_some_and(|s| HIJRI_CALENDARS.contains(&s)) {
                 out.insert(k.clone(), v.clone());
             }
         } else if let Some((lo, hi)) = range(k) {

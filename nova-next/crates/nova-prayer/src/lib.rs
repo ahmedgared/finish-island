@@ -286,9 +286,11 @@ const HIJRI_MONTHS: [&str; 12] = ["محرم", "صفر", "ربيع الأول", "
 
 /// Umm al-Qura Hijri date of a civil day, moved by the moon-sighting adjustment (days):
 /// ("16 رجب 1447", month 1-12).
-pub fn hijri_of(day: Day, adjust: i64) -> (String, u32) {
+pub fn hijri_of(day: Day, adjust: i64, calendar: &str) -> (String, u32) {
     let ms = (days_from_civil(day.y as i64, day.m as i64, day.d as i64 + adjust) * 86_400_000 + 12 * 3_600_000) as f64;
-    let f = icu::fields("UTC", "islamic-umalqura", ms).expect("Umm al-Qura calendar");
+    // an empty or unknown calendar name is Umm al-Qura, which is what 1.8 always used
+    let name = if calendar.is_empty() { "islamic-umalqura" } else { calendar };
+    let f = icu::fields("UTC", name, ms).unwrap_or_else(|| icu::fields("UTC", "islamic-umalqura", ms).expect("Umm al-Qura calendar"));
     (format!("{} {} {}", f.day, HIJRI_MONTHS[(f.month - 1) as usize], f.year), f.month)
 }
 
@@ -297,12 +299,29 @@ const POLAR_LAT: f64 = 65.0;
 pub struct Settings {
     pub asr_hanafi: bool,
     pub hijri_adjust: i64,
+    /// (3.0) The calculation method to use whatever the country is; "auto" or empty follows the
+    /// country's own (method_for).
+    pub method: String,
+    /// (3.0) The Hijri calendar: "islamic-umalqura" (the default) or "islamic-civil".
+    pub hijri_calendar: String,
+}
+
+impl Default for Settings {
+    fn default() -> Settings {
+        Settings {
+            asr_hanafi: false,
+            hijri_adjust: 0,
+            method: "auto".to_string(),
+            hijri_calendar: "islamic-umalqura".to_string(),
+        }
+    }
 }
 
 /// One day's times as prayer.js's calcDay returns them (the same JSON shape and order).
 pub fn calc_day(day: Day, country: &str, lat: f64, lon: f64, timezone: &str, zone: &str, s: &Settings) -> Result<Value, String> {
-    let mut method = method_for(country, timezone);
-    let (hijri, hijri_month) = hijri_of(day, s.hijri_adjust);
+    // (3.0) the method chosen in Settings wins; "auto" keeps the country's own
+    let mut method = if s.method.is_empty() || s.method == "auto" { method_for(country, timezone) } else { method(&s.method) };
+    let (hijri, hijri_month) = hijri_of(day, s.hijri_adjust, &s.hijri_calendar);
     // Umm al-Qura: Isha two hours after Maghrib in Ramadan
     if method.id == "MAKKAH" && hijri_month == 9 {
         method.isha = Minutes(120.0);

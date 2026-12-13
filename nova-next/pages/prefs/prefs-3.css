@@ -1,0 +1,30 @@
+/* Settings for the faith page added in 3.0: a two-or-four way choice, iOS style.
+   The rest of the new rows use the page's own .row / .sw / .stepper styles. */
+
+.ios-seg {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--fill-2, rgba(120, 120, 128, .16));
+  flex: none;
+}
+.ios-seg button {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 590;
+  color: var(--text-2, rgba(60, 60, 67, .6));
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, box-shadow .18s ease;
+}
+.ios-seg button[aria-checked="true"] {
+  background: #fff;
+  color: #000;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+}
+.ios-seg button:active { transform: scale(.97); }

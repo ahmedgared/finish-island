@@ -86,7 +86,12 @@ impl Prayer {
         let tomorrow = next_day(today);
         let approx = loc["approx"] == true;
         *self.approx.lock().unwrap() = approx;
-        let s = Settings { asr_hanafi: self.ctx.on("asrHanafi"), hijri_adjust: self.ctx.feature("hijriAdjust").as_i64().unwrap_or(0) };
+        let s = Settings {
+            asr_hanafi: self.ctx.on("asrHanafi"),
+            hijri_adjust: self.ctx.feature("hijriAdjust").as_i64().unwrap_or(0),
+            method: self.ctx.feature("prayerMethod").as_str().unwrap_or("auto").to_string(),
+            hijri_calendar: self.ctx.feature("hijriCalendar").as_str().unwrap_or("islamic-umalqura").to_string(),
+        };
         let (country, lat, lon) = (loc["country"].as_str().unwrap_or(""), loc["lat"].as_f64().unwrap_or(0.0), loc["lon"].as_f64().unwrap_or(0.0));
         let tz = loc["timezone"].as_str().unwrap_or("");
         let day = |d: nova_prayer::Day| -> Result<Value, String> {
