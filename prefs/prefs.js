@@ -21,7 +21,7 @@ function nope(el) {
 
 // ---- themes: a gallery of live previews (colors from ../themes.css) ----
 const THEMES = [
-  ['original', 'Original Nova', 'Liquid glass'],
+  ['original', 'Original', 'Liquid glass'],
   ['bakka', 'Bakka', 'Deep green and gold'],
   ['outline', 'Outline', 'Glass with a clean line'],
   ['midnight', 'Midnight', 'Pure black'],
@@ -41,7 +41,7 @@ const THEMES = [
   ['mint', 'Mint', 'Deep teal, green'],
   ['glass', 'Liquid Glass', 'Clear glass over your desktop'],
 ];
-const GLASS_THEMES = ['original', 'outline', 'snow'];
+const GLASS_THEMES = ['original', 'outline', 'snow', 'glass'];
 $('#themes').innerHTML = THEMES.map(([id, name, desc]) => `
   <button class="th-card" role="radio" data-theme="${id}" aria-checked="false">
     <span class="th-stage">
