@@ -115,10 +115,10 @@ body { letter-spacing: -.012em; }
   color: rgba(255, 255, 255, .42);
   letter-spacing: 0;
 }
-.scene-card[lang="ar"] .sc-sub { font-size: 14px; line-height: 1.9; color: rgba(255, 255, 255, .82); }
+.scene-card[lang="ar"] .sc-sub { font-size: 15px; line-height: 1.95; color: rgba(255, 255, 255, .84); }
 .scene-card .sc-sub .qn-line { display: block; font-size: 15px; font-weight: 600; color: #fff; }
 .scene-card .qn-bars { display: flex; align-items: flex-end; gap: 5px; height: 30px; margin-top: 10px; }
-.scene-card .qn-bars i { flex: 1; border-radius: 3px; background: rgba(255, 255, 255, .14); transition: height .4s var(--spring), background .3s; }
+.scene-card .qn-bars i { flex: 1; min-height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .16); transition: height .4s var(--spring), background .3s; }
 .scene-card .qn-bars i.on { background: var(--ios-green); }
 
 /* the daily cards sit a little narrower than a dhikr card: they carry two or three lines */
