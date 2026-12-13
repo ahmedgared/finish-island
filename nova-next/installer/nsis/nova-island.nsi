@@ -19,7 +19,7 @@ SetCompressor /SOLID lzma
 !include "LogicLib.nsh"
 
 !define APP "Finish Island"
-!define PUBLISHER "AmerTech"
+!define PUBLISHER "Finish"
 ; electron-builder's UUID v5 of the appId com.dynamicnova.app: keeps one entry in Installed apps
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\a9c08701-fc32-5535-8c18-9dda7436a24c"
 !define RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
@@ -40,7 +40,7 @@ VIAddVersionKey "CompanyName" "${PUBLISHER}"
 VIAddVersionKey "FileDescription" "${APP} Setup"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
-VIAddVersionKey "LegalCopyright" "Copyright (C) 2026 ${PUBLISHER}. GPL v3."
+VIAddVersionKey "LegalCopyright" "Copyright (C) 2026 the Nova Island authors (GPL v3). This build by Finish."
 
 !define MUI_ICON "${ROOT}\build\icon.ico"
 !define MUI_UNICON "${ROOT}\build\icon.ico"

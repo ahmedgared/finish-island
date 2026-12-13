@@ -28,3 +28,10 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
 }
 .ios-seg button:active { transform: scale(.97); }
+
+/* 3.2: the customisation knobs */
+.lk { width: 44px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: none; cursor: pointer; }
+.lk::-webkit-color-swatch-wrapper { padding: 0; }
+.lk::-webkit-color-swatch { border: 1px solid rgba(255, 255, 255, .18); border-radius: 7px; }
+.lk-range { width: 140px; accent-color: #0a84ff; cursor: pointer; }
+.lk-val { font-variant-numeric: tabular-nums; }

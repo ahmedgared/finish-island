@@ -101,6 +101,7 @@ const TIME_STEPS = Array.from({ length: 48 }, (_, i) => i * 30);
 const stepsOf = (st) => (st.dataset.steps === 'time' ? TIME_STEPS : st.dataset.steps.split(',').map(Number));
 function unitText(n, unit) {
   if (unit === 'glass') return `${n} glasses`;
+  if (unit === 'page') return `${n} page${n === 1 ? '' : 's'}`;
   if (unit === 'day') return n === 0 ? 'None' : `${n > 0 ? '+' : '−'}${Math.abs(n)} day${Math.abs(n) === 1 ? '' : 's'}`;
   if (unit === 'time') {
     const d = new Date(2000, 0, 1, Math.floor(n / 60), n % 60);
@@ -140,7 +141,7 @@ $('#rm-preview').addEventListener('click', () => api.previewReminder());
 function showGeneral(g) {
   $$('[data-general]').forEach((el) => { el.checked = !!g[el.dataset.general]; });
   $$('[data-orient]').forEach((b) => b.setAttribute('aria-checked', String((b.dataset.orient === 'v') === !!g.vertical)));
-  if (g.version) $('#version').textContent = `Version ${g.version}`;
+  if (g.version) $('#version').textContent = `Version ${g.version} · Finish`;
   // the Store version: Windows runs the startup entry and the Store installs updates
   $('#startup-row').hidden = $('#update-row').hidden = !!g.store;
   $('#startup-store-row').hidden = !g.store;

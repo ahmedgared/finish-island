@@ -39,6 +39,7 @@ pub fn defaults() -> Map<String, Value> {
         ("hadithCard", json!(true)),                 // a short hadith on the island, once a day
         ("quranTracker", json!(true)),               // the wird card, and the week's pages
         ("quranGoalPages", json!(2)),                // pages of Qur'an a day
+        ("lookJson", json!("{}")),                   // (3.2) the per-part customisation knobs
         // IDM Nova
         ("downloads", json!(true)),
         ("dlToasts", json!(true)),
@@ -157,6 +158,12 @@ pub fn pick(obj: &Value, defaults: &Map<String, Value>) -> Map<String, Value> {
             if v.as_str().is_some_and(|s| PRAYER_METHODS.contains(&s)) {
                 out.insert(k.clone(), v.clone());
             }
+        } else if k == "lookJson" {
+            if let Some(s) = v.as_str() {
+                if let Ok(parsed) = serde_json::from_str::<Value>(s) {
+                    out.insert(k.clone(), json!(clean_look(&parsed)));
+                }
+            }
         } else if k == "hijriCalendar" {
             if v.as_str().is_some_and(|s| HIJRI_CALENDARS.contains(&s)) {
                 out.insert(k.clone(), v.clone());
@@ -174,6 +181,38 @@ pub fn pick(obj: &Value, defaults: &Map<String, Value>) -> Map<String, Value> {
 
 /// (1.8.7) The companion's features: no longer in Settings, always on.
 pub const FIXED_ON: &[&str] = &["netToasts", "welcomeBack", "morningBrief", "wellbeing", "smartClipboard", "novaEyes", "novaPrayer", "novaFocus", "celebrate"];
+
+/// (3.2) The knobs Settings › Island › Customise writes: numbers clamped to their range, and
+/// colours kept only when they are a plain #rrggbb. Anything else is dropped.
+const LOOK_NUMS: &[(&str, f64, f64)] = &[
+    ("pillAlpha", 0.0, 1.0), ("pillR", 0.0, 40.0), ("pillH", 24.0, 56.0),
+    ("expAlpha", 0.0, 1.0), ("expR", 0.0, 64.0),
+    ("textScale", 0.75, 1.5), ("tabR", 0.0, 30.0), ("tabScale", 0.75, 1.4),
+    ("artScale", 0.5, 1.6), ("artR", 0.0, 48.0),
+    ("progH", 1.0, 12.0), ("btnR", 0.0, 24.0), ("btnH", 20.0, 44.0),
+    ("x", -400.0, 400.0), ("y", -100.0, 400.0),
+];
+const LOOK_COLORS: &[&str] = &["pillBg", "expBg", "textColor", "accent", "tabAccent", "progColor"];
+
+fn clean_look(v: &Value) -> String {
+    let mut out = Map::new();
+    let Some(o) = v.as_object() else { return "{}".into() };
+    for (k, lo, hi) in LOOK_NUMS {
+        if let Some(n) = o.get(*k).and_then(Value::as_f64).filter(|n| n.is_finite()) {
+            out.insert((*k).to_string(), json!(js_round(n.max(*lo).min(*hi))));
+        }
+    }
+    for k in LOOK_COLORS {
+        if let Some(s) = o.get(*k).and_then(Value::as_str) {
+            let t = s.trim();
+            let hex = t.strip_prefix('#').unwrap_or(t);
+            if hex.len() == 6 && hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+                out.insert((*k).to_string(), json!(format!("#{}", hex.to_ascii_lowercase())));
+            }
+        }
+    }
+    serde_json::to_string(&Value::Object(out)).unwrap_or_else(|_| "{}".into())
+}
 
 /// What 1.8.7 settles whatever was saved: the companion on, the taskbar strip off (coming soon), and
 /// Address bar (off Settings) as the thin line.
