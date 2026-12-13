@@ -53,7 +53,7 @@ fn hijri_like_prayer_js() {
     let mut wrong = Vec::new();
     for h in all {
         let d = Day { y: h[0].as_i64().unwrap() as i32, m: h[1].as_u64().unwrap() as u32, d: h[2].as_u64().unwrap() as u32 };
-        let (text, month) = hijri_of(d, h[3].as_i64().unwrap());
+        let (text, month) = hijri_of(d, h[3].as_i64().unwrap(), "islamic-umalqura");
         if text != h[4].as_str().unwrap() || month as u64 != h[5].as_u64().unwrap() {
             wrong.push(format!("{d:?} adjust {}: got {text} ({month}) want {} ({})", h[3], h[4], h[5]));
         }
