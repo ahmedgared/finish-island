@@ -80,13 +80,27 @@
 
   let on = false;
 
-  function walk(node, map) {
+  // A clock time inside an RTL line: the bidi algorithm puts a trailing "PM" on the wrong side
+  // ("PM 3:42"). Arabic reads the clock on 24 hours, so convert the time in place and isolate it.
+  const CLOCK = /(\d{1,2}):(\d{2})\s*(AM|PM)/gi;
+
+  function walk(node, map, isolate) {
     const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
     const hits = [];
     while (w.nextNode()) {
       const t = w.currentNode.nodeValue;
       const key = t.trim();
-      if (key && map[key] && map[key] !== key) hits.push([w.currentNode, key, map[key]]);
+      if (!key) continue;
+      if (map[key] && map[key] !== key) hits.push([w.currentNode, key, map[key]]);
+      else if (isolate && CLOCK.test(key)) {
+        CLOCK.lastIndex = 0;
+        w.currentNode.nodeValue = key.replace(CLOCK, (_, h, mm, ap) => {
+          let hh = Number(h) % 12;
+          if (/pm/i.test(ap)) hh += 12;
+          return `\u2066${String(hh).padStart(2, '0')}:${mm}\u2069`;
+        });
+      }
+      CLOCK.lastIndex = 0;
     }
     for (const [n, from, to] of hits) n.nodeValue = n.nodeValue.replace(from, to);
     // the words that are attributes: labels, tooltips, placeholders
@@ -104,14 +118,14 @@
     on = want;
     document.documentElement.lang = want ? 'ar' : 'en';
     document.documentElement.dir = want ? 'rtl' : 'ltr';
-    walk(document.body, want ? AR : EN);
+    walk(document.body, want ? AR : EN, want);
   }
 
   // strings that arrive after the switch (a toast, an empty state, the downloads list)
   const obs = new MutationObserver(() => {
     if (!on) return;
     obs.disconnect();
-    walk(document.body, AR);
+    walk(document.body, AR, true);
     observe();
   });
   function observe() {
@@ -124,7 +138,7 @@
     apply();
     if (on) {
       obs.disconnect();
-      walk(document.body, AR);
+      walk(document.body, AR, true);
       observe();
     }
   });
