@@ -14,7 +14,10 @@ use sha2::{Digest, Sha512};
 
 use crate::ctx::{now_ms, Ctx, Wake};
 
-pub const FEED: &str = "https://github.com/NOVA-TECH-KIT/nova-island/releases/latest/download/";
+// (3.0.1) this fork's own releases, never the upstream project's: upstream publishes a build
+// that would replace this one. Until a release here carries latest.yml (electron-builder's
+// manifest), a check finds nothing to offer and offers nothing.
+pub const FEED: &str = "https://github.com/ahmedgared/nova-island/releases/latest/download/";
 const FIRST_MS: u64 = 60 * 1000;
 const EVERY_MS: u64 = 6 * 60 * 60 * 1000;
 const DAY_MS: f64 = 24.0 * 60.0 * 60.0 * 1000.0;
@@ -174,10 +177,13 @@ impl Updater {
         self.st.lock().unwrap().check_failed = false;
         let yml = match nova_core::http::get(&format!("{}latest.yml", self.feed), 30000) {
             Ok(r) if r.ok() => r.text(),
-            Ok(r) => {
-                let tail = if r.status == 404 { " (latest.yml not found)" } else { "" };
-                return self.log_error("check failed", &format!("HTTP {}{tail}", r.status));
+            // (3.0.1) no latest.yml in the feed: nothing has been published there yet. That is
+            // "nothing newer", not a failure, so a check says the app is up to date.
+            Ok(r) if r.status == 404 => {
+                nova_core::log::info("update check: no latest.yml in the feed, nothing to offer");
+                return;
             }
+            Ok(r) => return self.log_error("check failed", &format!("HTTP {}", r.status)),
             Err(e) => return self.log_error("check failed", &e),
         };
         let Some(rel) = parse_latest(&yml) else { return self.log_error("check failed", "latest.yml can't be read") };

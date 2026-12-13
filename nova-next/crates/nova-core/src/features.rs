@@ -45,7 +45,7 @@ pub fn defaults() -> Map<String, Value> {
         ("folderDownloads", json!(true)), // browser downloads, seen in the download folders
         // window
         ("hideFullscreen", json!(true)),
-        ("autoUpdate", json!(true)), // download new versions from GitHub and offer a restart on the island
+        ("autoUpdate", json!(false)), // (3.0.1) off until asked: this build has no update feed of its own yet
         // take the right third of the browser's address bar (1.8.7: off Settings, and turned into
         // the thin line on load; the code stays until it's removed for good)
         ("addrIsland", json!(false)),

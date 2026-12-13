@@ -14,7 +14,10 @@ const EVERY_MS: u64 = 15 * 60 * 1000;
 const DAY_MS: f64 = 24.0 * 60.0 * 60.0 * 1000.0;
 
 /// The app's version, for an item's minVersion / maxVersion.
-pub const VERSION: &str = "1.8.7";
+// The app's version, from this crate's own version field: nova-services is versioned with
+// nova-app (both 3.0.1), and the update check compares the feed against this. It was a
+// hardcoded "1.8.7" before 3.0.1, which made every upstream release look newer than the fork.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// nova://plugins/<id>, nova://settings/<page>, or Nova's own pages on the web
 pub fn link_ok(l: &str) -> bool {
