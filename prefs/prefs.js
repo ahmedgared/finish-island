@@ -34,6 +34,11 @@ const THEMES = [
   ['nody', 'Nody', 'Sakura pink, flowers for eyes'],
   ['lava', 'Lava', 'Glowing embers'],
   ['retro', 'Retro', 'Pixel green'],
+  ['graphite', 'Graphite', 'Light grey, iOS blue'],
+  ['porcelain', 'Porcelain', 'Warm paper, brass'],
+  ['ink', 'Ink', 'Deep navy, square corners'],
+  ['ember', 'Ember', 'Warm dark, amber'],
+  ['mint', 'Mint', 'Deep teal, green'],
 ];
 const GLASS_THEMES = ['original', 'outline', 'snow'];
 $('#themes').innerHTML = THEMES.map(([id, name, desc]) => `

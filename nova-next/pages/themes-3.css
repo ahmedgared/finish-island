@@ -1,0 +1,83 @@
+/* 3.1: five more island themes, on top of themes.css.
+   Loaded by the island (index.html) and by Settings (prefs/index.html), so a card previews in the
+   same colours the pill uses. Same variables as themes.css, plus three of our own:
+     --th-r / --th-r-lg   the pill's corner geometry (the closed pill, and the open card)
+     --th-accent          the accent, as an "r, g, b" triple
+     --th-text-3          the faintest text (falls back to --th-soft)
+   Every one of these is solid: no screen capture behind it, so they cost less than the glass ones. */
+
+/* a light island: iOS light grey, blue accent, round ends */
+[data-theme="graphite"] {
+  --th-bg: linear-gradient(180deg, #f8f8fb, #e8e8ef);
+  --th-line: rgba(0, 0, 0, .09); --th-line-w: 1px;
+  --th-text: #101014;
+  --th-soft: rgba(16, 16, 20, .62);
+  --th-text-3: rgba(16, 16, 20, .42);
+  --th-hi: #0a84ff;
+  --th-accent: 10, 132, 255;
+  --th-prev: #ececf2;
+  /* a light surface needs dark fills and dark secondary text, or the controls vanish */
+  --fill-1: rgba(0, 0, 0, .05); --fill-2: rgba(0, 0, 0, .09); --fill-3: rgba(0, 0, 0, .14);
+  --card: rgba(0, 0, 0, .04); --card-stroke: rgba(0, 0, 0, .07);
+  --seg-bg: rgba(120, 120, 128, .16); --seg-thumb: #fff; --tab-off: rgba(16, 16, 20, .5);
+  --dot-soft: rgba(0, 0, 0, .25);
+}
+
+/* a warm paper light: brass accent, softer corners than the pill */
+[data-theme="porcelain"] {
+  --th-bg: linear-gradient(180deg, #fdfbf6, #f1ebdf);
+  --th-line: rgba(120, 90, 40, .18); --th-line-w: 1px;
+  --th-text: #241d12;
+  --th-soft: rgba(36, 29, 18, .62);
+  --th-text-3: rgba(36, 29, 18, .42);
+  --th-hi: #a9762a;
+  --th-accent: 169, 118, 42;
+  --th-r: 26px; --th-r-lg: 30px;
+  --th-prev: #efe8da;
+  --fill-1: rgba(60, 45, 20, .05); --fill-2: rgba(60, 45, 20, .09); --fill-3: rgba(60, 45, 20, .14);
+  --card: rgba(60, 45, 20, .04); --card-stroke: rgba(60, 45, 20, .08);
+  --seg-bg: rgba(120, 100, 60, .16); --seg-thumb: #fff; --tab-off: rgba(36, 29, 18, .5);
+  --dot-soft: rgba(0, 0, 0, .22);
+}
+
+/* deep navy with square-ish corners and a bright blue accent */
+[data-theme="ink"] {
+  --th-bg: linear-gradient(180deg, #0b1526, #070d18);
+  --th-deco: radial-gradient(70% 120% at 50% -30%, rgba(77, 163, 255, .16), transparent 70%);
+  --th-line: rgba(120, 170, 255, .24); --th-line-w: 1px;
+  --th-text: #eaf2ff;
+  --th-soft: rgba(234, 242, 255, .62);
+  --th-text-3: rgba(234, 242, 255, .4);
+  --th-hi: #4da3ff;
+  --th-accent: 77, 163, 255;
+  --th-r: 16px; --th-r-lg: 22px;
+  --th-prev: #0a1220;
+}
+
+/* warm dark, amber accent, the roundest corners of the set */
+[data-theme="ember"] {
+  --th-bg: linear-gradient(180deg, #1c100a, #120a06);
+  --th-deco: radial-gradient(70% 120% at 50% -20%, rgba(255, 159, 10, .18), transparent 70%);
+  --th-line: rgba(255, 159, 10, .24); --th-line-w: 1px;
+  --th-text: #ffeede;
+  --th-soft: rgba(255, 238, 222, .6);
+  --th-text-3: rgba(255, 238, 222, .4);
+  --th-hi: #ff9f0a;
+  --th-accent: 255, 159, 10;
+  --th-r-lg: 46px;
+  --th-prev: #1a0f0a;
+}
+
+/* deep teal with a green accent and squarer corners */
+[data-theme="mint"] {
+  --th-bg: linear-gradient(180deg, #07231f, #04150f);
+  --th-deco: radial-gradient(70% 120% at 50% -25%, rgba(48, 209, 88, .14), transparent 70%);
+  --th-line: rgba(48, 209, 88, .26); --th-line-w: 1px;
+  --th-text: #e6fff7;
+  --th-soft: rgba(230, 255, 247, .6);
+  --th-text-3: rgba(230, 255, 247, .4);
+  --th-hi: #30d158;
+  --th-accent: 48, 209, 88;
+  --th-r: 20px; --th-r-lg: 26px;
+  --th-prev: #06201c;
+}

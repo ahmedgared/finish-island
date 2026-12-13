@@ -457,6 +457,22 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "  if (unit === 'glass') return `${n} glasses`;\n",
         "  if (unit === 'glass') return `${n} glasses`;\n  if (unit === 'page') return `${n} page${n === 1 ? '' : 's'}`;\n",
     ),
+    // (3.1) the five extra themes (themes-3.css), the quick actions, and the next prayer in the pill
+    (
+        "index.html",
+        "  <link rel=\"stylesheet\" href=\"style-3.css\">\n",
+        "  <link rel=\"stylesheet\" href=\"style-3.css\">\n  <link rel=\"stylesheet\" href=\"themes-3.css\">\n",
+    ),
+    (
+        "prefs/index.html",
+        "  <link rel=\"stylesheet\" href=\"prefs-3.css\">\n",
+        "  <link rel=\"stylesheet\" href=\"prefs-3.css\">\n  <link rel=\"stylesheet\" href=\"../themes-3.css\">\n",
+    ),
+    (
+        "index.html",
+        "  <script src=\"views/quran.js\"></script>\n",
+        "  <script src=\"views/quran.js\"></script>\n  <script src=\"views/quick.js\"></script>\n",
+    ),
 ];
 
 /// The file's bytes with this file's PATCHES made (each must match exactly once).

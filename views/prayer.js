@@ -184,6 +184,8 @@
       $('#pr-next-name').textContent = NAMES[next.key];
       $('#pr-count').textContent = left(ms);
       $('#pr-next-time').textContent = `${next.time.toDateString() === now.toDateString() ? 'اليوم' : 'غدًا'} ${clock(next.time)}`;
+      // (3.1) the compact pill shows it beside what is playing (views/quick.js)
+      window.nextPrayer = { key: next.key, name: NAMES[next.key], time: clock(next.time), left: left(ms) };
       $('#i-pr-name').textContent = NAMES[next.key];
       $('#i-pr-time').textContent = clock(next.time);
       $('#i-pr-left').textContent = left(ms);

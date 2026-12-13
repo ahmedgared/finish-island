@@ -1,6 +1,11 @@
 /* The iPhone Dynamic Island look, on top of style.css (1.7) and style-2.css (1.8).
    Loaded last, so it wins where it speaks: a black pill, iOS springs, iOS type and colours.
-   Everything here is colour, size and motion; no behaviour lives in this file. */
+   Everything here is colour, size and motion; no behaviour lives in this file.
+
+   3.1: the surface belongs to the theme (themes.css + themes-3.css). This file only stops the
+   screen capture behind the island and points every theme at its own solid look, so a theme is
+   never a see-through wash over a blurred desktop. A theme may also set its own corner geometry
+   (--th-r, --th-r-lg) and its own accent (--th-accent). */
 
 :root {
   /* iOS system colours */
@@ -27,9 +32,6 @@
   --dur-morph: .44s;
   --dur-fast: .2s;
 
-  /* the island is black, not glass */
-  --glass-tint: #000;
-  --glass-tint-strong: #000;
   --glass-stroke: rgba(255, 255, 255, .08);
   --text-1: #fff;
   --text-2: rgba(255, 255, 255, .6);
@@ -41,17 +43,18 @@
   --card-stroke: rgba(255, 255, 255, .07);
 }
 
-/* ---- pure black, no screen capture behind it ---- */
+/* ---- no screen capture behind the island: the theme paints the surface ---- */
 #bd { opacity: 0 !important; }
-.tint,
-#island.expanded .tint,
-#island.peek .tint,
-#island.reminder .tint,
-#island.moving .tint { background: #000 !important; }
+body[data-theme] .clip { background: var(--th-bg, var(--th-solid, #000)); }
+body[data-theme] .tint,
+body[data-theme] #island.expanded .tint,
+body[data-theme] #island.peek .tint,
+body[data-theme] #island.reminder .tint,
+body[data-theme] #island.moving .tint { background: transparent !important; }
 .glow { display: none !important; }
 .sheen {
   background: none;
-  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .1);
+  box-shadow: inset 0 0 0 var(--th-line-w, .5px) var(--th-line, rgba(255, 255, 255, .1));
 }
 #island.expanded .clip,
 #island.peek .clip,
@@ -59,15 +62,23 @@
   box-shadow: 0 1px 1px rgba(0, 0, 0, .28), 0 18px 44px -12px rgba(0, 0, 0, .72);
 }
 
-/* ---- the pill's corners: round ends closed, iOS-large when it opens ---- */
+/* the theme's text and accent, unless it has none */
+body[data-theme] {
+  --text-1: var(--th-text, #fff);
+  --text-2: var(--th-soft, rgba(255, 255, 255, .6));
+  --text-3: var(--th-text-3, var(--th-soft, rgba(255, 255, 255, .34)));
+  --accent-rgb: var(--th-accent, 10, 132, 255);
+}
+
+/* ---- the pill's corners: round ends by default, the theme may square them ---- */
 #island.idle,
 #island.compact,
 #island.toast,
 #island.vertical.idle,
 #island.vertical.compact,
-#island.vertical.toast { --r: calc(var(--h) / 2); }
-#island.peek { --r: 36px; }
-#island.expanded { --r: 42px; }
+#island.vertical.toast { --r: var(--th-r, calc(var(--h) / 2)); }
+#island.peek { --r: var(--th-r-lg, 36px); }
+#island.expanded { --r: var(--th-r-lg, 42px); --h: 276px; }
 #island.reminder { --r: 36px; }
 #island.scene { --r: 34px; }
 
@@ -94,15 +105,58 @@ body { letter-spacing: -.012em; }
 .c-time { font-size: 13.5px; letter-spacing: -.02em; }
 
 /* ---- iOS controls: a filled thumb, no glassy sheen ---- */
-.seg { background: rgba(118, 118, 128, .24); box-shadow: none; }
+.seg { background: var(--seg-bg, rgba(118, 118, 128, .24)); box-shadow: none; }
 .seg-thumb {
-  background: rgba(99, 99, 105, .92);
+  background: var(--seg-thumb, rgba(99, 99, 105, .92));
   box-shadow: 0 .5px 0 rgba(255, 255, 255, .06);
   transition: transform .42s var(--spring), width .42s var(--spring);
 }
-.tab { color: rgba(255, 255, 255, .56); }
+.tab { color: var(--tab-off, rgba(255, 255, 255, .56)); }
 .tab.active, .tab.on { color: #fff; }
-.chip .dot { background: rgba(255, 255, 255, .4); }
+
+/* ---- 3.1: what is playing, and the next prayer beside it, in one pill ---- */
+.c-prayer {
+  font-size: 11.5px;
+  font-weight: 590;
+  letter-spacing: -.01em;
+  color: var(--text-2);
+  white-space: nowrap;
+  padding-inline-start: 2px;
+}
+#island:not(.vertical).compact.c-prayer-on { --w: 430px; }
+#island:not(.vertical).compact.c-wide.c-prayer-on { --w: 496px; }
+#island.compact .c-prayer::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin-inline-end: 7px;
+  border-radius: 50%;
+  background: var(--dot-soft, rgba(255, 255, 255, .28));
+  vertical-align: middle;
+}
+
+/* ---- 3.1: the quick actions under the tabs ---- */
+.quick { display: flex; gap: 6px; margin-top: 10px; flex: none; }
+.quick .qa {
+  flex: 1;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 10px;
+  background: var(--fill-1);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 590;
+  letter-spacing: -.01em;
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease, transform .2s var(--spring);
+}
+.quick .qa:hover { background: var(--fill-2); color: var(--text-1); }
+.quick .qa:active { transform: scale(.97); }
+.quick .qa.on { color: rgb(var(--accent-rgb)); background: rgba(var(--accent-rgb), .16); }
+.quick .qa svg { width: 14px; height: 14px; flex: none; }
 
 /* ---- the hadith and wird cards (views/hadith.js, views/quran.js) ---- */
 .scene-card[lang="ar"] .sc-sub,
