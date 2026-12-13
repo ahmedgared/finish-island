@@ -74,7 +74,19 @@
     'Ayah': 'آية',
     'Stations': 'المحطات',
     'Search': 'بحث',
+    // the media view's artwork placeholder, and the two lines the apps grid writes as it changes
+    'Artwork': 'الغلاف',
+    'No apps yet. Use Add to pin your favourites.': 'لا تطبيقات بعد. استخدم إضافة لتثبيت ما تحب.',
   };
+  // lines the app writes with a count inside them: matched by pattern, in both directions
+  const RULES = [
+    [/^(\d+)\/(\d+) · Right-click for a new window$/, (_, a, b) => `${a}/${b} · انقر بالزر الأيمن لنافذة جديدة`],
+    [/^Drag to reorder · × to remove$/, () => 'اسحب للترتيب · × للإزالة'],
+  ];
+  const RULES_EN = [
+    [/^(\d+)\/(\d+) · انقر بالزر الأيمن لنافذة جديدة$/, (_, a, b) => `${a}/${b} · Right-click for a new window`],
+    [/^اسحب للترتيب · × للإزالة$/, () => 'Drag to reorder · × to remove'],
+  ];
   const EN = {};
   for (const [en, ar] of Object.entries(AR)) EN[ar] = en;
 
@@ -91,7 +103,10 @@
       const t = w.currentNode.nodeValue;
       const key = t.trim();
       if (!key) continue;
-      if (map[key] && map[key] !== key) hits.push([w.currentNode, key, map[key]]);
+      const rules = isolate ? RULES : RULES_EN;
+      const hit = rules.find(([re]) => re.test(key));
+      if (hit) w.currentNode.nodeValue = key.replace(hit[0], hit[1]);
+      else if (map[key] && map[key] !== key) hits.push([w.currentNode, key, map[key]]);
       else if (isolate && CLOCK.test(key)) {
         CLOCK.lastIndex = 0;
         w.currentNode.nodeValue = key.replace(CLOCK, (_, h, mm, ap) => {
@@ -104,8 +119,8 @@
     }
     for (const [n, from, to] of hits) n.nodeValue = n.nodeValue.replace(from, to);
     // the words that are attributes: labels, tooltips, placeholders
-    for (const el of node.querySelectorAll ? node.querySelectorAll('[aria-label],[title],[placeholder]') : []) {
-      for (const attr of ['aria-label', 'title', 'placeholder']) {
+    for (const el of node.querySelectorAll ? node.querySelectorAll('[aria-label],[title],[placeholder],[alt]') : []) {
+      for (const attr of ['aria-label', 'title', 'placeholder', 'alt']) {
         const v = el.getAttribute(attr);
         if (v && map[v.trim()]) el.setAttribute(attr, map[v.trim()]);
       }
