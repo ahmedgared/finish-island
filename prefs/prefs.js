@@ -39,6 +39,7 @@ const THEMES = [
   ['ink', 'Ink', 'Deep navy, square corners'],
   ['ember', 'Ember', 'Warm dark, amber'],
   ['mint', 'Mint', 'Deep teal, green'],
+  ['glass', 'Liquid Glass', 'Clear glass over your desktop'],
 ];
 const GLASS_THEMES = ['original', 'outline', 'snow'];
 $('#themes').innerHTML = THEMES.map(([id, name, desc]) => `

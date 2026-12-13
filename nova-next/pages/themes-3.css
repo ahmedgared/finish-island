@@ -81,3 +81,52 @@
   --th-r: 20px; --th-r-lg: 26px;
   --th-prev: #06201c;
 }
+
+/* 3.3.2: Liquid Glass. The one theme that is not solid: the app already captures the desktop under
+   the island (#bd, glass.rs) for the glass themes, and this one lets it through, blurs it, and puts
+   a thin sheet of glass on top: a specular top edge, an inner rim, a hairline border, and a faint
+   scrim so text still reads on a white wallpaper. Everything here is still a variable, so the
+   Customise panel keeps working: set a pill colour and it replaces the glass fill. */
+[data-theme="glass"] {
+  --th-glass: 1;
+  --th-bg: rgba(16, 20, 28, .26);
+  --th-line: rgba(255, 255, 255, .40); --th-line-w: 1px;
+  --th-text: #fff;
+  --th-soft: rgba(255, 255, 255, .80);
+  --th-text-3: rgba(255, 255, 255, .52);
+  --th-hi: #fff;
+  --th-accent: 130, 195, 255;
+  --th-r: 22px; --th-r-lg: 38px;
+  --th-prev: rgba(190, 220, 255, .60);
+  --fill-1: rgba(255, 255, 255, .14); --fill-2: rgba(255, 255, 255, .22); --fill-3: rgba(255, 255, 255, .30);
+  --card: rgba(255, 255, 255, .12); --card-stroke: rgba(255, 255, 255, .22);
+  --seg-bg: rgba(255, 255, 255, .16); --seg-thumb: rgba(255, 255, 255, .58); --tab-off: rgba(255, 255, 255, .74);
+  --dot-soft: rgba(255, 255, 255, .50);
+  --glass-scrim: linear-gradient(180deg, rgba(8, 12, 20, .14), rgba(8, 12, 20, .32));
+}
+/* the desktop, blurred: this is the real transparency, the wallpaper is what the app captured */
+body[data-theme="glass"] #bd {
+  opacity: 1 !important;
+  filter: blur(26px) saturate(180%) brightness(1.04);
+}
+/* the sheet of glass itself */
+body[data-theme="glass"] .clip {
+  background: var(--lk-pill-bg, var(--lk-exp-bg, var(--th-bg)));
+  backdrop-filter: blur(26px) saturate(140%) brightness(.52);
+  -webkit-backdrop-filter: blur(26px) saturate(140%) brightness(.52);
+  box-shadow:
+    inset 0 0 0 var(--th-line-w) var(--th-line),
+    inset 0 1px 0 rgba(255, 255, 255, .55),
+    inset 0 -1px 0 rgba(255, 255, 255, .10),
+    0 18px 44px -12px rgba(0, 0, 0, .55);
+}
+body[data-theme="glass"] #island.expanded .clip,
+body[data-theme="glass"] #island.peek .clip { background: var(--lk-exp-bg, var(--lk-pill-bg, var(--th-bg))); }
+/* the faint scrim: the wallpaper stays visible, the text keeps its contrast on a light one */
+body[data-theme="glass"] .tint { background: var(--glass-scrim) !important; }
+/* the specular highlight along the top edge, and no flat inner line from the solid themes */
+body[data-theme="glass"] .sheen {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .38), rgba(255, 255, 255, .07) 34%, rgba(255, 255, 255, 0) 62%);
+  box-shadow: none;
+}
+body[data-theme="glass"] .clip { text-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 0 14px rgba(0, 0, 0, .28); }
