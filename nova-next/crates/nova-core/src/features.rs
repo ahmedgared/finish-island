@@ -229,8 +229,7 @@ fn settle(values: &mut Map<String, Value>) {
     for k in FIXED_ON {
         values.insert(k.to_string(), json!(true));
     }
-    // the taskbar strip: "Coming soon" in Settings, off until it ships
-    values.insert("taskbarStrip".into(), json!(false));
+    // the taskbar strip: off until it is turned on in Settings › General
     if values.get("addrIsland") == Some(&json!(true)) {
         values.insert("addrIsland".into(), json!(false));
         values.insert("browserLine".into(), json!(true));

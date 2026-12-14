@@ -74,6 +74,15 @@ fn element_rect(uia: &IUIAutomation, root: &IUIAutomationElement, id: &str) -> O
     }
 }
 
+fn element_rect_by_class(uia: &IUIAutomation, root: &IUIAutomationElement, class: &str) -> Option<RECT> {
+    unsafe {
+        let cond = uia.CreatePropertyCondition(UIA_ClassNamePropertyId, &VARIANT::from(BSTR::from(class))).ok()?;
+        let e = root.FindFirst(TreeScope_Descendants, &cond).ok()?;
+        let r = e.CurrentBoundingRectangle().ok()?;
+        (r.right > r.left).then_some(r)
+    }
+}
+
 /// The slot now, or None when there's no taskbar to sit on (hidden, auto-hide, on a side).
 pub fn find(uia: Option<&IUIAutomation>) -> Option<Slot> {
     unsafe {
@@ -97,28 +106,46 @@ pub fn find(uia: Option<&IUIAutomation>) -> Option<Slot> {
         let pad = (6 * dpi / 96) as i32;
         let win11 = windows_build() >= 22000;
         let centred = win11 && reg_dword(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarAl") != Some(0);
+        // (3.3.10) where the strip sits: against the notification area, on its left, as the
+        // left-aligned taskbar always had it. With centred icons that is the clear stretch between
+        // the last open app and the tray; when the apps have taken it, the gap left of Start (where
+        // the strip used to sit) is used instead.
+        let notify = FindWindowExW(Some(tray), None, &HSTRING::from("TrayNotifyWnd"), PCWSTR::null()).ok();
+        let mut nr = RECT::default();
+        let tray_left = match notify {
+            Some(n) if GetWindowRect(n, &mut nr).is_ok() && nr.right > nr.left => Some(nr.left),
+            _ => None,
+        };
+        // the room the strip needs to say anything at all
+        let min_room = (150 * dpi / 96) as i32;
         if centred {
             if let Some(uia) = uia {
                 if let Ok(root) = uia.ElementFromHandle(tray) {
                     let start = element_rect(uia, &root, "StartButton");
                     let widgets = element_rect(uia, &root, "WidgetsButton");
+                    // no weather button: a clear gap from the screen's edge, not glued to it
+                    let edge = (16 * dpi / 96) as i32;
+                    if let Some(tray_left) = tray_left {
+                        // the open apps' buttons, so the strip keeps clear of them
+                        let tasks = element_rect_by_class(uia, &root, "MSTaskListWClass");
+                        let x_max = tray_left - pad;
+                        let x_min = tasks.map(|t| t.right + pad).or_else(|| start.map(|s| s.right + pad)).unwrap_or(tb.left + (300 * dpi / 96) as i32);
+                        if x_max - x_min >= min_room {
+                            return Some(Slot { taskbar: tb, x_min, x_max, at_end: true, dpi, light });
+                        }
+                    }
                     if let Some(s) = start {
-                        // no weather button: a clear gap from the screen's edge, not glued to it
-                        let edge = (16 * dpi / 96) as i32;
                         let x_min = widgets.map(|w| w.right + pad).unwrap_or(tb.left + edge);
-                        return Some(Slot { taskbar: tb, x_min, x_max: s.left - pad, at_end: false, dpi, light });
+                        if s.left - pad - x_min >= min_room {
+                            return Some(Slot { taskbar: tb, x_min, x_max: s.left - pad, at_end: false, dpi, light });
+                        }
                     }
                 }
             }
             return None;
         }
         // icons on the left: against the notification area
-        let notify = FindWindowExW(Some(tray), None, &HSTRING::from("TrayNotifyWnd"), PCWSTR::null()).ok();
-        let mut nr = RECT::default();
-        let end = match notify {
-            Some(n) if GetWindowRect(n, &mut nr).is_ok() && nr.right > nr.left => nr.left,
-            _ => tb.right - (200 * dpi / 96) as i32,
-        };
+        let end = tray_left.unwrap_or(tb.right - (200 * dpi / 96) as i32);
         Some(Slot { taskbar: tb, x_min: tb.left + (300 * dpi / 96) as i32, x_max: end - pad, at_end: true, dpi, light })
     }
 }

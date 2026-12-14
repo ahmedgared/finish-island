@@ -110,6 +110,7 @@
     'Moves into the address bar, from its default place at the top': 'تنتقل إلى شريط العنوان من مكانها المعتاد في الأعلى',
     'Stays where it is; clicks go to the tabs below': 'تبقى في مكانها، وتصل النقرات إلى علامات التبويب أسفلها',
     'Hide in full screen': 'الإخفاء في وضع ملء الشاشة',
+    'Show on the taskbar': 'إظهار في شريط المهام',
     'Auto-update': 'التحديث التلقائي',
     'Position': 'الموضع',
     'Reset': 'إعادة الضبط',

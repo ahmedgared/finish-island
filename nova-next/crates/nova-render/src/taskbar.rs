@@ -698,6 +698,17 @@ fn draw_card(st: &mut Strip) {
     let Some((c, since)) = st.card.clone() else { return };
     let p = st.place;
     let k = p.dpi as f32 / 96.0;
+    // (3.3.10) the card never grows past the room the strip has on the taskbar: it sits against the
+    // tray now, and the clear stretch beside the open apps can be short
+    let room = ((p.x_max - p.x_min) as f32 / k).max(0.0);
+    if room < 240.0 {
+        // no room beside the open apps for a readable card: the strip alone, and no stale card left
+        if let Some(h) = st.card_hwnd {
+            hide_window(h);
+        }
+        return;
+    }
+    let card_w = CARD_W.min(room);
     let dw = st.dw.clone();
     if st.quran.is_none() {
         st.quran = Some(quran_font(&dw));
@@ -715,7 +726,7 @@ fn draw_card(st: &mut Strip) {
     }
     let shown = if c.quran { quran_text(&c.text) } else { c.text.clone() };
     const PADC: f32 = 14.0;
-    let inner = CARD_W - PADC * 2.0;
+    let inner = card_w - PADC * 2.0;
     let mut body = card_text(&dw, font, &shown, size, inner);
     while body.as_ref().is_some_and(|b| b.h > 150.0) && size > 15.0 {
         size -= 2.0;
@@ -728,7 +739,7 @@ fn draw_card(st: &mut Strip) {
     let head_h = 16.0;
     let ref_h = refer.as_ref().map(|r| r.h + 2.0).unwrap_or(0.0);
     let h = 12.0 + head_h + 4.0 + body.h + 2.0 + ref_h + 8.0 + 3.0 + 12.0;
-    let (pw, ph) = ((CARD_W * k).ceil() as i32, (h * k).ceil() as i32);
+    let (pw, ph) = ((card_w * k).ceil() as i32, (h * k).ceil() as i32);
     // over the strip, its left edge with the strip's, kept on the screen
     let screen_w = unsafe { GetSystemMetrics(SM_CXSCREEN) };
     let x = st.at.0.clamp(0, (screen_w - pw).max(0));
@@ -774,7 +785,7 @@ fn draw_card(st: &mut Strip) {
                 rt.Clear(Some(&rgba(0.0, 0.0, 0.0, 0.0)));
                 let brush = |c: D2D1_COLOR_F| rt.CreateSolidColorBrush(&c, None).ok();
                 // Madar: graphite, a hairline, mint
-                let card = D2D1_ROUNDED_RECT { rect: D2D_RECT_F { left: 0.5, top: 0.5, right: CARD_W - 0.5, bottom: h - 0.5 }, radiusX: 14.0, radiusY: 14.0 };
+                let card = D2D1_ROUNDED_RECT { rect: D2D_RECT_F { left: 0.5, top: 0.5, right: card_w - 0.5, bottom: h - 0.5 }, radiusX: 14.0, radiusY: 14.0 };
                 if let Some(b) = brush(rgba(0.114, 0.125, 0.149, 0.97)) {
                     rt.FillRoundedRectangle(&card, &b);
                 }
@@ -784,7 +795,7 @@ fn draw_card(st: &mut Strip) {
                 let mut y0 = 12.0;
                 // the kind on the right (Arabic reads from there), Nova on the left
                 if let (Some(t), Some(b)) = (&head, brush(mint)) {
-                    rt.DrawTextLayout(Vector2 { X: CARD_W - PADC - t.w, Y: y0 }, &t.layout, &b, D2D1_DRAW_TEXT_OPTIONS_NONE);
+                    rt.DrawTextLayout(Vector2 { X: card_w - PADC - t.w, Y: y0 }, &t.layout, &b, D2D1_DRAW_TEXT_OPTIONS_NONE);
                 }
                 if let (Some(t), Some(b)) = (&brand, brush(soft)) {
                     rt.DrawTextLayout(Vector2 { X: PADC, Y: y0 + 1.0 }, &t.layout, &b, D2D1_DRAW_TEXT_OPTIONS_NONE);
@@ -795,16 +806,16 @@ fn draw_card(st: &mut Strip) {
                 }
                 y0 += body.h + 2.0;
                 if let (Some(t), Some(b)) = (&refer, brush(soft)) {
-                    rt.DrawTextLayout(Vector2 { X: (CARD_W - t.w) / 2.0, Y: y0 }, &t.layout, &b, D2D1_DRAW_TEXT_OPTIONS_NONE);
+                    rt.DrawTextLayout(Vector2 { X: (card_w - t.w) / 2.0, Y: y0 }, &t.layout, &b, D2D1_DRAW_TEXT_OPTIONS_NONE);
                     y0 += t.h + 2.0;
                 }
                 y0 += 8.0;
                 // the time it has left
                 if let Some(b) = brush(rgba(1.0, 1.0, 1.0, 0.12)) {
-                    rt.FillRoundedRectangle(&D2D1_ROUNDED_RECT { rect: D2D_RECT_F { left: PADC, top: y0, right: CARD_W - PADC, bottom: y0 + 3.0 }, radiusX: 1.5, radiusY: 1.5 }, &b);
+                    rt.FillRoundedRectangle(&D2D1_ROUNDED_RECT { rect: D2D_RECT_F { left: PADC, top: y0, right: card_w - PADC, bottom: y0 + 3.0 }, radiusX: 1.5, radiusY: 1.5 }, &b);
                 }
                 if let Some(b) = brush(mint) {
-                    let r = PADC + (CARD_W - PADC * 2.0) * left;
+                    let r = PADC + (card_w - PADC * 2.0) * left;
                     rt.FillRoundedRectangle(&D2D1_ROUNDED_RECT { rect: D2D_RECT_F { left: PADC, top: y0, right: r.max(PADC + 3.0), bottom: y0 + 3.0 }, radiusX: 1.5, radiusY: 1.5 }, &b);
                 }
                 let _ = rt.EndDraw(None, None);
