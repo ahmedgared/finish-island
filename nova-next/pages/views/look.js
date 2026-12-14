@@ -1,5 +1,6 @@
 // 3.2: Settings › Island › Customise. One JSON string in features.lookJson holds the knobs; this
 // turns them into the --lk-* variables style-3.css reads, so a change shows on the island at once.
+// (3.3.5) the same string also carries the card's shape; views/modes.js applies that part.
 // Nothing here writes settings: the Settings window does that, and the island follows.
 (() => {
   const root = document.documentElement.style;

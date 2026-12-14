@@ -29,6 +29,28 @@ const OVERLAY: &str = "nova-next/pages";
 // preload files in the overlay: bridges, not pages
 const OVERLAY_PRELOADS: &[&str] = &["radio/preload.js", "tasks/preload.js"];
 const PATCHES: &[(&str, &str, &str)] = &[
+    // (3.3.5) the seven card shapes: the island's own button, the Settings picker, and the box the
+    // narrow panel needs (the shape sizes the card, so the island is placed against that size)
+    (
+        "index.html",
+        "  <script src=\"views/look.js\"></script>\n",
+        "  <script src=\"views/look.js\"></script>\n  <script src=\"views/modes.js\"></script>\n",
+    ),
+    (
+        "prefs/index.html",
+        "  <script src=\"prefs-extras.js\"></script>\n",
+        "  <script src=\"prefs-extras.js\"></script>\n  <script src=\"prefs-modes.js\"></script>\n",
+    ),
+    (
+        "renderer.js",
+        "const COMPACT_WIDE = 380; // compact with a title (media / download)\n",
+        "const COMPACT_WIDE = 380; // compact with a title (media / download)\n// (3.3.5) the card shapes that need a box of their own (style-3.css sets the same --w/--h)\nconst MODE_DIMS = { m3: [340, 300] };\n",
+    ),
+    (
+        "renderer.js",
+        "  let [w, h] = (anchor.vertical ? VDIMS : DIMS)[lastMode] || DIMS.idle;\n",
+        "  let [w, h] = (anchor.vertical ? VDIMS : DIMS)[lastMode] || DIMS.idle;\n  const md = MODE_DIMS[document.documentElement.dataset.mode];\n  if (md && lastMode === 'expanded' && !anchor.vertical) [w, h] = md;\n",
+    ),
     // Quran Radio plays surahs from mp3quran's server (1.8)
     ("index.html", "https://qurango.net https://*.qurango.net", "https://qurango.net https://*.qurango.net https://cdn.mp3quran.net"),
     // the island's own styles in 1.8 (style-2.css), after 1.7's

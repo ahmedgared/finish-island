@@ -248,3 +248,240 @@ html[dir="rtl"] #m-progress { direction: rtl; }
 html[dir="rtl"] .seg { direction: rtl; }
 html[dir="rtl"] .tab { flex-direction: row; }
 html[dir="rtl"] .empty { direction: rtl; }
+
+/* ===== 3.3.5 · seven shapes for the open card ==================================================
+   The island's card can be worn seven ways, picked from the button in the card's header, from
+   Settings › Themes › Card shape, or from the tray. The shape is `lookJson.mode`:
+     classic  the card as it has always been (the default, and what an older install keeps)
+     m1  a vertical icon rail on the side instead of a tab row
+     m2  the artwork is the card; the controls float on it and the tabs are dots
+     m3  a narrow portrait panel: artwork on top, controls under it, tabs on a second header row
+     m4  one capsule: the pill and the open card are the same rounded object, the artwork a disc
+     m5  the split card: a hairline cuts the card in two, information one side, controls the other
+     m6  a stack: two cards peek above the open one, the way the tabs are reached
+     m7  the quiet readout: text-only tabs, hairlines, no filled chrome
+   Each is CSS only, so a shape can never break a behaviour: the pill, the card and the window are
+   the same boxes in every mode, and click-through, dragging, always-on-top and the tray are the
+   app's own. Colours, the surface and the glass capture still come from the theme, and the
+   customisation knobs (--lk-*) still apply on top of whatever a mode does not set. */
+
+/* ---- shared: the quiet tab underline, used by m5 and m7 -------------------------------- */
+html[data-mode="m5"] body .topbar .tab.active::after,
+html[data-mode="m7"] body .topbar .tab.active::after {
+  content: ""; position: absolute; inset-inline: 5px; bottom: 1px; height: 1px;
+  background: currentColor; opacity: .5;
+}
+
+/* ================= m1 · the side rail ================= */
+html[data-mode="m1"] body .l-expanded {
+  display: grid; grid-template-columns: 46px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+  column-gap: 14px; padding: 12px 16px 14px 10px;
+}
+html[data-mode="m1"] body .topbar { display: contents; }
+html[data-mode="m1"] body .topbar .seg {
+  grid-column: 1; grid-row: 1 / span 2; align-self: center;
+  flex-direction: column; gap: 4px; padding: 5px; border-radius: 23px;
+}
+html[data-mode="m1"] body .seg-thumb { display: none; }
+html[data-mode="m1"] body .topbar .tab { padding: 6px; border-radius: 50%; }
+html[data-mode="m1"] body .topbar .tab span { display: none; }
+html[data-mode="m1"] body .topbar .tab.active { background: var(--fill-2); color: var(--text-1); gap: 0; padding: 6px; }
+html[data-mode="m1"] body .topbar .chip { grid-column: 2; grid-row: 1; justify-self: start; align-self: center; }
+html[data-mode="m1"] body .topbar .clock { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; }
+html[data-mode="m1"] body .view.active { grid-column: 2; grid-row: 2; }
+
+/* ================= m2 · the artwork is the card ================= */
+html[data-mode="m2"] body .l-expanded { padding: 0; }
+html[data-mode="m2"] body .topbar {
+  padding: 10px 16px 0; margin: 0; z-index: 3;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .55);
+}
+html[data-mode="m2"] body .topbar .seg {
+  position: absolute; inset-inline: 0; bottom: 9px; justify-content: center;
+  background: none; box-shadow: none; padding: 0; z-index: 4;
+}
+html[data-mode="m2"] body .seg-thumb { display: none; }
+html[data-mode="m2"] body .topbar .tab { padding: 0 3px; }
+html[data-mode="m2"] body .topbar .tab svg { display: none; }
+html[data-mode="m2"] body .topbar .tab span { display: none; }
+html[data-mode="m2"] body .topbar .tab::after {
+  content: ""; display: block; width: 6px; height: 6px; border-radius: 50%;
+  background: currentColor; opacity: .45;
+}
+html[data-mode="m2"] body .topbar .tab.active::after { width: 18px; border-radius: 3px; opacity: 1; }
+html[data-mode="m2"] body .media, html[data-mode="m2"] body #radio { position: relative; }
+html[data-mode="m2"] body .media .art-wrap, html[data-mode="m2"] body #radio .rd-art-wrap {
+  position: absolute; inset: -44px 0 0; width: auto; height: auto;
+}
+html[data-mode="m2"] body .media .m-art, html[data-mode="m2"] body #radio .rd-art { border-radius: 0; }
+html[data-mode="m2"] body .media .m-art-glow, html[data-mode="m2"] body #radio .rd-art-glow { display: none; }
+html[data-mode="m2"] body .media::after {
+  content: ""; position: absolute; inset: -44px 0 0; pointer-events: none;
+  background: linear-gradient(to top, rgba(0, 0, 0, .8), rgba(0, 0, 0, .12) 58%, rgba(0, 0, 0, .42));
+}
+html[data-mode="m2"] body .media .m-body, html[data-mode="m2"] body #radio .m-body {
+  position: relative; z-index: 2; justify-content: flex-end; padding: 0 18px 26px;
+}
+html[data-mode="m2"] body .media .m-text .title { font-size: 17px; }
+
+/* ================= m3 · the narrow panel ================= */
+html[data-mode="m3"] body #island.expanded { --w: 340px; --h: 300px; }
+html[data-mode="m3"] body .l-expanded { padding: 10px 12px 12px; }
+html[data-mode="m3"] body .topbar {
+  grid-template-columns: 1fr auto; grid-template-rows: 24px 26px; row-gap: 6px;
+  height: auto; margin-bottom: 8px;
+}
+html[data-mode="m3"] body .topbar .seg { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+html[data-mode="m3"] body .topbar .chip { grid-column: 1; grid-row: 1; }
+html[data-mode="m3"] body .topbar .clock { grid-column: 2; grid-row: 1; }
+html[data-mode="m3"] body .topbar .clock-time { display: none; }
+html[data-mode="m3"] body .media, html[data-mode="m3"] body #radio {
+  flex-direction: column; align-items: center; gap: 8px;
+}
+html[data-mode="m3"] body .media .art-wrap, html[data-mode="m3"] body #radio .rd-art-wrap { width: 96px; height: 96px; }
+html[data-mode="m3"] body .m-body { width: 100%; gap: 8px; }
+html[data-mode="m3"] body .m-head { justify-content: center; }
+html[data-mode="m3"] body .m-text { text-align: center; }
+html[data-mode="m3"] body .controls { width: 100%; }
+html[data-mode="m3"] body .pr { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 8px; }
+html[data-mode="m3"] body .pr .pr-next { padding: 10px 12px; }
+html[data-mode="m3"] body .pr .pr-side { min-height: 0; }
+html[data-mode="m3"] body .pr .pr-name { font-size: 19px; }
+html[data-mode="m3"] body .pr .pr-count { font-size: 20px; text-align: start; }
+html[data-mode="m3"] body .timer { flex-direction: column; gap: 10px; }
+html[data-mode="m3"] body .timer .ring { width: 96px; height: 96px; }
+html[data-mode="m3"] body .timer .tm-side { width: 100%; gap: 8px; }
+
+/* ================= m4 · one capsule ================= */
+html[data-mode="m4"] body #island.expanded { --r: 138px; }
+/* a capsule's ends leave no room for the corners: the header keeps the gears and the tabs, and
+   the card's content lives in the flat middle */
+html[data-mode="m4"] body .l-expanded { padding: 44px 84px; }
+html[data-mode="m4"] body .topbar .chip, html[data-mode="m4"] body .topbar .clock-time { display: none; }
+html[data-mode="m4"] body .topbar { grid-template-columns: auto 1fr auto; }
+html[data-mode="m4"] body .art-wrap, html[data-mode="m4"] body .m-art, html[data-mode="m4"] body .m-art-glow,
+html[data-mode="m4"] body .rd-art-wrap, html[data-mode="m4"] body .rd-art, html[data-mode="m4"] body .rd-art-glow {
+  border-radius: 50%;
+}
+html[data-mode="m4"] body .ctl.play { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26); background: none; }
+html[data-mode="m4"] body .pr .card, html[data-mode="m4"] body .pr .pr-next { border-radius: 26px; }
+html[data-mode="m4"] body .vol .vol-pct { display: none; }
+html[data-mode="m4"] body .vol .slider { min-width: 54px; }
+
+/* ================= m5 · the split card ================= */
+html[data-mode="m5"] body .l-expanded { padding: 12px 20px 18px; }
+html[data-mode="m5"] body .topbar {
+  height: auto; margin-bottom: 10px; padding-bottom: 9px;
+  border-bottom: 1px solid rgba(255, 255, 255, .1);
+}
+html[data-mode="m5"] body .topbar .chip {
+  background: none; box-shadow: none; padding: 0; color: var(--text-3); font-weight: 500;
+}
+html[data-mode="m5"] body .topbar .seg { background: none; box-shadow: none; padding: 0; }
+html[data-mode="m5"] body .topbar .seg-thumb { display: none; }
+html[data-mode="m5"] body .topbar .tab { padding: 0 6px; border-radius: 7px; color: var(--text-3); }
+html[data-mode="m5"] body .topbar .tab svg { width: 16px; height: 16px; }
+html[data-mode="m5"] body .topbar .tab.active { color: rgb(var(--accent-rgb)); padding-right: 6px; gap: 5px; }
+html[data-mode="m5"] body .topbar .clock-time b { font-weight: 500; }
+html[data-mode="m5"] body .media, html[data-mode="m5"] body #radio {
+  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto;
+  align-content: center; align-items: center; column-gap: 0; row-gap: 2px; position: relative;
+}
+html[data-mode="m5"] body .media::before, html[data-mode="m5"] body #radio::before,
+html[data-mode="m5"] body .pr::before, html[data-mode="m5"] body .timer::before {
+  content: ""; position: absolute; inset-block: 4px; inset-inline-start: 50%;
+  width: 1px; background: rgba(255, 255, 255, .09); pointer-events: none;
+}
+html[data-mode="m5"] body .media .m-body, html[data-mode="m5"] body #radio .m-body { display: contents; }
+html[data-mode="m5"] body .media .art-wrap, html[data-mode="m5"] body #radio .rd-art-wrap {
+  grid-column: 1; grid-row: 1; justify-self: center;
+}
+html[data-mode="m5"] body .media .m-head, html[data-mode="m5"] body #radio .m-head {
+  grid-column: 1; grid-row: 2; padding-inline-end: 20px;
+}
+html[data-mode="m5"] body .media .progress {
+  grid-column: 2; grid-row: 1; align-self: end; padding-inline-start: 20px; margin-bottom: 18px;
+}
+html[data-mode="m5"] body .media .controls {
+  grid-column: 2; grid-row: 2; padding-inline-start: 20px;
+}
+html[data-mode="m5"] body #radio .controls {
+  grid-column: 2; grid-row: 2; align-self: start; padding-inline-start: 20px;
+}
+html[data-mode="m5"] body #radio { grid-template-rows: 1fr; }
+html[data-mode="m5"] body #radio .m-head { grid-row: 1; align-self: start; }
+html[data-mode="m5"] body #radio .controls { grid-row: 1; align-self: center; }
+html[data-mode="m5"] body #radio .rd-art-wrap { grid-row: 1; align-self: center; }
+html[data-mode="m5"] body .pr { grid-template-columns: 1fr 1fr; gap: 0; position: relative; }
+html[data-mode="m5"] body .pr .pr-next {
+  background: none; box-shadow: none; border-radius: 0;
+  padding-inline-start: 0; padding-inline-end: 20px; justify-content: center;
+}
+html[data-mode="m5"] body .pr .pr-next::after { display: none; }
+html[data-mode="m5"] body .pr .pr-side { padding-inline-start: 20px; }
+html[data-mode="m5"] body .timer {
+  display: grid; grid-template-columns: 1fr 1fr; align-items: center; column-gap: 0;
+  padding-inline-start: 0; position: relative;
+}
+html[data-mode="m5"] body .timer .ring { justify-self: center; }
+html[data-mode="m5"] body .timer .tm-side { padding-inline-start: 20px; }
+html[data-mode="m5"] body .controls .ctl { background: none; }
+html[data-mode="m5"] body .controls .ctl.play {
+  background: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22);
+}
+html[data-mode="m5"] body .controls .ctl:hover { background: rgba(255, 255, 255, .06); }
+
+/* ================= m6 · the stack ================= */
+html[data-mode="m6"] body .l-expanded { padding: 32px 18px 14px; }
+html[data-mode="m6"] body .l-expanded::before,
+html[data-mode="m6"] body .l-expanded::after {
+  content: ""; position: absolute; height: 18px; border-radius: 14px 14px 0 0;
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .16);
+}
+html[data-mode="m6"] body .l-expanded::before { inset-inline: 40px; top: 4px; background: rgba(255, 255, 255, .05); }
+html[data-mode="m6"] body .l-expanded::after { inset-inline: 22px; top: 14px; background: rgba(255, 255, 255, .09); }
+html[data-mode="m6"] body .topbar { margin-bottom: 10px; }
+
+/* ================= m7 · the quiet readout ================= */
+html[data-mode="m7"] body .topbar {
+  border-bottom: 1px solid rgba(255, 255, 255, .1); padding-bottom: 9px; margin-bottom: 10px; height: auto;
+}
+html[data-mode="m7"] body .topbar .chip { background: none; box-shadow: none; padding: 0; color: var(--text-3); font-weight: 500; }
+html[data-mode="m7"] body .topbar .seg { background: none; box-shadow: none; padding: 0; gap: 2px; }
+html[data-mode="m7"] body .topbar .seg-thumb { display: none; }
+html[data-mode="m7"] body .topbar .tab { padding: 0 6px; color: var(--text-3); font-weight: 500; font-size: 11.5px; }
+html[data-mode="m7"] body .topbar .tab svg { display: none; }
+html[data-mode="m7"] body .topbar .tab span { max-width: 84px; opacity: 1; }
+html[data-mode="m7"] body .topbar .tab.active { color: rgb(var(--accent-rgb)); padding-right: 6px; gap: 0; }
+html[data-mode="m7"] body .media .progress { border-top: 1px solid rgba(255, 255, 255, .08); padding-top: 8px; }
+html[data-mode="m7"] body .controls { border-top: 1px solid rgba(255, 255, 255, .08); padding-top: 10px; }
+html[data-mode="m7"] body .controls .ctl { background: none; }
+html[data-mode="m7"] body .controls .ctl.play { background: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); }
+html[data-mode="m7"] body .controls .ctl:hover { background: rgba(255, 255, 255, .06); }
+
+/* ===== the shape picker inside the card (the button in the header opens it) ================= */
+.mode-btn { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: var(--text-2); }
+.mode-btn:hover { background: var(--fill-1); color: var(--text-1); }
+.mode-btn svg { width: 15px; height: 15px; }
+.mp {
+  position: absolute; inset: 4px; z-index: 20; display: flex; flex-direction: column; gap: 8px;
+  padding: 10px 12px 12px; border-radius: 18px; background: rgba(12, 12, 18, .93);
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .14);
+  -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+}
+.mp[hidden] { display: none; }
+.mp-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-2); }
+.mp-head b { font-weight: 600; color: var(--text-1); }
+.mp-x { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: var(--text-2); }
+.mp-x:hover { background: var(--fill-1); }
+.mp-x svg { width: 13px; height: 13px; }
+.mp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; overflow-y: auto; min-height: 0; align-content: start; }
+.mp-card {
+  display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 10px;
+  background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .12);
+}
+.mp-card img { width: 100%; height: auto; flex: 1 1 auto; min-height: 40px; object-fit: cover; object-position: center; display: block; opacity: .95; }
+.mp-card b { font-size: 10.5px; font-weight: 600; padding: 4px 2px 5px; text-align: center; color: var(--text-2); }
+.mp-card:hover { background: rgba(255, 255, 255, .09); }
+.mp-card[aria-checked="true"] { box-shadow: inset 0 0 0 1.5px rgb(var(--accent-rgb)); }
+.mp-card[aria-checked="true"] b { color: #fff; }

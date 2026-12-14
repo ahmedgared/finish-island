@@ -193,6 +193,8 @@ const LOOK_NUMS: &[(&str, f64, f64)] = &[
     ("x", -400.0, 400.0), ("y", -100.0, 400.0),
 ];
 const LOOK_COLORS: &[&str] = &["pillBg", "expBg", "textColor", "accent", "tabAccent", "progColor"];
+/// (3.3.5) the card shapes Settings may pick: the classic card, then the seven modes.
+const LOOK_MODES: &[&str] = &["classic", "m1", "m2", "m3", "m4", "m5", "m6", "m7"];
 
 fn clean_look(v: &Value) -> String {
     let mut out = Map::new();
@@ -209,6 +211,13 @@ fn clean_look(v: &Value) -> String {
             if hex.len() == 6 && hex.bytes().all(|b| b.is_ascii_hexdigit()) {
                 out.insert((*k).to_string(), json!(format!("#{}", hex.to_ascii_lowercase())));
             }
+        }
+    }
+    // (3.3.5) the card's shape: classic, or one of the seven modes (style-3.css). Anything else is
+    // dropped, and an empty lookJson means the classic card the app has always had.
+    if let Some(s) = o.get("mode").and_then(Value::as_str) {
+        if LOOK_MODES.contains(&s) {
+            out.insert("mode".to_string(), json!(s));
         }
     }
     serde_json::to_string(&Value::Object(out)).unwrap_or_else(|_| "{}".into())
