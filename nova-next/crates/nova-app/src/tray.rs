@@ -23,14 +23,14 @@ pub const ID_MODE_BASE: u32 = 100;
 /// (3.3.9) the eight card shapes, in Settings' order (pages/views/modes.js). The tray offers the
 /// same eight, so the shape no longer needs the header button or Settings to change.
 pub const MODES: &[(&str, &str)] = &[
-    ("classic", "Classic"),
-    ("m1", "Side rail"),
-    ("m2", "Artwork card"),
-    ("m3", "Narrow panel"),
-    ("m4", "Capsule"),
-    ("m5", "Split card"),
-    ("m6", "Card stack"),
-    ("m7", "Quiet readout"),
+    ("classic", "الكلاسيكية"),
+    ("m1", "الشريط الجانبي"),
+    ("m2", "الغلاف هو البطاقة"),
+    ("m3", "اللوحة الضيقة"),
+    ("m4", "جزيرة تتمدد"),
+    ("m5", "بطاقة مقسومة"),
+    ("m6", "كومة بطاقات"),
+    ("m7", "قراءة هادئة"),
 ];
 
 /// (3.3.9) the shape a menu id picks, when it picks one.
@@ -104,26 +104,35 @@ pub fn popup(_hwnd: HWND, s: &MenuState) -> u32 {
     let hwnd = owner();
     unsafe {
         let Ok(menu) = CreatePopupMenu() else { return 0 };
+        // (3.3.9) the menu is Arabic now, so it lays out right to left as well: the check marks
+        // and the accelerators sit where an Arabic reader looks for them
+        let mi = MENUINFO {
+            cbSize: std::mem::size_of::<MENUINFO>() as u32,
+            fMask: MIM_STYLE | MIM_APPLYTOSUBMENUS,
+            dwStyle: MENUINFO_STYLE(0x00002000), // MNS_RIGHTORDER
+            ..Default::default()
+        };
+        let _ = SetMenuInfo(menu, &mi);
         let check = |on: bool| if on { MF_CHECKED } else { MF_UNCHECKED };
         let _ = AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, &HSTRING::from("Finish Island"));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
-        let _ = AppendMenuW(menu, MF_STRING | check(s.shown), ID_SHOW as usize, &HSTRING::from("Show island"));
-        let _ = AppendMenuW(menu, MF_STRING | check(s.vertical), ID_VERTICAL as usize, &HSTRING::from("Vertical (dock left / right)"));
-        let _ = AppendMenuW(menu, MF_STRING, ID_RESET as usize, &HSTRING::from("Reset position"));
+        let _ = AppendMenuW(menu, MF_STRING | check(s.shown), ID_SHOW as usize, &HSTRING::from("إظهار الجزيرة"));
+        let _ = AppendMenuW(menu, MF_STRING | check(s.vertical), ID_VERTICAL as usize, &HSTRING::from("رأسي (ملزوق على الجنب)"));
+        let _ = AppendMenuW(menu, MF_STRING, ID_RESET as usize, &HSTRING::from("رجّع المكان"));
         // (3.3.9) the card's shape, as Settings lists it
         if let Ok(sub) = CreatePopupMenu() {
             for (i, (id, label)) in MODES.iter().enumerate() {
                 let _ = AppendMenuW(sub, MF_STRING | check(*id == s.mode.as_str()), ID_MODE_BASE as usize + i, &HSTRING::from(*label));
             }
-            let _ = AppendMenuW(menu, MF_POPUP, sub.0 as usize, &HSTRING::from("Card shape"));
+            let _ = AppendMenuW(menu, MF_POPUP, sub.0 as usize, &HSTRING::from("شكل البطاقة"));
         }
         if let Some(on) = s.startup {
-            let _ = AppendMenuW(menu, MF_STRING | check(on), ID_STARTUP as usize, &HSTRING::from("Start with Windows"));
+            let _ = AppendMenuW(menu, MF_STRING | check(on), ID_STARTUP as usize, &HSTRING::from("يبدأ مع ويندوز"));
         }
-        let _ = AppendMenuW(menu, MF_STRING, ID_TOGGLE as usize, &HSTRING::from("Expand / collapse\tCtrl+Alt+I"));
-        let _ = AppendMenuW(menu, MF_STRING, ID_SETTINGS as usize, &HSTRING::from("Settings…"));
+        let _ = AppendMenuW(menu, MF_STRING, ID_TOGGLE as usize, &HSTRING::from("توسيع / طي\tCtrl+Alt+I"));
+        let _ = AppendMenuW(menu, MF_STRING, ID_SETTINGS as usize, &HSTRING::from("الإعدادات…"));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
-        let _ = AppendMenuW(menu, MF_STRING, ID_QUIT as usize, &HSTRING::from("Quit"));
+        let _ = AppendMenuW(menu, MF_STRING, ID_QUIT as usize, &HSTRING::from("خروج"));
         let mut p = POINT::default();
         let _ = GetCursorPos(&mut p);
         // the menu closes properly only if its owner is in front while it is open
