@@ -150,13 +150,13 @@ pub fn on_line(app: &Rc<RefCell<App>>, line: &Value) {
         let slot = *s.slot.lock().unwrap();
         // (3.3.11) the place is written to nova.log when it changes: a strip in the wrong spot is
         // read from there instead of guessed at
-        let line = match &slot {
+        let slot_line = match &slot {
             Some(v) => format!("taskbar slot: x={}..{} at_end={} dpi={}", v.x_min, v.x_max, v.at_end, v.dpi),
             None => "taskbar slot: none".to_string(),
         };
-        if s.logged != line {
-            nova_core::log::info(&line);
-            s.logged = line;
+        if s.logged != slot_line {
+            nova_core::log::info(&slot_line);
+            s.logged = slot_line;
         }
         // no taskbar to sit on, or something full screen in front
         let Some(slot) = slot.filter(|_| line["fs"] != true) else {
