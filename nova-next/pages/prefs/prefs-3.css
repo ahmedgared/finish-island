@@ -88,3 +88,8 @@ html[dir="ltr"] .side a.on::before { left: 0; right: auto; }
 .adhan-mz:disabled { opacity: .55; cursor: default; }
 .adhan-mz option { background: #1b1b22; color: #fff; }
 html[dir="rtl"] .adhan-mz { direction: rtl; }
+
+/* ===== 3.3.14 · the shortcut in Settings' sidebar ===========================================
+   "Ctrl + Alt + I" is three Latin runs with a neutral "+" between them: in an RTL line the bidi
+   algorithm reorders them and the shortcut read "I + Alt + Ctrl". Isolated, it keeps its order. */
+.kbd-run { unicode-bidi: isolate; direction: ltr; display: inline-block; white-space: nowrap; }

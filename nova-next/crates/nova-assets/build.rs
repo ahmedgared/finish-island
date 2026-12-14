@@ -475,6 +475,17 @@ const PATCHES: &[(&str, &str, &str)] = &[
   adhanMuezzinUse: (which, id) => ipcRenderer.invoke('adhan-muezzin-use', which, id),
   adhanSource: (id) => ipcRenderer.invoke('adhan-muezzin-source', id),
 "##),
+    // (3.3.14) the shortcut reads left to right in Arabic too: in an RTL line the three runs
+    // came out as "I + Alt + Ctrl"
+    ("prefs/index.html", r##"<p class="side-foot"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>I</kbd> opens the island<br><span id="version"></span></p>"##, r##"<p class="side-foot"><span class="kbd-run" dir="ltr"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>I</kbd></span> opens the island<br><span id="version"></span></p>"##),
+    // (3.3.14) a stepper whose value is missing shows the first step, not "NaN"
+    ("prefs/prefs.js", r##"  $$('.stepper[data-num]').forEach((st) => {
+    const v = features[st.dataset.num];"##, r##"  $$('.stepper[data-num]').forEach((st) => {
+    // (3.3.14) a value the page has not been given yet must never print as NaN
+    const v = Number(features[st.dataset.num]) || 0;"##),
+    ("prefs/prefs.js", r##"  const steps = stepsOf(st);
+  const v = features[st.dataset.num];"##, r##"  const steps = stepsOf(st);
+  const v = Number(features[st.dataset.num]) || 0;"##),
 ];
 
 /// The file's bytes with this file's PATCHES made (each must match exactly once).
