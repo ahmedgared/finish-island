@@ -37,13 +37,13 @@
     'Show all': 'عرض الكل',
     // downloads
     'No active downloads': 'لا تنزيلات جارية',
-    'IDM Nova is not running': 'مدير التنزيلات لا يعمل',
-    'Open IDM Nova': 'فتح مدير التنزيلات',
-    'IDM Nova needs an update': 'مدير التنزيلات يحتاج تحديثًا',
+    'Download manager is not running': 'مدير التنزيلات لا يعمل',
+    'Open Download manager': 'فتح مدير التنزيلات',
+    'Download manager needs an update': 'مدير التنزيلات يحتاج تحديثًا',
     'Start it and your downloads will show up here live.': 'شغّله وستظهر تنزيلاتك هنا مباشرة.',
-    "This IDM Nova build can't share live progress yet. Install the latest build.":
+    "This download manager build can't share live progress yet. Install the latest build.":
       'هذه النسخة من مدير التنزيلات لا تشارك التقدم بعد. ثبّت أحدث نسخة.',
-    'Downloads from IDM Nova show up here live, with progress and speed.':
+    'Downloads from the download manager show up here live, with progress and speed.':
       'تنزيلات مدير التنزيلات تظهر هنا مباشرة، مع التقدم والسرعة.',
     // the timer
     'Pick a time': 'اختر وقتًا',

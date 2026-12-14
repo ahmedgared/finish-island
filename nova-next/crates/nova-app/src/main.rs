@@ -971,9 +971,9 @@ fn run() -> Result<(), String> {
             s.apps.init();
             s.shelf.start();
             s.downloads.start();
-            s.news.start();
+            // (3.3.15) no news and no plugin catalog: both were read from the upstream app's
+            // repository, and some news items linked to the original app's releases page.
             s.calendar.start();
-            s.plugins.start();
             s.tasks.start();
             if s.core.features.get()["appNotify"] == true {
                 nova_sys::notify::request();

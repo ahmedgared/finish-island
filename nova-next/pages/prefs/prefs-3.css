@@ -93,3 +93,8 @@ html[dir="rtl"] .adhan-mz { direction: rtl; }
    "Ctrl + Alt + I" is three Latin runs with a neutral "+" between them: in an RTL line the bidi
    algorithm reorders them and the shortcut read "I + Alt + Ctrl". Isolated, it keeps its order. */
 .kbd-run { unicode-bidi: isolate; direction: ltr; display: inline-block; white-space: nowrap; }
+
+/* ===== 3.3.15 · no Plugins page =============================================================
+   Its catalog was the upstream app's. The page stays in the DOM (Settings' script wires its list
+   when it loads) but nothing can show it: the sidebar link is gone and it stays hidden here. */
+#plugins { display: none !important; }

@@ -60,7 +60,7 @@ pub fn defaults() -> Map<String, Value> {
         ("glassFreeze", json!(false)), // capture the screen only while the island is open
         ("batterySaver", json!(false)),
         ("batterySaverAt", json!(20)), // percent
-        ("news", json!(true)),         // plugins, updates and news from the Nova team (news.json on GitHub)
+        ("news", json!(false)),        // (3.3.15) off: the cards came from the upstream repository
         ("theme", json!("madar")),     // the island's look (themes.css; 1.8.7: Madar for new users)
         ("prefsLang", json!("en")),    // the Settings window in English or Arabic (1.8: "en" | "ar")
         ("clock24", json!(false)),     // times in 24 hours on the island and the widgets (1.8; off: 12 hours)
@@ -235,6 +235,9 @@ fn settle(values: &mut Map<String, Value>) {
     for k in FIXED_ON {
         values.insert(k.to_string(), json!(true));
     }
+    // (3.3.15) the news cards were read from the upstream app's repository, and some of them
+    // linked to its releases page. There is no source now, so a saved "true" changes nothing.
+    values.insert("news".into(), json!(false));
     // the taskbar strip: off until it is turned on in Settings › General
     if values.get("addrIsland") == Some(&json!(true)) {
         values.insert("addrIsland".into(), json!(false));

@@ -1,5 +1,6 @@
-// One running copy, and "Start with Windows" (nova.js): the same Run value 1.7 writes
-// ("electron.app.Nova Island"), so turning it on or off in either version means the same thing.
+// One running copy, and "Start with Windows" (nova.js): one Run value, named after this build
+// since 3.3.15. It was "electron.app.Nova Island" (the upstream app's name) and that is what Task
+// Manager › Startup showed, so the old value is moved to the new name at every start.
 // At every start an entry pointing at an old path is moved to this exe, keeping it disabled if the
 // user turned it off in Task Manager (the 1.7 fix, item 19). A dev build never touches the registry.
 use windows::{
@@ -12,7 +13,9 @@ use windows::{
 
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
-const NAME: &str = "electron.app.Nova Island";
+const NAME: &str = "Finish Island";
+/// (3.3.15) the Run value's name until this build: moved to NAME at start, then removed.
+const OLD_NAME: &str = "electron.app.Nova Island";
 
 /// False when another copy is already running (it keeps the island; this one quits).
 pub fn first_instance(tag: &str) -> bool {
@@ -140,11 +143,65 @@ pub fn set_start_with_windows(on: bool) {
     }
 }
 
+/// Writes a value under `key` (REG_SZ for text, the bytes as they are otherwise).
+fn put_value(key: &str, name: &str, bytes: &[u8]) {
+    unsafe {
+        let mut h = HKEY::default();
+        if RegCreateKeyExW(HKEY_CURRENT_USER, &HSTRING::from(key), None, None, REG_OPTION_NON_VOLATILE, KEY_SET_VALUE, None, &mut h, None).is_err() {
+            return;
+        }
+        let _ = RegSetValueExW(h, &HSTRING::from(name), None, REG_SZ, Some(bytes));
+        let _ = RegCloseKey(h);
+    }
+}
+
+/// The StartupApproved entries are REG_BINARY: the same bytes, the same type.
+fn put_binary(key: &str, name: &str, bytes: &[u8]) {
+    unsafe {
+        let mut h = HKEY::default();
+        if RegCreateKeyExW(HKEY_CURRENT_USER, &HSTRING::from(key), None, None, REG_OPTION_NON_VOLATILE, KEY_SET_VALUE, None, &mut h, None).is_err() {
+            return;
+        }
+        let _ = RegSetValueExW(h, &HSTRING::from(name), None, REG_BINARY, Some(bytes));
+        let _ = RegCloseKey(h);
+    }
+}
+
+fn drop_value(key: &str, name: &str) {
+    unsafe {
+        let mut h = HKEY::default();
+        if RegCreateKeyExW(HKEY_CURRENT_USER, &HSTRING::from(key), None, None, REG_OPTION_NON_VOLATILE, KEY_SET_VALUE, None, &mut h, None).is_err() {
+            return;
+        }
+        let _ = RegDeleteValueW(h, &HSTRING::from(name));
+        let _ = RegCloseKey(h);
+    }
+}
+
+/// (3.3.15) The Run value was named after the upstream app; Task Manager showed that name. Moves
+/// it to this build's name, keeping what it pointed at and whether the user had turned it off.
+fn rename_old_run_value() {
+    let Some(bytes) = read(RUN, OLD_NAME) else { return };
+    let w: Vec<u16> = bytes.chunks(2).map(|c| u16::from_le_bytes([c[0], *c.get(1).unwrap_or(&0)])).take_while(|c| *c != 0).collect();
+    let cmd = String::from_utf16_lossy(&w);
+    if run_value().is_none() && !cmd.is_empty() {
+        let v: Vec<u16> = cmd.encode_utf16().chain([0]).collect();
+        put_value(RUN, NAME, std::slice::from_raw_parts(v.as_ptr() as *const u8, v.len() * 2));
+    }
+    if let Some(approved) = read(APPROVED, OLD_NAME) {
+        put_binary(APPROVED, NAME, &approved);
+        drop_value(APPROVED, OLD_NAME);
+    }
+    drop_value(RUN, OLD_NAME);
+    nova_core::log::info("start with Windows: the entry is now Finish Island");
+}
+
 /// The 1.7 fix: an entry left pointing at an old install folder follows this exe.
 pub fn refresh() {
     if !installed() || store() {
         return;
     }
+    rename_old_run_value();
     let Some(cmd) = run_value() else { return };
     let old = target(&cmd).to_string();
     if old.is_empty() || old.eq_ignore_ascii_case(&exe()) {

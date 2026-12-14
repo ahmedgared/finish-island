@@ -486,6 +486,82 @@ const PATCHES: &[(&str, &str, &str)] = &[
     ("prefs/prefs.js", r##"  const steps = stepsOf(st);
   const v = features[st.dataset.num];"##, r##"  const steps = stepsOf(st);
   const v = Number(features[st.dataset.num]) || 0;"##),
+    // (3.3.15) no news cards: the items came from the upstream app's repository
+    ("prefs/index.html", r##"            <label class="row"><div class="txt"><b>News</b><small>Plugins, updates and news from the island's team. Nothing is sent from your PC.</small></div><input type="checkbox" class="sw" data-feature="news"></label>
+"##, r##""##),
+    // (3.3.15) no plugins page: its catalog was the upstream app's
+    ("prefs/index.html", r##"      <a href="#plugins" data-page="plugins"><svg viewBox="0 0 24 24"><path d="M19.4 13.6a2.4 2.4 0 1 0 0-3.2H18V7a1 1 0 0 0-1-1h-3.4V4.6a2.4 2.4 0 1 0-3.2 0V6H7a1 1 0 0 0-1 1v3.4H4.6a2.4 2.4 0 1 0 0 3.2H6V17a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3.4Z"/></svg>Plugins</a>
+"##, r##""##),
+    ("prefs/index.html", r##"            <div class="row"><div class="txt"><b>Credits</b><small>This build is based on Nova Island. The original author's support links are on the Credits page.</small></div></div>
+"##, r##"            <div class="row"><div class="txt"><b>Licences</b><small>The copyright notices and licence texts ship in LICENSES</small></div></div>
+"##),
+    // (3.3.15) Credits: one line about the original, and the sources of this build's own assets
+    ("prefs/index.html", r##"        <p class="lead">Finish Island is a modified build of Nova Island, an open source Windows app by NOVA-TECH-KIT, used and redistributed under the GNU General Public License v3. The original copyright notices stay in the source.</p>
+        <div class="group">
+          <h2>Based on Nova Island</h2>
+          <div class="card">
+            <div class="row"><div class="txt"><b>Original project</b><small>github.com/NOVA-TECH-KIT/nova-island · GPL v3</small></div><button class="btn" data-support="upstream">Open</button></div>
+            <div class="row"><div class="txt"><b>Source of this build</b><small>github.com/ahmedgared/finish-island</small></div><button class="btn" data-support="github">Open</button></div>
+            <div class="row"><div class="txt"><b>The original author</b><small>facebook.com/nova4kit</small></div><button class="btn" data-support="facebook">Open</button></div>
+          </div>
+        </div>
+"##, r##"        <p class="lead">This build is a modified version of Nova Island, used and redistributed under the GNU General Public License v3. The full copyright notices and licence texts are in LICENSES.</p>
+        <div class="group">
+          <h2>This build</h2>
+          <div class="card">
+            <div class="row"><div class="txt"><b>Source of this build</b><small>github.com/ahmedgared/finish-island</small></div><button class="btn" data-support="github">Open</button></div>
+          </div>
+        </div>
+"##),
+    ("prefs/index.html", r##"        <div class="group">
+          <h2>Support the original project</h2>
+          <p class="hint">These go to the author of Nova Island, not to this build.</p>
+          <div class="card">
+            <div class="row"><div class="txt"><b>Ko-fi</b><small>Cards and PayPal</small></div><button class="btn" data-support="kofi">Open</button></div>
+            <div class="row"><div class="txt"><b>InstaPay</b><small>From Egypt</small></div><button class="btn" data-support="instapay">Open</button></div>
+          </div>
+        </div>
+        <div class="group">
+          <h2>Other apps by the original author</h2>
+          <div class="card">
+            <div class="row app">
+              <img class="app-ico" src="apps/qr-nova.png" alt="">
+              <div class="txt">
+                <b>QR Nova</b>
+                <small>Beautiful QR codes, in seconds. Links, PDFs, Wi-Fi, contacts and more.</small>
+                <div class="app-foot">
+                  <span class="app-tags"><i>Free</i><i>Open source</i><i>Windows</i></span>
+                  <span class="btns">
+                    <button class="btn" data-support="qrnova-src">GitHub</button>
+                    <button class="btn accent" data-support="qrnova">Download</button>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+"##, r##"      </section>
+    </main>"##),
+    // (3.3.15) the download manager is not named after the upstream app any more
+    ("prefs/index.html", r##"            <label class="row"><b>IDM Nova downloads</b><input type="checkbox" class="sw" data-feature="downloads"></label>
+"##, r##"            <label class="row"><b>Download manager</b><input type="checkbox" class="sw" data-feature="downloads"></label>
+"##),
+    ("index.html", r##"              <div class="title" id="dl-empty-title">IDM Nova is not running</div>
+"##, r##"              <div class="title" id="dl-empty-title">Download manager is not running</div>
+"##),
+    ("index.html", r##"<button id="dl-launch" class="pill small primary" hidden>Open IDM Nova</button>"##, r##"<button id="dl-launch" class="pill small primary" hidden>Open Download manager</button>"##),
+    ("index.html", r##"<button id="dl-show" class="pill small">Open IDM Nova</button>"##, r##"<button id="dl-show" class="pill small">Open Download manager</button>"##),
+    ("views/downloads.js", r##"      ? 'IDM Nova needs an update'"##, r##"      ? 'Download manager needs an update'"##),
+    ("views/downloads.js", r##"      : p?.online ? 'No active downloads' : 'IDM Nova is not running';"##, r##"      : p?.online ? 'No active downloads' : 'Download manager is not running';"##),
+    ("views/downloads.js", r##"      ? 'This IDM Nova build can\'t share live progress yet. Install the latest build.'"##, r##"      ? 'This download manager build can\'t share live progress yet. Install the latest build.'"##),
+    ("views/downloads.js", r##"        ? 'Downloads from IDM Nova show up here live, with progress and speed.'"##, r##"        ? 'Downloads from the download manager show up here live, with progress and speed.'"##),
+    ("prefs/index.html", r##"      <!-- MORE BY NOVA -->"##, r##"      <!-- CREDITS -->"##),
+    ("index.html", r##"      <!-- IDM Nova: thin liquid progress line along the bottom edge -->"##, r##"      <!-- the download manager: thin liquid progress line along the bottom edge -->"##),
+    ("index.html", r##"      <!-- Nova: eyes in the idle pill that follow the cursor, blink and show a mood -->"##, r##"      <!-- the companion: eyes in the idle pill that follow the cursor, blink and show a mood -->"##),
+    ("index.html", r##"        <!-- DOWNLOADS (IDM Nova) -->"##, r##"        <!-- DOWNLOADS (the download manager) -->"##),
+    ("views/downloads.js", r##"// IDM Nova downloads, plus browser downloads seen in the download folders (no size known, no"##, r##"// The download manager's downloads, plus browser downloads seen in the download folders (no size known, no"##),
+    ("views/downloads.js", r##"  let primed = false; // the first list (and IDM Nova's first after it comes online) is history, not news"##, r##"  let primed = false; // the first list (and the manager's first after it comes online) is history, not news"##),
+    ("views/downloads.js", r##"    // IDM Nova went away: its downloads are forgotten, the folder ones stay"##, r##"    // the manager went away: its downloads are forgotten, the folder ones stay"##),
 ];
 
 /// The file's bytes with this file's PATCHES made (each must match exactly once).
