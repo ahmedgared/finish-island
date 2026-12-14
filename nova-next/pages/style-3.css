@@ -490,3 +490,19 @@ html[data-mode="m7"] body .controls .ctl:hover { background: rgba(255, 255, 255,
 .mp-card:hover { background: rgba(255, 255, 255, .09); }
 .mp-card[aria-checked="true"] { box-shadow: inset 0 0 0 1.5px rgb(var(--accent-rgb)); }
 .mp-card[aria-checked="true"] b { color: #fff; }
+
+/* ===== 3.3.6 · the side rail, tidied ===========================================================
+   Mode m1's rail is at the start of the line (the right in Arabic), with the icons evenly spaced
+   and the open one in a round chip, and the card's content given a little more air beside it. */
+html[data-mode="m1"] body .l-expanded {
+  grid-template-columns: 46px minmax(0, 1fr); column-gap: 16px; padding: 12px 14px 14px 12px;
+}
+html[data-mode="m1"] body .topbar .seg { padding: 6px 5px; gap: 6px; border-radius: 23px; }
+html[data-mode="m1"] body .topbar .tab { padding: 7px; }
+html[data-mode="m1"] body .topbar .tab.active { padding: 7px; }
+html[data-mode="m1"] body .topbar .chip { max-width: 150px; }
+/* the shape picker: a little more air, and names that read at a glance */
+.mp { padding: 12px 14px 14px; gap: 10px; }
+.mp-grid { gap: 10px; }
+.mp-card { border-radius: 11px; }
+.mp-card b { font-size: 11px; padding: 5px 3px 6px; }
