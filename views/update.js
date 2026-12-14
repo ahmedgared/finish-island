@@ -27,6 +27,17 @@
   }
 
   bridge.onUpdate((u) => {
+    // (3.3.17) an update that was started and didn't land says so in words, with the log to send
+    if (u && u.failed) {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+      const why = u.reason ? ` · ${u.reason}` : '';
+      showToast('update-failed', 'التحديث لم يكتمل', `${u.log || 'update.log'}${why}`, 0, 30000);
+      state.toastAction = () => showToast('update-failed', 'التحديث لم يكتمل', `${u.log || 'update.log'}${why}`, 0, 30000);
+      return;
+    }
     if (timer) return;
     showToast('update', `Update ready · ${u.version}`, 'Update now', 0, 20000);
     state.toastAction = countdown;

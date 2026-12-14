@@ -18,6 +18,43 @@ use crate::ctx::{now_ms, Ctx, Wake};
 // that would replace this one. Until a release here carries latest.yml (electron-builder's
 // manifest), a check finds nothing to offer and offers nothing.
 pub const FEED: &str = "https://github.com/ahmedgared/finish-island/releases/latest/download/";
+
+/// %LOCALAPPDATA%\FinishIsland\update.log: what the installer and this app did on an update, in
+/// one file the user can send. Empty when there is no %LOCALAPPDATA% (never on Windows).
+pub fn update_log_path() -> PathBuf {
+    std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_default().join("FinishIsland").join("update.log")
+}
+
+/// Appends one line to update.log. Failures are ignored: the update itself must not depend on it.
+pub fn update_log(line: &str) {
+    let path = update_log_path();
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+        use std::io::Write;
+        let _ = writeln!(f, "{} {line}", nova_core::log::iso_now());
+    }
+}
+
+/// Starts the installer outside this process's tree (and out of its job object when Windows allows
+/// it), so the installer's own "close the app" step can't close the installer too.
+#[cfg(windows)]
+fn spawn_detached(file: &std::path::Path, args: &[String]) -> std::io::Result<std::process::Child> {
+    use std::os::windows::process::CommandExt;
+    const DETACHED_PROCESS: u32 = 0x0000_0008;
+    const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+    const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x0100_0000;
+    std::process::Command::new(file)
+        .args(args)
+        .creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB)
+        .spawn()
+}
+
+#[cfg(not(windows))]
+fn spawn_detached(file: &std::path::Path, args: &[String]) -> std::io::Result<std::process::Child> {
+    std::process::Command::new(file).args(args).spawn()
+}
 const FIRST_MS: u64 = 60 * 1000;
 const EVERY_MS: u64 = 6 * 60 * 60 * 1000;
 const DAY_MS: f64 = 24.0 * 60.0 * 60.0 * 1000.0;
@@ -110,6 +147,8 @@ pub struct Updater {
     ctx: Ctx,
     feed: String,
     pending: PathBuf,
+    /// written before the installer runs, cleared when a start sees the new version
+    marker: PathBuf,
     first_ms: u64,
     st: Mutex<State>,
     wake: Wake,
@@ -119,19 +158,49 @@ impl Updater {
     /// `feed`: the folder holding latest.yml and the installers; `pending`: where downloads wait.
     pub fn new(ctx: Ctx, feed: &str, pending: PathBuf, first_ms: Option<u64>) -> Arc<Updater> {
         let on = ctx.on("autoUpdate");
+        let marker = update_log_path().with_file_name("update.pending");
         Arc::new(Updater {
             ctx,
             feed: feed.to_string(),
             pending,
+            marker,
             first_ms: first_ms.unwrap_or(FIRST_MS),
             st: Mutex::new(State { enabled: on, ready: None, installing: false, check_failed: false, logged: HashMap::new() }),
             wake: Wake::new(),
         })
     }
 
+    /// (3.3.17) an update was started and this app is still the old version: the installer didn't
+    /// finish. The island says so in words, and update.log holds the steps that got there.
+    fn report_failed_update(&self) {
+        let Ok(text) = std::fs::read_to_string(&self.marker) else { return };
+        let _ = std::fs::remove_file(&self.marker);
+        let want = serde_json::from_str::<serde_json::Value>(&text).ok()
+            .and_then(|j| j["version"].as_str().map(str::to_string))
+            .unwrap_or_default();
+        let now = env!("CARGO_PKG_VERSION");
+        if want.is_empty() || want == now {
+            return;
+        }
+        update_log(&format!("this start is {now}: the update to {want} didn't finish"));
+        nova_core::log::error(&format!("update {want} didn't finish (still {now})"));
+        // the last lines of update.log say why: the installer writes its own steps there
+        let tail = std::fs::read_to_string(update_log_path()).unwrap_or_default();
+        let reason: Vec<&str> = tail.lines().rev().take(3).collect::<Vec<_>>().into_iter().rev().collect();
+        std::thread::sleep(std::time::Duration::from_secs(4));
+        self.ctx.send("update", json!({
+            "version": null,
+            "failed": true,
+            "wanted": want,
+            "reason": reason.join(" | "),
+            "log": update_log_path().to_string_lossy(),
+        }));
+    }
+
     pub fn start(self: &Arc<Self>) {
         let me = self.clone();
         std::thread::spawn(move || {
+            me.report_failed_update();
             let mut first = true;
             loop {
                 if !me.st.lock().unwrap().enabled {
@@ -277,19 +346,33 @@ impl Updater {
             self.wake.wake();
             return false;
         }
-        let mut args = vec!["--updated", "/S"];
         if reopen {
             nova_core::log::info(&format!("update {v} installing, will reopen"));
-            args.push("--force-run");
         } else {
             nova_core::log::info(&format!("update {v} installing on quit"));
         }
-        match std::process::Command::new(&file).args(&args).spawn() {
+        // (3.3.17) the installer must never be in this process's tree: it closes the app with
+        // taskkill, and a tree kill took the installer down with it, so the island closed and
+        // nothing was installed. It gets the pid to close, and it runs detached from us.
+        let mut args = vec!["--updated".to_string(), "/S".to_string(), format!("--kill-pid={}", std::process::id())];
+        if reopen {
+            args.push("--force-run".to_string());
+        }
+        update_log(&format!("installer start: version={v} reopen={reopen} file={}", file.display()));
+        // the marker is what tells the next start that this attempt didn't take
+        let _ = std::fs::write(&self.marker, json!({ "version": v, "at": now_ms() }).to_string());
+        let spawned = spawn_detached(&file, &args).or_else(|e| {
+            update_log(&format!("detached start failed ({e}), trying a plain start"));
+            std::process::Command::new(&file).args(&args).spawn()
+        });
+        match spawned {
             Ok(_) => true,
             Err(e) => {
                 // (1.8.7) blocked (an antivirus) or gone: "Update now" works again, and the pages
                 // stop waiting for a restart that isn't coming
                 nova_core::log::error(&format!("update {v} didn't start: {e}"));
+                update_log(&format!("installer didn't start: {e}"));
+                let _ = std::fs::remove_file(&self.marker);
                 self.st.lock().unwrap().installing = false;
                 self.ctx.send("update", json!({ "version": v, "failed": true }));
                 false

@@ -69,6 +69,23 @@ VIAddVersionKey "LegalCopyright" "Copyright (C) 2026 the Nova Island authors (GP
 !insertmacro MUI_LANGUAGE "English"
 
 Var IsUpdate
+; (3.3.17) the pid the app asked us to close: killing the app's whole tree also killed this
+; installer (it was started by that app), so the island closed and the update never landed
+Var KillPid
+
+; One line in %LOCALAPPDATA%\FinishIsland\update.log: the steps an update went through, so a
+; failure can be read and sent. Never fails the install.
+!macro ULog msg
+  ClearErrors
+  CreateDirectory "$LOCALAPPDATA\FinishIsland"
+  ${GetTime} "" "L" $R2 $R3 $R4 $R5 $R6 $R7
+  FileOpen $R9 "$LOCALAPPDATA\FinishIsland\update.log" a
+  ${IfNot} ${Errors}
+    FileSeek $R9 0 END
+    FileWrite $R9 "$R4-$R3-$R2 $R5:$R6:$R7 [${VERSION}] ${msg}$\r$\n"
+    FileClose $R9
+  ${EndIf}
+!macroend
 
 ; Starts Nova Island as the signed-in user, also from an installer that has admin rights (a 1.7
 ; install in Program Files): Explorer starts it, so it never runs as admin.
@@ -95,7 +112,12 @@ FunctionEnd
 
 ; Nova Island is running (1.7 or 1.8): close it, with the WebView2 / Electron processes it started
 !macro CloseApp
-  nsExec::Exec 'taskkill /F /T /IM "${APP}.exe"'
+  ${If} $KillPid != ""
+    !insertmacro ULog "closing the app by pid $KillPid"
+    nsExec::Exec 'taskkill /F /PID $KillPid'
+  ${Else}
+    nsExec::Exec 'taskkill /F /T /IM "${APP}.exe"'
+  ${EndIf}
   Pop $0
   Sleep 800
   ; (1.8.7) until the old exe can be written (up to 10 s): a copy still closing kept it locked,
@@ -118,12 +140,18 @@ FunctionEnd
 
 Function .onInit
   ${GetParameters} $R0
+  StrCpy $KillPid ""
+  ${GetOptions} $R0 "--kill-pid=" $R1
+  ${IfNot} ${Errors}
+    StrCpy $KillPid $R1
+  ${EndIf}
   StrCpy $IsUpdate 0
   ClearErrors
   ${GetOptions} $R0 "--updated" $R1
   ${IfNot} ${Errors}
     StrCpy $IsUpdate 1
   ${EndIf}
+  !insertmacro ULog "installer started: update=$IsUpdate pid=$KillPid dir=$INSTDIR"
 
   ; where it is installed already: 1.8 writes InstallLocation; 1.7 only an UninstallString whose
   ; folder holds the uninstaller, with the app in it or in its "Nova Island" subfolder
@@ -219,10 +247,17 @@ Section "Install"
     File "/oname=${APP}.exe" "${EXE}"
   ${EndIf}
   ${If} ${Errors}
+    !insertmacro ULog "install failed: ${APP}.exe could not be replaced"
+    ; the island is closed at this point: the version that is there runs again, never a dead end
+    ${If} ${FileExists} "$INSTDIR\${APP}.exe"
+      !insertmacro StartApp
+    ${EndIf}
     SetErrorLevel 2
     MessageBox MB_ICONSTOP "Finish Island is still running and couldn't be replaced. Close it and run the installer again." /SD IDOK
     Abort
   ${EndIf}
+  !insertmacro ULog "files written to $INSTDIR"
+
   WriteUninstaller "$INSTDIR\Uninstall ${APP}.exe"
 
   ; Installed apps
@@ -253,15 +288,25 @@ Section "Install"
     WriteRegStr HKCU "${RUN_KEY}" "${RUN_VALUE}" '"$INSTDIR\${APP}.exe"'
   ${EndIf}
 
-  ; electron-updater's "--force-run": start it again after a silent update
+  ; electron-updater's "--force-run": start it again after a silent update. (3.3.17) an update
+  ; always comes back, even without the flag: the app closed itself to be replaced, so leaving it
+  ; closed is a dead end for the user
+  StrCpy $R8 0
   ${If} ${Silent}
     ${GetParameters} $R0
     ClearErrors
     ${GetOptions} $R0 "--force-run" $R1
     ${IfNot} ${Errors}
       !insertmacro StartApp
+      StrCpy $R8 1
     ${EndIf}
   ${EndIf}
+  ${If} $IsUpdate == 1
+  ${AndIf} $R8 == 0
+    !insertmacro StartApp
+    StrCpy $R8 1
+  ${EndIf}
+  !insertmacro ULog "install done: started=$R8 update=$IsUpdate"
 SectionEnd
 
 Function un.onInit
