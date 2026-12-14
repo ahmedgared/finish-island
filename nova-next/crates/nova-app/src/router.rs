@@ -695,7 +695,7 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
         // Bluetooth (3.3.18): what is connected and what is only paired, read from Windows
         "bt-list" => crate::bluetooth::list(),
         "bt-open" => {
-            nova_services::bus::open_external("ms-settings:bluetooth");
+            crate::bus::open_external("ms-settings:bluetooth");
             Value::Null
         }
         "tasks-list" => app.borrow().tasks.list(),
