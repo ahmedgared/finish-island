@@ -129,13 +129,13 @@ fn range(key: &str) -> Option<(f64, f64)> {
 }
 
 /// Settings that are one of a fixed list.
-pub const THEMES: &[&str] = &["original", "bakka", "outline", "midnight", "forest", "snow", "cat", "galaxy", "aurora", "ocean", "nody", "lava", "retro", "madar", "graphite", "porcelain", "ink", "ember", "mint", "glass"];
+pub const THEMES: &[&str] = &["original", "bakka", "outline", "midnight", "forest", "snow", "cat", "galaxy", "aurora", "ocean", "nody", "lava", "retro", "madar", "graphite", "porcelain", "ink", "ember", "mint", "glass", "nile", "papyrus", "qamar", "turquoise", "onyx"];
 /// (3.0) The prayer calculation methods Settings offers; "auto" follows the country.
 pub const PRAYER_METHODS: &[&str] = &["auto", "EGYPT", "MAKKAH", "MWL", "KARACHI", "ISNA", "TURKEY", "DUBAI"];
 /// (3.0) The Hijri calendars Settings offers.
 pub const HIJRI_CALENDARS: &[&str] = &["islamic-umalqura", "islamic-civil"];
 /// Themes without glass: no screen capture behind them.
-pub const SOLID_THEMES: &[&str] = &["bakka", "midnight", "forest", "cat", "galaxy", "aurora", "ocean", "nody", "lava", "retro", "madar", "graphite", "porcelain", "ink", "ember", "mint"];
+pub const SOLID_THEMES: &[&str] = &["bakka", "midnight", "forest", "cat", "galaxy", "aurora", "ocean", "nody", "lava", "retro", "madar", "graphite", "porcelain", "ink", "ember", "mint", "nile", "papyrus", "turquoise", "onyx"];
 
 /// Keeps only known keys with values of the right type (numbers rounded and clamped to their range).
 pub fn pick(obj: &Value, defaults: &Map<String, Value>) -> Map<String, Value> {

@@ -619,3 +619,4 @@ html[data-mode="m3"] body .focus-btn svg { width: 14px; height: 14px; }
 html[data-mode="m3"] body .tm-actions { gap: 6px; }
 html[data-mode="m3"] body .tm-actions .pill { height: 30px; font-size: 12.5px; }
 html[data-mode="m3"] body #tm-reset { width: 34px; }
+html[data-mode="m3"] body .focus-btn { grid-column: 1 / -1; }

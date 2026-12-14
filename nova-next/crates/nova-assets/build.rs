@@ -295,6 +295,12 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "  --th-prev: #0b0f0c;\n}\n[data-theme=\"madar\"] {\n  --th-bg: linear-gradient(180deg, #1d2026, #16181d);\n  --th-deco: radial-gradient(70% 120% at 85% -40%, rgba(147, 228, 200, .07), transparent 70%);\n  --th-line: rgba(255, 255, 255, .13); --th-line-w: 1px;\n  --th-text: #f2f4f6; --th-soft: rgba(214, 220, 226, .66); --th-hi: #93e4c8;\n  --th-prev: #15171b;\n}\n",
     ),
     ("prefs/prefs.js", "  ['retro', 'Retro', 'Pixel green'],\n", "  ['retro', 'Retro', 'Pixel green'],\n  ['madar', 'Madar', 'Graphite and mint'],\n"),
+    // (3.3.8) the five themes the user picked from the renders
+    (
+        "prefs/prefs.js",
+        "  ['madar', 'Madar', 'Graphite and mint'],\n",
+        "  ['madar', 'Madar', 'Graphite and mint'],\n  ['nile', 'Nile', 'Deep teal and gold'],\n  ['papyrus', 'Papyrus', 'Warm paper and sepia'],\n  ['qamar', 'Qamar', 'Moonlit indigo glass'],\n  ['turquoise', 'Turquoise', 'Dark teal and bright aqua'],\n  ['onyx', 'Onyx', 'Black and copper'],\n",
+    ),
     // (1.8.7) Settings › In the browser: a third choice, a thin line over the tabs
     ("prefs/index.html", "                <button role=\"radio\" data-browser=\"stay\">Stay in place</button>\n", "                <button role=\"radio\" data-browser=\"stay\">Stay in place</button>\n                <button role=\"radio\" data-browser=\"line\">Thin line</button>\n"),
     ("prefs/prefs.js", "String((b.dataset.browser === 'addr') === !!f.addrIsland)", "String(b.dataset.browser === (f.addrIsland ? 'addr' : f.browserLine ? 'line' : 'stay'))"),
