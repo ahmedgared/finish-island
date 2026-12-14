@@ -64,3 +64,27 @@
 html[dir="ltr"] .side a.on::before { left: 0; right: auto; }
 .search { height: 36px; margin-bottom: 12px; padding: 0 11px; }
 .side > .side-social, .side > .kbd-hint { margin-top: 6px; }
+
+/* ===== 3.3.13 · Settings › Prayer & Dhikr: the muezzin list ==================================
+   A picker beside each adhan row, and the line under the name that says who recorded it and
+   under which licence. prefs-2.css keeps the row's controls on one line with a 220px name; with
+   the picker in them the row becomes two lines, the name and the licence above the controls. */
+.adhan-row { flex-wrap: wrap; row-gap: 8px; }
+.adhan-row .txt { flex: 1 1 100%; min-width: 0; }
+.adhan-row .adhan-name { max-width: none; white-space: normal; overflow: visible; }
+.adhan-row .adhan-meta { display: block; font-size: 11.5px; color: var(--text-3); line-height: 1.35; }
+.adhan-row .adhan-meta:empty { display: none; }
+.adhan-row .adhan-btns { flex: 1 1 100%; align-items: center; flex-wrap: wrap; justify-content: flex-start; }
+.adhan-row .adhan-btns .btn { padding: 0 10px; }
+.adhan-mz {
+  /* a select sizes itself to its longest option, so it is given a zero width and a basis instead */
+  flex: 1 1 140px; width: 0; min-width: 0; height: 30px; padding: 0 8px;
+  border-radius: 8px; border: 0; outline: none;
+  background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px var(--stroke);
+  color: inherit; font: inherit; font-size: 12.5px; font-weight: 550;
+  text-overflow: ellipsis; cursor: pointer;
+}
+.adhan-mz:hover { background: rgba(255, 255, 255, .13); }
+.adhan-mz:disabled { opacity: .55; cursor: default; }
+.adhan-mz option { background: #1b1b22; color: #fff; }
+html[dir="rtl"] .adhan-mz { direction: rtl; }

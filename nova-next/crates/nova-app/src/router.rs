@@ -264,6 +264,39 @@ fn prefs_channel(app: &Rc<RefCell<App>>, channel: &str, args: &[Value], id: Opti
             }
             crate::adhan::info()
         }
+        // (3.3.13) the muezzin picker (adhan.rs): fetch a licensed recording once, then use it
+        "adhan-muezzin-fetch" => {
+            let rec = arg0.as_str().unwrap_or("").to_string();
+            let have = crate::adhan::info()["cached"].as_array().map(|a| a.iter().any(|v| v.as_str() == Some(rec.as_str()))).unwrap_or(false);
+            if rec.is_empty() {
+                return Some(Some(json!({ "error": "unknown" })));
+            }
+            if have {
+                return Some(Some(json!({ "ok": true, "cached": true })));
+            }
+            later(app, id, move || crate::adhan::fetch(&rec));
+            return Some(None);
+        }
+        "adhan-muezzin-use" => {
+            let fajr = arg0 == "fajr";
+            let rec = args.get(1).and_then(Value::as_str).unwrap_or("").to_string();
+            let mut v = crate::adhan::use_muezzin(fajr, &rec);
+            if v.get("ok").is_some() {
+                if let Some(p) = app.borrow().page.clone() {
+                    p.event("adhan-file", Value::Null);
+                }
+            }
+            if let Value::Object(m) = &mut v {
+                m.insert("info".into(), crate::adhan::info());
+            }
+            v
+        }
+        "adhan-muezzin-source" => {
+            if let Some(u) = crate::adhan::source(arg0.as_str().unwrap_or("")) {
+                crate::bus::open_web_link(&u);
+            }
+            Value::Null
+        }
         "plugin-install-file" => {
             let hwnd = app.borrow().prefs.as_ref().map(|p| p.hwnd);
             match crate::files::pick(hwnd, "Install a plugin", false, Some(("Finish Island plugin", "*.nvp"))) {

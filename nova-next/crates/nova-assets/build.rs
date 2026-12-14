@@ -443,7 +443,38 @@ const PATCHES: &[(&str, &str, &str)] = &[
 "##, r##"  <script src="views/netspeed.js"></script>
   <script src="views/adhan.js"></script>
 "##),
-    ("index.html", "https://qurango.net https://*.qurango.net https://cdn.mp3quran.net", "https://qurango.net https://*.qurango.net https://cdn.mp3quran.net 'self'"),
+    // (3.3.13) Settings › Prayer & Dhikr › the muezzin picker: a licensed recording beside each
+    // adhan row (these rows come from the (1.8.7) patch above, so the anchor is the patched text)
+    ("prefs/index.html", r##"<div class="row sub adhan-row" data-adhan="main"><div class="txt"><b>Adhan</b><small class="adhan-name">Nova's adhan</small></div>
+              <div class="adhan-btns"><button class="btn adhan-play">Play</button><button class="btn adhan-pick">Choose file</button><button class="btn adhan-reset" hidden>Default</button></div>"##, r##"<div class="row sub adhan-row" data-adhan="main"><div class="txt"><b>Adhan</b><small class="adhan-name">Finish Island's own</small><small class="adhan-meta"></small></div>
+              <div class="adhan-btns"><select class="adhan-mz" aria-label="Muezzin"></select><button class="btn adhan-play">Play</button><button class="btn adhan-pick">Choose file</button><button class="btn adhan-reset" hidden>Default</button></div>"##),
+    ("prefs/index.html", r##"<div class="row sub adhan-row" data-adhan="fajr"><div class="txt"><b>Fajr adhan</b><small class="adhan-name">Nova's Fajr adhan</small></div>
+              <div class="adhan-btns"><button class="btn adhan-play">Play</button><button class="btn adhan-pick">Choose file</button><button class="btn adhan-reset" hidden>Default</button></div>"##, r##"<div class="row sub adhan-row" data-adhan="fajr"><div class="txt"><b>Fajr adhan</b><small class="adhan-name">Finish Island's own</small><small class="adhan-meta"></small></div>
+              <div class="adhan-btns"><select class="adhan-mz" aria-label="Fajr adhan"></select><button class="btn adhan-play">Play</button><button class="btn adhan-pick">Choose file</button><button class="btn adhan-reset" hidden>Default</button></div>"##),
+    // (3.3.13) Credits: where each adhan recording came from and under which licence
+    ("prefs/index.html", r##"        <div class="group">
+          <h2>Support the original project</h2>"##, r##"        <div class="group">
+          <h2>Adhan recordings</h2>
+          <p class="hint">The adhan voices in Prayer &amp; Dhikr are licensed recordings from Wikimedia Commons, each under the licence named beside it. They are not bundled: the one you pick is fetched once and kept on your device.</p>
+          <div class="card">
+            <div class="row"><div class="txt"><b>أذان الحرم المكي</b><small>مكة المكرمة، السعودية · Seyfula Islam · CC BY 3.0</small></div><button class="btn" data-mzsrc="mecca-haram-2013">Source</button></div>
+            <div class="row"><div class="txt"><b>أذان المغرب في المسجد الحرام</b><small>مكة المكرمة، السعودية · 3omar Faruq · CC BY 3.0</small></div><button class="btn" data-mzsrc="mecca-haram-maghrib-2012">Source</button></div>
+            <div class="row"><div class="txt"><b>أذان فجر العيد في مسجد مالمو</b><small>مالمو، السويد · Islamic Center Malmö · CC BY 3.0</small></div><button class="btn" data-mzsrc="malmo-fajr">Source</button></div>
+            <div class="row"><div class="txt"><b>أذان مسجد ماتي قوقانولي</b><small>شالقار، كازاخستان · Esetok · CC BY-SA 4.0</small></div><button class="btn" data-mzsrc="shalqar">Source</button></div>
+            <div class="row"><div class="txt"><b>أذان مسجد الحسن الثاني</b><small>الدار البيضاء، المغرب · Fraguando · CC BY-SA 4.0</small></div><button class="btn" data-mzsrc="casablanca">Source</button></div>
+            <div class="row"><div class="txt"><b>أذان كامل</b><small>تسجيل مستقل · Andrewler · CC BY-SA 4.0</small></div><button class="btn" data-mzsrc="azan-andrewler">Source</button></div>
+            <div class="row"><div class="txt"><b>أذان مختصر</b><small>تسجيل مستقل · Atcovi · CC0 1.0</small></div><button class="btn" data-mzsrc="aaqib-azeez">Source</button></div>
+          </div>
+        </div>
+        <div class="group">
+          <h2>Support the original project</h2>"##),
+    // (3.3.13) the muezzin picker's channels (adhan.rs)
+    ("prefs/preload.js", r##"  adhanReset: (which) => ipcRenderer.invoke('adhan-reset', which),
+"##, r##"  adhanReset: (which) => ipcRenderer.invoke('adhan-reset', which),
+  adhanMuezzinFetch: (id) => ipcRenderer.invoke('adhan-muezzin-fetch', id),
+  adhanMuezzinUse: (which, id) => ipcRenderer.invoke('adhan-muezzin-use', which, id),
+  adhanSource: (id) => ipcRenderer.invoke('adhan-muezzin-source', id),
+"##),
 ];
 
 /// The file's bytes with this file's PATCHES made (each must match exactly once).
