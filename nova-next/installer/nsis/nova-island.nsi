@@ -78,11 +78,10 @@ Var KillPid
 !macro ULog msg
   ClearErrors
   CreateDirectory "$LOCALAPPDATA\FinishIsland"
-  ${GetTime} "" "L" $R2 $R3 $R4 $R5 $R6 $R7
   FileOpen $R9 "$LOCALAPPDATA\FinishIsland\update.log" a
   ${IfNot} ${Errors}
     FileSeek $R9 0 END
-    FileWrite $R9 "$R4-$R3-$R2 $R5:$R6:$R7 [${VERSION}] ${msg}$\r$\n"
+    FileWrite $R9 "[${VERSION}] ${msg}$\r$\n"
     FileClose $R9
   ${EndIf}
 !macroend
