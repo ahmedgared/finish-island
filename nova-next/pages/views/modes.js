@@ -26,11 +26,30 @@
 
   function apply(f) {
     const m = shape(f);
-    if (document.documentElement.dataset.mode === m) return;
+    const was = document.documentElement.dataset.mode;
+    if (was === m) return;
     document.documentElement.dataset.mode = m;
     // the narrow panel is a different box, so the island is placed again once the CSS has it
     if (typeof positionIsland === 'function') positionIsland();
     if (typeof wake === 'function') wake();
+    settle(was, m);
+  }
+
+  // (3.3.9) a new shape is a movement, not a swap: the card's box springs to its new size (the
+  // width/height transition #island already has) and its contents come back in with a short fade,
+  // so the eye follows one card changing instead of two layouts cutting. Remove animations turns
+  // it off, as it does every other movement in the app.
+  const still = () => !!(state.features && state.features.noAnimations === true);
+  function settle(was, now) {
+    if (!was || was === now || still()) return;
+    const el = document.getElementById('island');
+    if (!el || !el.classList.contains('expanded')) return;
+    const box = el.querySelector('.l-expanded');
+    if (!box || typeof box.animate !== 'function') return;
+    box.animate(
+      [{ opacity: 0.35, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }],
+      { duration: 260, easing: 'cubic-bezier(.22, .61, .36, 1)' }
+    );
   }
 
   function save(m) {
