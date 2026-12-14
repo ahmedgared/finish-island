@@ -149,13 +149,13 @@ body[data-theme="glass"] .clip { text-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 0 
   --th-deco: radial-gradient(80% 100% at 50% 120%, rgba(150, 110, 60, .12), transparent 70%);
   --th-line: rgba(90, 66, 38, .22); --th-line-w: 1px;
   --th-text: #3b2e1d;
-  --th-soft: rgba(59, 46, 29, .68);
-  --th-text-3: rgba(59, 46, 29, .45);
+  --th-soft: rgba(59, 46, 29, .76);
+  --th-text-3: rgba(59, 46, 29, .52);
   --th-hi: #9a6a2f;
   --th-accent: 154, 106, 47;
   --th-r: 26px; --th-r-lg: 30px;
   --th-prev: #f1e7d0;
-  --fill-1: rgba(90, 66, 38, .06); --fill-2: rgba(90, 66, 38, .11); --fill-3: rgba(90, 66, 38, .16);
+  --fill-1: rgba(90, 66, 38, .07); --fill-2: rgba(90, 66, 38, .13); --fill-3: rgba(90, 66, 38, .22);
   --card: rgba(90, 66, 38, .05); --card-stroke: rgba(90, 66, 38, .10);
   --seg-bg: rgba(140, 110, 60, .18); --seg-thumb: #fffdf6; --tab-off: rgba(59, 46, 29, .52);
   --dot-soft: rgba(0, 0, 0, .22);
@@ -197,3 +197,7 @@ body[data-theme="glass"] .clip { text-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 0 
   --th-r: 18px; --th-r-lg: 24px;
   --th-prev: #121114;
 }
+/* papyrus: a sepia play control, so the biggest button on the card is not cream on cream */
+body[data-theme="papyrus"] .ctl.play { background: #9a6a2f; color: #fffaf0; box-shadow: 0 4px 14px rgba(120, 82, 30, .25); }
+body[data-theme="papyrus"] .ctl.play:hover { background: #a9762a; }
+body[data-theme="papyrus"] .eq i { background: #9a6a2f; box-shadow: none; }
