@@ -562,6 +562,18 @@ const PATCHES: &[(&str, &str, &str)] = &[
     ("views/downloads.js", r##"// IDM Nova downloads, plus browser downloads seen in the download folders (no size known, no"##, r##"// The download manager's downloads, plus browser downloads seen in the download folders (no size known, no"##),
     ("views/downloads.js", r##"  let primed = false; // the first list (and IDM Nova's first after it comes online) is history, not news"##, r##"  let primed = false; // the first list (and the manager's first after it comes online) is history, not news"##),
     ("views/downloads.js", r##"    // IDM Nova went away: its downloads are forgotten, the folder ones stay"##, r##"    // the manager went away: its downloads are forgotten, the folder ones stay"##),
+    // (3.3.16) the Tasks tab: its view, script and bridge are all here, only the button was missing
+    ("index.html", r##"            <button role="tab" data-tab="downloads" class="tab" aria-label="Downloads" hidden>"##, r##"            <button role="tab" data-tab="tasks" class="tab" aria-label="Tasks">
+              <svg class="s" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Tasks</span><i class="badge" id="tasks-badge"></i>
+            </button>
+            <button role="tab" data-tab="downloads" class="tab" aria-label="Downloads" hidden>"##),
+    // (3.3.16) Tasks follows its plugin; Downloads can also be kept on from Settings
+    ("renderer.js", r##"const hide = t === 'downloads' ? !state.dl.tab :"##, r##"const hide = t === 'downloads' ? !(state.dl.tab || feat('tabDownloads')) :"##),
+    // (3.3.16) keep the Downloads tab in the strip, not only while something is downloading
+    ("prefs/index.html", r##"            <label class="chip"><input type="checkbox" data-feature="tabSystem" data-tab><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><b>System</b></label>
+"##, r##"            <label class="chip"><input type="checkbox" data-feature="tabSystem" data-tab><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><b>System</b></label>
+            <label class="chip"><input type="checkbox" data-feature="tabDownloads" data-tab><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><b>Downloads</b></label>
+"##),
 ];
 
 /// The file's bytes with this file's PATCHES made (each must match exactly once).

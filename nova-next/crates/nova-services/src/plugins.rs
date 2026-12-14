@@ -12,11 +12,8 @@ use std::{
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
-use crate::ctx::{now_ms, Ctx};
+use crate::ctx::Ctx;
 
-const CATALOG_URL: &str = "https://raw.githubusercontent.com/NOVA-TECH-KIT/nova-island-plugins/main/plugins.json";
-const RELEASES_URL: &str = "https://api.github.com/repos/NOVA-TECH-KIT/nova-island-plugins/releases?per_page=100";
-const CATALOG_MS: f64 = 6.0 * 60.0 * 60.0 * 1000.0;
 const MAX_BYTES: usize = 2 * 1024 * 1024;
 
 /// The catalog that ships with the app (plugins-catalog.json, signed like the online one).
@@ -351,56 +348,9 @@ impl Plugins {
     }
 
     /// The catalog from GitHub (at most every 6 hours unless forced) and the install counts.
-    pub fn refresh(&self, force: bool) {
-        if !force && now_ms() - self.st.lock().unwrap().at < CATALOG_MS {
-            return;
-        }
-        let get = |url: &str| -> Result<Value, String> {
-            let r = nova_core::http::request("GET", url, "accept: application/json\r\nuser-agent: Nova Island\r\n", None, 15000)?;
-            if !r.ok() {
-                return Err(format!("HTTP {}", r.status));
-            }
-            serde_json::from_slice(&r.body).map_err(|e| e.to_string())
-        };
-        let result = get(CATALOG_URL).and_then(|cat| {
-            if !nova_sign::verify(&json!({ "plugins": cat["plugins"] }), cat["sig"].as_str()) {
-                return Err("catalog signature".to_string());
-            }
-            let catalog = clean_catalog(&cat["plugins"]);
-            let mut counts = Map::new();
-            if let Ok(rels) = get(RELEASES_URL) {
-                for rel in rels.as_array().cloned().unwrap_or_default() {
-                    for a in rel["assets"].as_array().cloned().unwrap_or_default() {
-                        let name = a["name"].as_str().unwrap_or("");
-                        if let Some(id) = catalog.iter().map(|p| p["id"].as_str().unwrap_or("")).find(|id| name.starts_with(&format!("{id}-")) && name.ends_with(".nvp")) {
-                            let n = counts.get(id).and_then(Value::as_f64).unwrap_or(0.0) + a["download_count"].as_f64().unwrap_or(0.0);
-                            counts.insert(id.to_string(), js_num(n));
-                        }
-                    }
-                }
-            }
-            Ok((catalog, counts))
-        });
-        {
-            let mut st = self.st.lock().unwrap();
-            match result {
-                Ok((catalog, counts)) => {
-                    st.catalog = catalog;
-                    st.counts = counts;
-                    st.at = now_ms();
-                    let _ = self.ctx.store().save("plugins-cache.json", &json!({ "catalog": st.catalog, "counts": st.counts, "at": st.at }));
-                    st.catalog_error.clear();
-                }
-                Err(msg) => {
-                    if st.catalog_error != msg {
-                        nova_core::log::info(&format!("[plugins] can't read the catalog: {msg}"));
-                    }
-                    st.catalog_error = if msg.contains("HTTP") || msg.contains("signature") { msg } else { "offline".into() };
-                }
-            }
-        }
-        self.changed();
-    }
+    /// (3.3.15) the catalog was the upstream app's, so nothing is fetched now: the built-in
+    /// plugins (Tasks, Quran radio) come from the bundle and need no catalog.
+    pub fn refresh(&self, _force: bool) {}
 
     fn save(&self, bundle: &Value, m: &Value) -> Result<(), String> {
         std::fs::create_dir_all(self.dir()).map_err(|e| e.to_string())?;

@@ -14,6 +14,7 @@ pub fn defaults() -> Map<String, Value> {
         ("tabPrayer", json!(true)),
         ("tabTimer", json!(true)),
         ("tabSystem", json!(true)),
+        ("tabDownloads", json!(false)), // (3.3.16) keep the Downloads tab in the strip
         // idle pill slides
         ("slideClock", json!(true)),
         ("slideStats", json!(true)),

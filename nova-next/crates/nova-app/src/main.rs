@@ -971,9 +971,11 @@ fn run() -> Result<(), String> {
             s.apps.init();
             s.shelf.start();
             s.downloads.start();
-            // (3.3.15) no news and no plugin catalog: both were read from the upstream app's
-            // repository, and some news items linked to the original app's releases page.
+            // (3.3.15) no news: the cards were read from the upstream app's repository, and some
+            // of them linked to its releases page.
             s.calendar.start();
+            // the built-in plugins (Tasks, Quran radio) still start; their catalog is not fetched
+            s.plugins.start();
             s.tasks.start();
             if s.core.features.get()["appNotify"] == true {
                 nova_sys::notify::request();
