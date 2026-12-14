@@ -1271,3 +1271,34 @@ body.no-blur:not(.th-solid) .tint, body.no-blur:not(.th-solid) #island.expanded 
 .bt-state { flex: none; font-size: 11px; color: var(--text-3); white-space: nowrap; }
 .bt-row.on .bt-state { color: #30d158; font-weight: 600; }
 .bt-empty { flex: 1; display: flex; align-items: center; justify-content: center; border-radius: 11px; background: var(--fill-1); font-size: 12px; color: var(--text-2); padding: 10px; text-align: center; }
+
+/* 3.3.18 Plugins drawer: installed tiles, and the same list as cards in "إدارة" */
+.plg { flex: 1; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.plg-head { display: flex; align-items: center; gap: 8px; }
+.plg-head b { font-size: 13px; }
+.plg-head .sub { font-size: 11px; color: var(--text-3); }
+.plg-head .pill { margin-inline-start: auto; font-size: 11px; }
+.plg-head #plg-back { margin-inline-start: 0; }
+.plg-grid { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; align-content: start; }
+.plg-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border-radius: 13px; background: var(--fill-1); padding: 8px 4px; min-width: 0; }
+.plg-tile:hover { background: var(--fill-2); }
+.plg-ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.plg-name { font-size: 10.5px; font-weight: 600; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plg-page { flex: 1; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.plg-page[hidden] { display: none; }
+.plg-cards { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+.plg-card { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 12px; background: var(--fill-1); min-width: 0; }
+.plg-sq { width: 30px; height: 30px; flex: none; border-radius: 9px; display: flex; align-items: center; justify-content: center; }
+.plg-sq svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.plg-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.plg-info b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plg-meta { font-size: 10.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plg-btn { flex: none; font-size: 10.5px; }
+.plg-note { font-size: 10.5px; color: var(--text-3); text-align: center; padding-top: 1px; }
+
+/* 3.3.18: the strip has ten tabs now — it scrolls in the middle while the ends keep their space */
+.topbar { grid-template-columns: minmax(max-content, auto) minmax(0, 1fr) minmax(max-content, auto); }
+.topbar > * { min-width: 0; }
+.topbar .seg { max-width: 100%; }
+.topbar .chip { max-width: 104px; }
+.plg-grid { grid-template-columns: repeat(5, 1fr); }

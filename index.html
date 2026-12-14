@@ -215,6 +215,9 @@
             <button role="tab" data-tab="timer" class="tab" aria-label="Timer">
               <svg class="s" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg><span>Timer</span>
             </button>
+            <button role="tab" data-tab="plugins" class="tab" aria-label="Plugins">
+              <svg class="s" viewBox="0 0 24 24"><path d="M19.4 13.6a2.4 2.4 0 1 0 0-3.2H18V7a1 1 0 0 0-1-1h-3.4V4.6a2.4 2.4 0 1 0-3.2 0V6H7a1 1 0 0 0-1 1v3.4H4.6a2.4 2.4 0 1 0 0 3.2H6V17a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3.4Z"/></svg><span>Plugins</span>
+            </button>
             <button role="tab" data-tab="bt" class="tab" aria-label="Bluetooth">
               <svg class="s" viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg><span>Bluetooth</span>
             </button>
@@ -497,6 +500,21 @@
           </div>
         </section>
 
+        <section id="v-plugins" class="view" role="tabpanel" dir="rtl" lang="ar">
+          <div class="plg">
+            <div class="plg-drawer" id="plg-drawer">
+              <div class="plg-head"><span class="sub" id="plg-sub"></span>
+                <button class="pill small" id="plg-manage">إدارة</button></div>
+              <div class="plg-grid" id="plg-grid"></div>
+            </div>
+            <div class="plg-page" id="plg-page" hidden>
+              <div class="plg-head"><button class="pill small" id="plg-back">›</button><b>الإضافات</b>
+                <span class="sub" id="plg-count"></span></div>
+              <div class="plg-cards" id="plg-cards"></div>
+              <div class="plg-note">كل إضافة تُنشّص قبل تثبيتها</div>
+            </div>
+          </div>
+        </section>
         <section id="v-bt" class="view" role="tabpanel" dir="rtl" lang="ar">
           <div class="bt">
             <div class="bt-head"><b>البلوتوث</b><span class="sub" id="bt-count"></span>
@@ -619,6 +637,7 @@
   <script src="views/look.js"></script>
   <script src="views/lang.js"></script>
   <script src="views/pomodoro.js"></script>
+  <script src="views/pluginboard.js"></script>
   <script src="views/bluetooth.js"></script>
   <script src="views/ready.js"></script>
 </body>
