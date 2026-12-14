@@ -38,6 +38,8 @@ struct State {
     shown: bool,
     /// today's coffee: until when it shows (the day's first use of the PC, 10 min)
     coffee_until: Option<Instant>,
+    /// (3.3.11) the place last written to nova.log, so a strip in the wrong spot can be read there
+    logged: String,
 }
 
 thread_local! {
@@ -142,8 +144,18 @@ pub fn on_line(app: &Rc<RefCell<App>>, line: &Value) {
             }
             return;
         }
-        let s = st.get_or_insert_with(|| State { slot: nova_sys::taskbar::spawn(), cpu: nova_sys::sysinfo::cpu_times(), perf: (0, 0), perf_at: Instant::now() - std::time::Duration::from_secs(10), pos: (String::new(), 0.0, Instant::now()), shown: false, coffee_until: None });
+        let s = st.get_or_insert_with(|| State { slot: nova_sys::taskbar::spawn(), cpu: nova_sys::sysinfo::cpu_times(), perf: (0, 0), perf_at: Instant::now() - std::time::Duration::from_secs(10), pos: (String::new(), 0.0, Instant::now()), shown: false, coffee_until: None, logged: String::new() });
         let slot = *s.slot.lock().unwrap();
+        // (3.3.11) the place is written to nova.log when it changes: a strip in the wrong spot is
+        // read from there instead of guessed at
+        let line = match &slot {
+            Some(v) => format!("taskbar slot: x={}..{} at_end={} dpi={}", v.x_min, v.x_max, v.at_end, v.dpi),
+            None => "taskbar slot: none".to_string(),
+        };
+        if s.logged != line {
+            nova_core::log::info(&line);
+            s.logged = line;
+        }
         // no taskbar to sit on, or something full screen in front
         let Some(slot) = slot.filter(|_| line["fs"] != true) else {
             if s.shown {

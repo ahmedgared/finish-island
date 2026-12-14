@@ -83,6 +83,26 @@ fn element_rect_by_class(uia: &IUIAutomation, root: &IUIAutomationElement, class
     }
 }
 
+/// The right edge of the right-most button left of `limit`: the open apps on the taskbar. A rect
+/// that reaches past the tray is the task list itself (it can cover the whole bar), not a button.
+fn apps_right(uia: &IUIAutomation, root: &IUIAutomationElement, limit: i32) -> Option<i32> {
+    unsafe {
+        let cond = uia.CreatePropertyCondition(UIA_ControlTypePropertyId, &VARIANT::from(UIA_ButtonControlTypeId)).ok()?;
+        let list = root.FindAll(TreeScope_Descendants, &cond).ok()?;
+        let n = list.Length().unwrap_or(0);
+        let mut best: Option<i32> = None;
+        for i in 0..n.min(80) {
+            let Ok(e) = list.GetElement(i) else { continue };
+            let Ok(r) = e.CurrentBoundingRectangle() else { continue };
+            if r.right <= r.left || r.right >= limit {
+                continue;
+            }
+            best = Some(best.map_or(r.right, |b: i32| b.max(r.right)));
+        }
+        best
+    }
+}
+
 /// The slot now, or None when there's no taskbar to sit on (hidden, auto-hide, on a side).
 pub fn find(uia: Option<&IUIAutomation>) -> Option<Slot> {
     unsafe {
@@ -118,6 +138,9 @@ pub fn find(uia: Option<&IUIAutomation>) -> Option<Slot> {
         };
         // the room the strip needs to say anything at all
         let min_room = (150 * dpi / 96) as i32;
+        // (3.3.11) beside the tray it is enough to show the eyes and a little: the strip itself drops
+        // its text when the room is short, and it must not fall back to the left of Start for that
+        let tray_min_room = (90 * dpi / 96) as i32;
         if centred {
             if let Some(uia) = uia {
                 if let Ok(root) = uia.ElementFromHandle(tray) {
@@ -127,10 +150,11 @@ pub fn find(uia: Option<&IUIAutomation>) -> Option<Slot> {
                     let edge = (16 * dpi / 96) as i32;
                     if let Some(tray_left) = tray_left {
                         // the open apps' buttons, so the strip keeps clear of them
-                        let tasks = element_rect_by_class(uia, &root, "MSTaskListWClass");
                         let x_max = tray_left - pad;
-                        let x_min = tasks.map(|t| t.right + pad).or_else(|| start.map(|s| s.right + pad)).unwrap_or(tb.left + (300 * dpi / 96) as i32);
-                        if x_max - x_min >= min_room {
+                        let apps = apps_right(uia, &root, x_max)
+                            .or_else(|| element_rect_by_class(uia, &root, "MSTaskListWClass").map(|t| t.right).filter(|r| *r < x_max));
+                        let x_min = apps.map(|r| r + pad).or_else(|| start.map(|s| s.right + pad)).unwrap_or(tb.left + (300 * dpi / 96) as i32);
+                        if x_max - x_min >= tray_min_room {
                             return Some(Slot { taskbar: tb, x_min, x_max, at_end: true, dpi, light });
                         }
                     }
