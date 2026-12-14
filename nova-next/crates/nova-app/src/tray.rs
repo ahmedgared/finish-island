@@ -17,6 +17,29 @@ pub const ID_STARTUP: u32 = 4;
 pub const ID_TOGGLE: u32 = 5;
 pub const ID_SETTINGS: u32 = 6;
 pub const ID_QUIT: u32 = 7;
+/// (3.3.9) the card's shape: ID_MODE_BASE + the shape's place in MODES.
+pub const ID_MODE_BASE: u32 = 100;
+
+/// (3.3.9) the eight card shapes, in Settings' order (pages/views/modes.js). The tray offers the
+/// same eight, so the shape no longer needs the header button or Settings to change.
+pub const MODES: &[(&str, &str)] = &[
+    ("classic", "Classic"),
+    ("m1", "Side rail"),
+    ("m2", "Artwork card"),
+    ("m3", "Narrow panel"),
+    ("m4", "Capsule"),
+    ("m5", "Split card"),
+    ("m6", "Card stack"),
+    ("m7", "Quiet readout"),
+];
+
+/// (3.3.9) the shape a menu id picks, when it picks one.
+pub fn mode_at(id: u32) -> Option<&'static str> {
+    if id < ID_MODE_BASE {
+        return None;
+    }
+    MODES.get((id - ID_MODE_BASE) as usize).map(|m| m.0)
+}
 
 /// Adds the tray icon (icon file from the embedded app icon), tooltip "Finish Island".
 pub fn add(hwnd: HWND) {
@@ -51,6 +74,7 @@ pub struct MenuState {
     pub shown: bool,
     pub vertical: bool,
     pub startup: Option<bool>, // None: the Store version (Windows manages startup)
+    pub mode: String,          // (3.3.9) the card's shape in use, checked in the submenu
 }
 
 /// Shows the app menu at the cursor; returns the chosen item's id (0: none).
@@ -86,6 +110,13 @@ pub fn popup(_hwnd: HWND, s: &MenuState) -> u32 {
         let _ = AppendMenuW(menu, MF_STRING | check(s.shown), ID_SHOW as usize, &HSTRING::from("Show island"));
         let _ = AppendMenuW(menu, MF_STRING | check(s.vertical), ID_VERTICAL as usize, &HSTRING::from("Vertical (dock left / right)"));
         let _ = AppendMenuW(menu, MF_STRING, ID_RESET as usize, &HSTRING::from("Reset position"));
+        // (3.3.9) the card's shape, as Settings lists it
+        if let Ok(sub) = CreatePopupMenu() {
+            for (i, (id, label)) in MODES.iter().enumerate() {
+                let _ = AppendMenuW(sub, MF_STRING | check(*id == s.mode.as_str()), ID_MODE_BASE as usize + i, &HSTRING::from(*label));
+            }
+            let _ = AppendMenuW(menu, MF_POPUP, sub.0 as usize, &HSTRING::from("Card shape"));
+        }
         if let Some(on) = s.startup {
             let _ = AppendMenuW(menu, MF_STRING | check(on), ID_STARTUP as usize, &HSTRING::from("Start with Windows"));
         }

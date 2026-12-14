@@ -88,6 +88,38 @@ pub fn general_state(app: &Rc<RefCell<App>>) -> Value {
     })
 }
 
+/// (3.3.9) writes features and does what follows a change: the page, the glass, the layout.
+pub fn set_features(app: &Rc<RefCell<App>>, patch: &Value) {
+    let before = app.borrow().core.features.get();
+    let changed = app.borrow_mut().core.features.set(patch);
+    if !changed {
+        return;
+    }
+    let f = {
+        let s = app.borrow();
+        s.glass.island_features(&s.core.features)
+    };
+    (app.borrow().core.send)("features", f);
+    {
+        let mut s = app.borrow_mut();
+        s.core.update_ghost();
+        s.core.update_visibility();
+    }
+    crate::after_change(app);
+    crate::features_changed(app, &before);
+}
+
+/// (3.3.9) the tray's Card shape: the same pref the header button and Settings write.
+pub fn set_card_shape(app: &Rc<RefCell<App>>, mode: &str) {
+    let mut look = {
+        let f = app.borrow().core.features.get();
+        let raw = f.get("lookJson").and_then(Value::as_str).unwrap_or("{}");
+        serde_json::from_str::<Value>(raw).ok().and_then(|v| v.as_object().cloned()).unwrap_or_default()
+    };
+    look.insert("mode".to_string(), json!(mode));
+    set_features(app, &json!({ "lookJson": Value::Object(look).to_string() }));
+}
+
 pub fn notify_general(app: &Rc<RefCell<App>>) {
     let g = general_state(app);
     crate::prefs::send(app, "general", g);
@@ -351,22 +383,7 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             s.glass.island_features(&s.core.features)
         }
         "features-set" => {
-            let before = app.borrow().core.features.get();
-            let changed = app.borrow_mut().core.features.set(&arg0);
-            if changed {
-                let f = {
-                    let s = app.borrow();
-                    s.glass.island_features(&s.core.features)
-                };
-                (app.borrow().core.send)("features", f);
-                {
-                    let mut s = app.borrow_mut();
-                    s.core.update_ghost();
-                    s.core.update_visibility();
-                }
-                crate::after_change(app);
-                crate::features_changed(app, &before);
-            }
+            set_features(app, &arg0);
             Value::Null
         }
         "system-snapshot" => app.borrow().system.snapshot(),

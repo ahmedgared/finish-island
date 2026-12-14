@@ -39,19 +39,37 @@ pub fn create(wndproc: WNDPROC) -> windows::core::Result<HWND> {
     }
 }
 
-/// The window as nova.js sees it: a position in DIPs, a fixed 640x320 DIP size.
+/// The window as nova.js sees it: a position in DIPs, a 640x320 DIP size (348x320 for the narrow
+/// panel, 3.3.9).
 pub struct Window {
     pub hwnd: HWND,
     pos: Cell<(f64, f64)>,
+    size: Cell<(f64, f64)>,
 }
 
 impl Window {
     pub fn new(hwnd: HWND) -> Window {
-        Window { hwnd, pos: Cell::new((f64::NAN, f64::NAN)) }
+        Window { hwnd, pos: Cell::new((f64::NAN, f64::NAN)), size: Cell::new((WIN_W, WIN_H)) }
     }
 
     pub fn pos(&self) -> (f64, f64) {
         self.pos.get()
+    }
+
+    /// (3.3.9) the window's size in DIPs (the height never changes).
+    pub fn size(&self) -> (f64, f64) {
+        self.size.get()
+    }
+
+    /// (3.3.9) a new width, the place kept: the narrow panel's window.
+    pub fn set_size(&self, w: f64) {
+        self.size.set((w, WIN_H));
+        let (x, y) = self.pos.get();
+        if !x.is_finite() || !y.is_finite() {
+            return;
+        }
+        self.pos.set((f64::NAN, f64::NAN));
+        self.set_pos(x, y);
     }
 
     /// Moves the window (DIPs); its pixel size follows the scale of the display it lands on.
@@ -60,9 +78,10 @@ impl Window {
             return;
         }
         self.pos.set((x, y));
-        let d = screen::nearest(x + WIN_W / 2.0, y + WIN_H / 2.0);
+        let (win_w, win_h) = self.size.get();
+        let d = screen::nearest(x + win_w / 2.0, y + win_h / 2.0);
         let (px, py) = d.to_phys(x, y);
-        let (w, h) = ((WIN_W * d.scale).round() as i32, (WIN_H * d.scale).round() as i32);
+        let (w, h) = ((win_w * d.scale).round() as i32, (win_h * d.scale).round() as i32);
         unsafe {
             let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), px, py, w, h, SWP_NOACTIVATE);
         }

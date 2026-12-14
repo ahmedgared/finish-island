@@ -14,6 +14,11 @@ use crate::{
 
 pub const WIN_W: f64 = 640.0;
 pub const WIN_H: f64 = 320.0;
+/// (3.3.9) the narrow panel shape (m3) is a 340 px card, and the page keeps 8 px around a card
+/// (the same margin the full 512 px page gives its 504 px one), so the window it lives in is
+/// 348 px wide. Every other shape keeps the full window.
+const NARROW_CSS_W: f64 = 348.0;
+const NARROW_MODE: &str = "m3";
 const HOVER_INTENT_MS: u128 = 280;
 /// (1.8.7) the thin line stays this long after it last looked over the browser's tabs
 const LINE_KEEP: std::time::Duration = std::time::Duration::from_millis(1500);
@@ -171,7 +176,8 @@ impl Core {
         let sw = round((third - 12.0).min(380.0));
         let cx = r.x + r.width - third / 2.0; // centre of the right third
         let top = round(r.y + r.height / 2.0 - sh / 2.0);
-        let wx = round(clamp(cx - WIN_W / 2.0, b.x, b.x + b.width - WIN_W));
+        let win_w = self.win.size().0;
+        let wx = round(clamp(cx - win_w / 2.0, b.x, b.x + b.width - win_w));
         let wy = round(clamp(top - FLOAT_TOP, b.y, b.y + b.height - WIN_H));
         self.win.set_pos(wx, wy);
         let msg = json!({ "x": round(cx - wx), "y": top - wy, "docked": false, "vertical": false, "side": self.side(), "addr": if o["focus"] == true { "line" } else { "slim" }, "sw": sw, "sh": sh });
@@ -196,16 +202,17 @@ impl Core {
         }
         let d = screen::nearest(round(a.x), round(a.y));
         let (b, wa) = (d.bounds, d.work_area);
+        let win_w = self.win.size().0;
         let (wx, wy);
         if self.vertical() {
             a.x = if self.side() == "left" { b.x } else { b.x + b.width };
             a.y = clamp(a.y, wa.y + V_PILL_HALF_H, wa.y + wa.height - V_PILL_HALF_H);
-            wx = if self.side() == "left" { b.x } else { b.x + b.width - WIN_W };
+            wx = if self.side() == "left" { b.x } else { b.x + b.width - win_w };
             wy = round(clamp(a.y - WIN_H / 2.0, wa.y, wa.y + wa.height - WIN_H));
         } else {
             a.x = clamp(a.x, b.x + PILL_HALF_W, b.x + b.width - PILL_HALF_W);
             a.y = if self.docked() { b.y } else { clamp(a.y, b.y, wa.y + wa.height - PILL_H - 6.0) };
-            wx = round(clamp(a.x - WIN_W / 2.0, b.x, b.x + b.width - WIN_W));
+            wx = round(clamp(a.x - win_w / 2.0, b.x, b.x + b.width - win_w));
             wy = round(if self.docked() { b.y } else { clamp(a.y - FLOAT_TOP, b.y, wa.y + wa.height - WIN_H) });
         }
         // (1.8.7) the place the user set stays as it is: only where it shows is kept inside the
@@ -279,6 +286,34 @@ impl Core {
         }
     }
 
+    /// (3.3.9) the card's shape in use: features.lookJson.mode, read as pages/views/modes.js does.
+    pub fn card_mode(&self) -> String {
+        let f = self.features.get();
+        let raw = f.get("lookJson").and_then(Value::as_str).unwrap_or("{}");
+        let v: Value = serde_json::from_str(raw).unwrap_or(Value::Null);
+        match v.get("mode").and_then(Value::as_str) {
+            Some(m) if !m.is_empty() => m.to_string(),
+            _ => "classic".to_string(),
+        }
+    }
+
+    /// the page is drawn at the display's scale, so a CSS width is this many DIPs
+    fn scale(&self) -> f64 {
+        let s = unsafe { windows::Win32::UI::HiDpi::GetDpiForWindow(self.win.hwnd) } as f64 / 96.0;
+        if s > 0.0 { s } else { 1.0 }
+    }
+
+    /// (3.3.9) the narrow panel fills its window: the window narrows to the card instead of
+    /// leaving empty sides (clicks there went to the island rather than the app below it).
+    pub fn sync_window_width(&mut self) {
+        let want = if self.card_mode() == NARROW_MODE { round(NARROW_CSS_W * self.scale()) } else { WIN_W };
+        if (self.win.size().0 - want).abs() < 0.5 {
+            return;
+        }
+        self.win.set_size(want);
+        self.layout();
+    }
+
     pub fn place_window(&mut self) {
         let (ax, ay) = (self.prefs.get("ax").and_then(Value::as_f64), self.prefs.get("ay").and_then(Value::as_f64));
         self.anchor = Some(match (ax, ay) {
@@ -290,6 +325,7 @@ impl Core {
             let placed = !self.at_default_place();
             self.prefs.insert("placed".into(), json!(placed));
         }
+        self.sync_window_width();
         self.layout();
     }
 

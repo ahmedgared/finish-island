@@ -95,7 +95,10 @@
       return;
     }
     const card = e.target.closest('.mp-card');
-    if (!card || card.dataset.mode === shape(state.features)) return;
+    if (!card) return;
+    // (3.3.9) the panel closes on the choice, so the card behind shows the shape at once
+    panel.hidden = true;
+    if (card.dataset.mode === shape(state.features)) return;
     save(card.dataset.mode);
   });
 

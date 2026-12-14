@@ -288,10 +288,11 @@ pub fn capture_now(a: &Rc<RefCell<App>>) {
     }
     let (Some(env), Some(page)) = (s.env.clone(), s.page.clone()) else { return };
     let (x, y) = s.core.win.pos();
-    let display = screen::matching(screen::Rect { x, y, width: core::WIN_W, height: core::WIN_H });
+    let (win_w, win_h) = s.core.win.size();
+    let display = screen::matching(screen::Rect { x, y, width: win_w, height: win_h });
     let slow = s.glass.perf(&s.core.features).slow();
     let hwnd = s.core.win.hwnd;
-    s.glass.capture(hwnd, &display, core::WIN_W, core::WIN_H, slow, &env, &page.webview);
+    s.glass.capture(hwnd, &display, win_w, win_h, slow, &env, &page.webview);
 }
 
 /// What follows a change of features, the battery or a recorder (nova.js onChange / evalSaver /
@@ -313,6 +314,8 @@ pub fn after_change(a: &Rc<RefCell<App>>) {
     if app.glass.update_protection(hwnd, &app.core.features) {
         capture_in = Some(capture_in.unwrap_or(150).min(150));
     }
+    // (3.3.9) the narrow panel narrows the window, and every other shape widens it back
+    app.core.sync_window_width();
     drop(s);
     if let Some(ms) = capture_in {
         schedule_capture(hwnd, ms);
@@ -439,7 +442,10 @@ extern "system" fn wndproc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             WM_DISPLAYCHANGE | WM_DPICHANGED | WM_LATER_LAYOUT => {
                 if let Some(a) = app() {
                     match a.try_borrow_mut() {
-                        Ok(mut s) => s.core.layout(),
+                        Ok(mut s) => {
+                            s.core.sync_window_width();
+                            s.core.layout();
+                        }
                         // moved onto a display with another scale while the app was busy
                         Err(_) => {
                             let _ = PostMessageW(Some(h), WM_LATER_LAYOUT, WPARAM(0), LPARAM(0));
@@ -465,7 +471,12 @@ pub fn menu(h: HWND) {
     let Some(a) = app() else { return };
     let state = {
         let s = a.borrow();
-        tray::MenuState { shown: !s.core.user_hidden, vertical: s.core.prefs.get("vertical").and_then(Value::as_bool).unwrap_or(false), startup: (startup::installed() && !startup::store()).then(startup::starts_with_windows) }
+        tray::MenuState {
+            shown: !s.core.user_hidden,
+            vertical: s.core.prefs.get("vertical").and_then(Value::as_bool).unwrap_or(false),
+            startup: (startup::installed() && !startup::store()).then(startup::starts_with_windows),
+            mode: s.core.card_mode(),
+        }
     };
     let id = tray::popup(h, &state);
     match id {
@@ -479,6 +490,11 @@ pub fn menu(h: HWND) {
         tray::ID_STARTUP => startup::set_start_with_windows(!state.startup.unwrap_or(false)),
         tray::ID_SETTINGS => prefs::open(None),
         tray::ID_TOGGLE => (a.borrow().core.send)("toggle", Value::Null),
+        id if tray::mode_at(id).is_some() => {
+            if let Some(m) = tray::mode_at(id) {
+                router::set_card_shape(&a, m);
+            }
+        }
         tray::ID_QUIT => unsafe {
             let _ = DestroyWindow(h);
             return;
