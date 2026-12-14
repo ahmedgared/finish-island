@@ -356,6 +356,14 @@ html[data-mode="m3"] body .pr .pr-count { font-size: 20px; text-align: start; }
 html[data-mode="m3"] body .timer { flex-direction: column; gap: 10px; }
 html[data-mode="m3"] body .timer .ring { width: 96px; height: 96px; }
 html[data-mode="m3"] body .timer .tm-side { width: 100%; gap: 8px; }
+/* the small card leaves 316px of content width: three columns cannot hold the weather text and
+   the network state without clipping, so the clipboard card takes a full-width strip underneath */
+html[data-mode="m3"] body .sys {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 76px;
+  gap: 8px;
+}
+html[data-mode="m3"] body .sys > .clips { grid-column: 1 / -1; }
 
 /* ================= m4 · one capsule ================= */
 html[data-mode="m4"] body #island.expanded { --r: 138px; }
