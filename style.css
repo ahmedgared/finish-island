@@ -1188,3 +1188,11 @@ body.th-rec:not(.th-solid) .clip { background: var(--th-solid, rgb(29, 31, 39));
 /* Remove blur (or the battery saver) still means a solid island on the glass themes */
 body.no-blur:not(.th-solid) .clip { background: rgb(20, 20, 26); }
 body.no-blur:not(.th-solid) .tint, body.no-blur:not(.th-solid) #island.expanded .tint, body.no-blur:not(.th-solid) #island.peek .tint { background: rgba(20, 20, 26, .97); }
+
+/* 3.3.16: a crowded tab strip (Arabic runs right to left) pushed the status chip past the island's
+   edge, and letting the side columns shrink cut the settings/bell icons instead. Now only the chip
+   and the strip give way: the chip ellipsises, the strip scrolls, the icons keep their size. */
+.topbar { grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr); }
+.topbar .chip { min-width: 0; }
+.topbar .seg { min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.topbar .seg::-webkit-scrollbar { display: none; }

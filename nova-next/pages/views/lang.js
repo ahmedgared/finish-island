@@ -81,6 +81,19 @@
       'اسحب الملفات إلى الجزيرة لتبقى في متناولك، ثم اسحبها خارجها إلى أي مكان.',
     'Copied text shows up here': 'النص المنسوخ يظهر هنا',
     'Offline': 'غير متصل',
+    // the downloads view after Nova was removed, and the Tasks tab
+    'Download manager needs an update': 'مدير التنزيلات يحتاج تحديثًا',
+    "This build can't share live progress yet. Install the latest build.":
+      'هذه النسخة لا تشارك التقدم المباشر بعد. ثبّت أحدث نسخة.',
+    'Downloads show up here live, with progress and speed.': 'التنزيلات تظهر هنا مباشرة، مع التقدم والسرعة.',
+    'Open download manager': 'افتح مدير التنزيلات',
+    'Tasks': 'المهام',
+    'All clear': 'كل شيء خلص',
+    'Add tasks in the Tasks window': 'أضف مهامك من نافذة المهام',
+    'Low': 'منخفضة',
+    'Medium': 'متوسطة',
+    'High': 'عالية',
+    'Urgent': 'عاجلة',
     'Ethernet': 'إيثرنت',
   };
   // lines the app writes with a count inside them: matched by pattern, in both directions
