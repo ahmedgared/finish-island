@@ -215,6 +215,9 @@
             <button role="tab" data-tab="timer" class="tab" aria-label="Timer">
               <svg class="s" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg><span>Timer</span>
             </button>
+            <button role="tab" data-tab="bt" class="tab" aria-label="Bluetooth">
+              <svg class="s" viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg><span>Bluetooth</span>
+            </button>
             <button role="tab" data-tab="system" class="tab" aria-label="System">
               <svg class="s" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span>System</span>
             </button>
@@ -494,6 +497,13 @@
           </div>
         </section>
 
+        <section id="v-bt" class="view" role="tabpanel" dir="rtl" lang="ar">
+          <div class="bt">
+            <div class="bt-head"><b>البلوتوث</b><span class="sub" id="bt-count"></span>
+              <button class="pill small" id="bt-open">إعدادات البلوتوث</button></div>
+            <div class="bt-list" id="bt-list"></div>
+          </div>
+        </section>
         <section id="v-system" class="view" role="tabpanel">
           <div class="sys">
             <div class="card wx" id="wx-card">
@@ -609,6 +619,7 @@
   <script src="views/look.js"></script>
   <script src="views/lang.js"></script>
   <script src="views/pomodoro.js"></script>
+  <script src="views/bluetooth.js"></script>
   <script src="views/ready.js"></script>
 </body>
 </html>

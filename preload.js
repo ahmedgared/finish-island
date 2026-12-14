@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld('nova', {
   onWeather: on('weather'),
   onApps: on('apps'),
   onShelf: on('shelf'),
+  btList: () => ipcRenderer.invoke('bt-list'),
+  btOpen: () => ipcRenderer.send('bt-open'),
   onAnchor: on('anchor'),
   onPrayer: on('prayer'),
   prayerSnapshot: () => ipcRenderer.invoke('prayer-snapshot'),

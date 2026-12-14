@@ -692,6 +692,12 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             Value::Null
         }
         // Tasks (1.8.3): the island's list, finishing one, a reminder snoozed, the window
+        // Bluetooth (3.3.18): what is connected and what is only paired, read from Windows
+        "bt-list" => crate::bluetooth::list(),
+        "bt-open" => {
+            nova_services::bus::open_external("ms-settings:bluetooth");
+            Value::Null
+        }
         "tasks-list" => app.borrow().tasks.list(),
         "tasks-done" => {
             if let Some(id) = arg0.as_str() {
