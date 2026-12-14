@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('nova', {
   onShelf: on('shelf'),
   btList: () => ipcRenderer.invoke('bt-list'),
   btOpen: () => ipcRenderer.send('bt-open'),
+  appVersion: () => ipcRenderer.invoke('general-get'),
   pluginsList: () => ipcRenderer.invoke('plugins-list'),
   pluginInstall: (id) => ipcRenderer.send('plugin-install', id),
   pluginRemove: (id) => ipcRenderer.send('plugin-remove', id),
