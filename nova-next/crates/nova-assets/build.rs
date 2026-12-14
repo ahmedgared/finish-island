@@ -49,7 +49,7 @@ const PATCHES: &[(&str, &str, &str)] = &[
     (
         "renderer.js",
         "  let [w, h] = (anchor.vertical ? VDIMS : DIMS)[lastMode] || DIMS.idle;\n",
-        "  let [w, h] = (anchor.vertical ? VDIMS : DIMS)[lastMode] || DIMS.idle;\n  const md = MODE_DIMS[document.documentElement.dataset.mode];\n  if (md && lastMode === 'expanded' && !anchor.vertical) [w, h] = md;\n",
+        "  let [w, h] = (anchor.vertical ? VDIMS : DIMS)[lastMode] || DIMS.idle;\n  const md = MODE_DIMS[document.documentElement.dataset.mode];\n  if (md && lastMode === 'expanded' && !anchor.vertical) [w, h] = md;\n  // (3.3.6) and never larger than the window the island lives in: at 125% scaling the page is\n  // 512x256 CSS px, so a 548px card was placed off-centre and clipped\n  if (lastMode === 'expanded' && !anchor.vertical) [w, h] = [Math.min(w, window.innerWidth - 8), Math.min(h, window.innerHeight - 8)];\n",
     ),
     // Quran Radio plays surahs from mp3quran's server (1.8)
     ("index.html", "https://qurango.net https://*.qurango.net", "https://qurango.net https://*.qurango.net https://cdn.mp3quran.net"),
