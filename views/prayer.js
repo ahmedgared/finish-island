@@ -11,6 +11,44 @@
   const listEl = $('#pr-list');
   const bell = $('#pr-alerts');
 
+  // (3.3.17) chips switch the three sections inside the tab, like the newest Nova
+  const chips = [...view.querySelectorAll('.pr-chip')];
+  const panels = [...view.querySelectorAll('.pr-panel')];
+  chips.forEach((c) => c.addEventListener('click', () => {
+    chips.forEach((x) => {
+      const on = x === c;
+      x.classList.toggle('on', on);
+      x.setAttribute('aria-pressed', String(on));
+    });
+    panels.forEach((pn) => { pn.hidden = pn.dataset.pr !== c.dataset.pr; });
+  }));
+
+  // the tab is labelled with the city, in Arabic, and falls back to "الصلاة"
+  const CITY_AR = {
+    minya: 'المنيا', 'el minya': 'المنيا', 'al minya': 'المنيا', cairo: 'القاهرة', giza: 'الجيزة',
+    alexandria: 'الإسكندرية', asyut: 'أسيوط', assiut: 'أسيوط', sohag: 'سوهاج', qena: 'قنا', luxor: 'الأقصر',
+    aswan: 'أسوان', tanta: 'طنطا', mansoura: 'المنصورة', 'el mansoura': 'المنصورة', suez: 'السويس',
+    ismailia: 'الإسماعيلية', 'port said': 'بورسعيد', damietta: 'دمياط', zagazig: 'الزقازيق', banha: 'بنها',
+    fayoum: 'الفيوم', 'beni suef': 'بني سويف', 'beni sueif': 'بني سويف', 'kafr el sheikh': 'كفر الشيخ',
+    damanhur: 'دمنهور', 'marsa matruh': 'مرسى مطروح', hurghada: 'الغردقة', 'sharm el sheikh': 'شرم الشيخ',
+    arish: 'العريش', makkah: 'مكة المكرمة', mecca: 'مكة المكرمة', madinah: 'المدينة المنورة', medina: 'المدينة المنورة',
+    riyadh: 'الرياض', jeddah: 'جدة', dammam: 'الدمام', khartoum: 'الخرطوم', amman: 'عمّان', dubai: 'دبي',
+    'abu qurqas': 'أبو قرقاص', mallawi: 'ملوي', 'beni mazar': 'بني مزار',
+  };
+  const cityAr = (name) => {
+    const n = String(name || '').trim();
+    if (!n) return '';
+    if (/[\u0600-\u06FF]/.test(n)) return n;
+    return CITY_AR[n.toLowerCase()] || '';
+  };
+  let tabLabel = null;
+  const setTabLabel = (city) => {
+    tabLabel = tabLabel || document.querySelector('[data-tab="prayer"] span');
+    if (!tabLabel) return;
+    const want = cityAr(city) || 'الصلاة';
+    if (tabLabel.textContent !== want) tabLabel.textContent = want;
+  };
+
   let data = null;
   const fired = new Set(); // reminders already shown this run
 
@@ -194,7 +232,8 @@
     }
     $('#pr-hijri').textContent = d.today.hijri || '';
     ramadan(d, now);
-    $('#pr-city').textContent = [data.city, d.today.method].filter(Boolean).join(' · ');
+    $('#pr-city').textContent = cityAr(data.city) || data.city || '';
+    setTabLabel(data.city);
 
     // the list only changes when a prayer passes
     const key = `${d.today.date}-${next?.key}`;

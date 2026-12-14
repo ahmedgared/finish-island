@@ -396,25 +396,40 @@
         <!-- PRAYER -->
         <section id="v-prayer" class="view" role="tabpanel" dir="rtl" lang="ar">
           <div class="pr">
-            <div class="card pr-next">
-              <div class="eyebrow">الصلاة القادمة</div>
-              <button id="pr-radio" class="pr-bell pr-radio" hidden title="إذاعة القرآن الكريم"><svg class="s" viewBox="0 0 24 24"><path d="M4 9.5 18 4"/><rect x="3" y="9" width="18" height="11" rx="2"/><circle cx="8.5" cy="14.5" r="2.5"/><path d="M14 13h4M14 16h4"/></svg><span>الإذاعة</span></button>
-              <div class="pr-name" id="pr-next-name">—</div>
-              <div class="pr-count" id="pr-count" dir="ltr">--:--:--</div>
-              <div class="pr-at" id="pr-next-time"></div>
-              <div class="pr-ramadan" id="pr-ramadan" hidden></div>
-              <div class="pr-meta">
-                <span id="pr-hijri"></span>
-                <button id="pr-alerts" class="pr-bell on" title="تنبيه قبل الصلاة بعشر دقائق وعند الأذان">
-                  <svg class="s" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path class="off-line" d="M3 3l18 18"/></svg>
-                  <span>التنبيهات</span>
-                </button>
+            <div class="pr-top">
+              <div class="pr-chips" role="group" aria-label="أقسام الصلاة">
+                <button class="pr-chip on" data-pr="prayer" aria-pressed="true">الصلاة</button>
+                <button class="pr-chip" data-pr="radio" aria-pressed="false">الإذاعة</button>
+                <button class="pr-chip" data-pr="dhikr" aria-pressed="false">الذكر</button>
+              </div>
+              <div class="pr-eta"><span id="pr-next-name">—</span> بعد <span id="pr-count" dir="ltr">--:--:--</span></div>
+            </div>
+            <div class="pr-body">
+              <div class="pr-panel" data-pr="prayer">
+                <div class="pr-list" id="pr-list"></div>
+              </div>
+              <div class="pr-panel" data-pr="radio" hidden>
+                <div class="pr-empty">
+                  <button id="pr-radio" class="pr-bell pr-radio" title="إذاعة القرآن الكريم"><svg class="s" viewBox="0 0 24 24"><path d="M4 9.5 18 4"/><rect x="3" y="9" width="18" height="11" rx="2"/><circle cx="8.5" cy="14.5" r="2.5"/><path d="M14 13h4M14 16h4"/></svg><span>إذاعة القرآن الكريم</span></button>
+                </div>
+              </div>
+              <div class="pr-panel" data-pr="dhikr" hidden>
+                <div class="pr-empty pr-adhkar">
+                  <div><b>سبحان الله وبحمده</b><span>مئة مرة</span></div>
+                  <div><b>لا إله إلا الله وحده لا شريك له</b><span>عشر مرات</span></div>
+                  <div><b>اللهم صلِّ على محمد</b><span>عشر مرات</span></div>
+                </div>
               </div>
             </div>
-            <div class="pr-side">
-              <div class="pr-list" id="pr-list"></div>
-              <div class="pr-foot" id="pr-city"></div>
+            <div class="pr-foot">
+              <span id="pr-city"></span><span id="pr-hijri"></span><span id="pr-ramadan" hidden></span>
+              <button id="pr-alerts" class="pr-bell on" title="تنبيه قبل الصلاة بعشر دقائق وعند الأذان">
+                <svg class="s" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path class="off-line" d="M3 3l18 18"/></svg>
+                <span>التنبيهات</span>
+              </button>
             </div>
+            <span id="pr-next-time" hidden></span>
+            <div class="pr-slide" hidden></div>
           </div>
           <div class="pr-loading" id="pr-loading">جاري تحميل مواقيت الصلاة…</div>
         </section>
