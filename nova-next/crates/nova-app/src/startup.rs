@@ -186,7 +186,8 @@ fn rename_old_run_value() {
     let cmd = String::from_utf16_lossy(&w);
     if run_value().is_none() && !cmd.is_empty() {
         let v: Vec<u16> = cmd.encode_utf16().chain([0]).collect();
-        put_value(RUN, NAME, std::slice::from_raw_parts(v.as_ptr() as *const u8, v.len() * 2));
+        let bytes: Vec<u8> = v.iter().flat_map(|u| u.to_le_bytes()).collect();
+        put_value(RUN, NAME, &bytes);
     }
     if let Some(approved) = read(APPROVED, OLD_NAME) {
         put_binary(APPROVED, NAME, &approved);
