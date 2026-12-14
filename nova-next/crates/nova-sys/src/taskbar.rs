@@ -8,7 +8,10 @@
 //! The taskbar's buttons are found with UI Automation on a thread of their own, every few seconds
 //! and only while the strip is on (WANTED).
 use std::{
-    sync::{atomic::AtomicBool, Arc, Mutex},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex,
+    },
     time::Duration,
 };
 
@@ -32,6 +35,18 @@ use windows::{
 
 /// Something needs the slot (the strip is on).
 pub static WANTED: AtomicBool = AtomicBool::new(false);
+
+/// (3.3.12) where the strip goes, from Settings › General › Taskbar strip: 0 beside the clock (the
+/// notification area), 1 beside Start.
+static PLACE_START: AtomicBool = AtomicBool::new(false);
+
+pub fn set_place(start: bool) {
+    PLACE_START.store(start, Ordering::Relaxed);
+}
+
+fn at_start() -> bool {
+    PLACE_START.load(Ordering::Relaxed)
+}
 
 /// The free part of the primary taskbar, in physical pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -87,7 +102,7 @@ fn element_rect_by_class(uia: &IUIAutomation, root: &IUIAutomationElement, class
 /// that reaches past the tray is the task list itself (it can cover the whole bar), not a button.
 fn apps_right(uia: &IUIAutomation, root: &IUIAutomationElement, limit: i32) -> Option<i32> {
     unsafe {
-        let cond = uia.CreatePropertyCondition(UIA_ControlTypePropertyId, &VARIANT::from(UIA_ButtonControlTypeId)).ok()?;
+        let cond = uia.CreatePropertyCondition(UIA_ControlTypePropertyId, &VARIANT::from(UIA_ButtonControlTypeId.0)).ok()?;
         let list = root.FindAll(TreeScope_Descendants, &cond).ok()?;
         let n = list.Length().unwrap_or(0);
         let mut best: Option<i32> = None;
@@ -141,6 +156,11 @@ pub fn find(uia: Option<&IUIAutomation>) -> Option<Slot> {
         // (3.3.11) beside the tray it is enough to show the eyes and a little: the strip itself drops
         // its text when the room is short, and it must not fall back to the left of Start for that
         let tray_min_room = (90 * dpi / 96) as i32;
+        // (3.3.12) two places, and Settings › General › Taskbar strip picks which: beside the clock
+        // (against the notification area) or beside Start. The other one is the fallback when the
+        // chosen place has no room.
+        let mut clock: Option<Slot> = None;
+        let mut by_start: Option<Slot> = None;
         if centred {
             if let Some(uia) = uia {
                 if let Ok(root) = uia.ElementFromHandle(tray) {
@@ -155,22 +175,29 @@ pub fn find(uia: Option<&IUIAutomation>) -> Option<Slot> {
                             .or_else(|| element_rect_by_class(uia, &root, "MSTaskListWClass").map(|t| t.right).filter(|r| *r < x_max));
                         let x_min = apps.map(|r| r + pad).or_else(|| start.map(|s| s.right + pad)).unwrap_or(tb.left + (300 * dpi / 96) as i32);
                         if x_max - x_min >= tray_min_room {
-                            return Some(Slot { taskbar: tb, x_min, x_max, at_end: true, dpi, light });
+                            clock = Some(Slot { taskbar: tb, x_min, x_max, at_end: true, dpi, light });
                         }
                     }
                     if let Some(s) = start {
                         let x_min = widgets.map(|w| w.right + pad).unwrap_or(tb.left + edge);
                         if s.left - pad - x_min >= min_room {
-                            return Some(Slot { taskbar: tb, x_min, x_max: s.left - pad, at_end: false, dpi, light });
+                            by_start = Some(Slot { taskbar: tb, x_min, x_max: s.left - pad, at_end: false, dpi, light });
                         }
                     }
                 }
             }
-            return None;
+        } else {
+            // icons on the left: the notification area is the clock's place, and the same stretch of
+            // the bar read from its other end is Start's
+            let end = tray_left.unwrap_or(tb.right - (200 * dpi / 96) as i32);
+            clock = Some(Slot { taskbar: tb, x_min: tb.left + (300 * dpi / 96) as i32, x_max: end - pad, at_end: true, dpi, light });
+            by_start = Some(Slot { taskbar: tb, x_min: tb.left + (300 * dpi / 96) as i32, x_max: end - pad, at_end: false, dpi, light });
         }
-        // icons on the left: against the notification area
-        let end = tray_left.unwrap_or(tb.right - (200 * dpi / 96) as i32);
-        Some(Slot { taskbar: tb, x_min: tb.left + (300 * dpi / 96) as i32, x_max: end - pad, at_end: true, dpi, light })
+        if at_start() {
+            by_start.or(clock)
+        } else {
+            clock.or(by_start)
+        }
     }
 }
 

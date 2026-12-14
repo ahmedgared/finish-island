@@ -127,12 +127,14 @@ fn mood_now(s: &mut State, line: &Value) -> Mood {
 }
 
 pub fn on_line(app: &Rc<RefCell<App>>, line: &Value) {
-    let (on, still, theme, prayer_cache) = {
+    let (on, still, theme, prayer_cache, by_start) = {
         let a = app.borrow();
         let f = &a.core.features;
-        (f.bool("taskbarStrip"), f.bool("noAnimations"), f.get()["theme"].as_str().unwrap_or("").to_string(), a.prayer.snapshot())
+        (f.bool("taskbarStrip"), f.bool("noAnimations"), f.get()["theme"].as_str().unwrap_or("").to_string(), a.prayer.snapshot(), f.get()["taskbarPlace"].as_str() == Some("start"))
     };
     nova_sys::taskbar::WANTED.store(on, Ordering::Relaxed);
+    // (3.3.12) Settings › General › Taskbar strip: beside the clock, or beside Start
+    nova_sys::taskbar::set_place(by_start);
     ST.with(|st| {
         let mut st = st.borrow_mut();
         if !on {

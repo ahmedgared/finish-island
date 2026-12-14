@@ -309,8 +309,11 @@ const PATCHES: &[(&str, &str, &str)] = &[
     // ...and the line a little longer and thicker than the address bar's was, so it is seen
     ("renderer.js", "[w, h] = anchor.addr === 'line' ? [90, 3] : [anchor.sw, anchor.sh];", "[w, h] = anchor.addr === 'line' ? [120, 4] : [anchor.sw, anchor.sh];"),
     // (1.8.7) Settings › General: the strip on the taskbar (nova-app/src/taskbar.rs), a real switch
-    // from 3.3.10 on
-    ("prefs/index.html", "            <label class=\"row\"><b>Hide in full screen</b>", "            <label class=\"row\"><b>Show on the taskbar</b><input type=\"checkbox\" class=\"sw\" data-feature=\"taskbarStrip\"></label>\n            <label class=\"row\"><b>Hide in full screen</b>"),
+    // from 3.3.10 on, and where it sits from 3.3.12 on
+    ("prefs/index.html", "            <label class=\"row\"><b>Hide in full screen</b>", "            <label class=\"row\"><b>Show on the taskbar</b><input type=\"checkbox\" class=\"sw\" data-feature=\"taskbarStrip\"></label>\n            <div class=\"row\" data-needs=\"taskbarStrip\"><b>Taskbar strip</b>\n              <div class=\"seg\" role=\"radiogroup\" aria-label=\"Taskbar strip\">\n                <button role=\"radio\" data-strip=\"clock\">Beside the clock</button>\n                <button role=\"radio\" data-strip=\"start\">Beside Start</button>\n              </div>\n            </div>\n            <label class=\"row\"><b>Hide in full screen</b>"),
+    // (3.3.12) the strip's place: painted with the other features, and written when a side is picked
+    ("prefs/prefs.js", "  $$('[data-browser]').forEach((b) => b.setAttribute('aria-checked', String((b.dataset.browser === 'addr') === !!f.addrIsland)));", "  $$('[data-browser]').forEach((b) => b.setAttribute('aria-checked', String((b.dataset.browser === 'addr') === !!f.addrIsland)));\n  $$('[data-strip]').forEach((b) => b.setAttribute('aria-checked', String((b.dataset.strip === 'start') === (f.taskbarPlace === 'start'))));"),
+    ("prefs/prefs.js", "$$('[data-browser]').forEach((b) => b.addEventListener('click', () => {", "$$('[data-strip]').forEach((b) => b.addEventListener('click', () => {\n  api.setFeatures({ taskbarPlace: b.dataset.strip });\n  saved();\n}));\n$$('[data-browser]').forEach((b) => b.addEventListener('click', () => {"),
     // (1.8.7) the taskbar strip on: a verse / dhikr / du'a card shows over the strip instead of
     // the island (companion cards, with their own HTML, stay the island's)
     ("preload.js", "  copyText: (t) => ipcRenderer.send('copy-text', t),\n", "  copyText: (t) => ipcRenderer.send('copy-text', t),\n  stripCard: (c) => ipcRenderer.send('strip-card', c),\n"),

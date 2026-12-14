@@ -52,6 +52,8 @@ pub fn defaults() -> Map<String, Value> {
         ("addrIsland", json!(false)),
         ("browserLine", json!(true)),   // (1.8.7) a thin line over the browser's tabs (the default); off: stay in place
         ("taskbarStrip", json!(false)), // (1.8.7) the Nova strip on the taskbar (display only)
+        // (3.3.12) where the strip sits: "clock" (beside the notification area) or "start"
+        ("taskbarPlace", json!("clock")),
         // performance (the battery saver turns all three on while the battery is low)
         ("noBlur", json!(false)), // solid island, no screen capture at all
         ("noAnimations", json!(false)),
@@ -152,6 +154,10 @@ pub fn pick(obj: &Value, defaults: &Map<String, Value>) -> Map<String, Value> {
             }
         } else if k == "prefsLang" {
             if v.as_str().is_some_and(|s| s == "en" || s == "ar") {
+                out.insert(k.clone(), v.clone());
+            }
+        } else if k == "taskbarPlace" {
+            if v.as_str().is_some_and(|s| s == "clock" || s == "start") {
                 out.insert(k.clone(), v.clone());
             }
         } else if k == "prayerMethod" {
