@@ -323,6 +323,11 @@ html[data-mode="m2"] body .media .m-body, html[data-mode="m2"] body #radio .m-bo
   position: relative; z-index: 2; justify-content: flex-end; padding: 0 18px 26px;
 }
 html[data-mode="m2"] body .media .m-text .title { font-size: 17px; }
+/* the artwork covers Media only: every other tab keeps the card's padding */
+html[data-mode="m2"] body #v-apps, html[data-mode="m2"] body #v-shelf,
+html[data-mode="m2"] body #v-downloads, html[data-mode="m2"] body #v-system,
+html[data-mode="m2"] body #v-news, html[data-mode="m2"] body #v-prayer,
+html[data-mode="m2"] body #v-timer { padding: 0 16px 14px; }
 
 /* ================= m3 · the narrow panel ================= */
 html[data-mode="m3"] body #island.expanded { --w: 340px; --h: 300px; }
