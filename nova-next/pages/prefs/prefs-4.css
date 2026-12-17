@@ -102,3 +102,39 @@ body[data-theme] .side a:hover { background: color-mix(in srgb, var(--th-text, #
 body[data-theme] .side a.on { background: color-mix(in srgb, var(--th-text, #fff) 13%, transparent); color: var(--th-text, #fff); }
 body[data-theme] .search { background: color-mix(in srgb, var(--th-text, #fff) 8%, transparent); color: var(--th-soft, #8a8f98); }
 body[data-theme] .side-foot, body[data-theme] .side-foot kbd { color: var(--th-soft, #8a8f98); }
+
+/* ---- the Pro page (3.3.28): a header worth the name, then the plans, then the code ---- */
+#pro-box { padding: 0; overflow: hidden; }
+.pro-head {
+  padding: 22px 20px 18px;
+  background:
+    radial-gradient(120% 140% at 100% -30%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 60%),
+    linear-gradient(160deg, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%);
+  border-bottom: 1px solid var(--stroke);
+}
+.pro-badge {
+  display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  color: #1b1408; background: linear-gradient(135deg, #ffd479, #f6a94a); margin-bottom: 10px;
+}
+.pro-head h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: -.3px; }
+.pro-head p { margin: 0; font-size: 13px; color: var(--text-2); }
+.pro-feats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 18px 20px 6px; }
+.pro-feat b { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 2px; }
+.pro-feat small { font-size: 12px; color: var(--text-3); line-height: 1.5; }
+.pro-plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 16px 20px 6px; }
+.pro-plan {
+  display: flex; flex-direction: column; gap: 4px; align-items: flex-start;
+  padding: 14px; border-radius: 14px; border: 1px solid var(--stroke); background: var(--surface);
+  color: var(--text-1); cursor: pointer; transition: border-color .14s, box-shadow .14s, transform .12s;
+}
+.pro-plan:hover { transform: translateY(-2px); }
+.pro-plan.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+.pro-plan em { font-style: normal; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+.pro-plan b { font-size: 13.5px; font-weight: 600; }
+.pro-plan strong { font-size: 18px; font-weight: 700; letter-spacing: -.3px; }
+.pro-plan small { font-size: 11.5px; color: var(--text-3); }
+.pro-cta { margin: 14px 20px 0; width: calc(100% - 40px); padding: 12px; font-size: 14px; }
+.pro-note { padding: 8px 20px 0; font-size: 11.5px; color: var(--text-3); }
+.pro-redeem { padding: 16px 20px 20px; border-top: 1px solid var(--stroke); margin-top: 14px; }
+.pro-redeem > b { display: block; font-size: 13.5px; margin-bottom: 4px; }
+@media (max-width: 720px) { .pro-feats, .pro-plans { grid-template-columns: 1fr; } }

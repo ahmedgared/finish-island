@@ -206,24 +206,7 @@
     premium.hidden = false;
     const live = !!entitlement && entitlement.active;
     premium.innerHTML = `<div class="txt"><b>${t('Paid themes')}</b><small id="premium-note">${live ? t('Unlocked by your plan') : (features.acctToken ? t('This theme needs a live plan') : t('Sign in to see what your plan unlocks'))}</small></div>
-      <div class="pro-panel" id="pro-panel">
-        <h3>${t('Go Pro')}</h3>
-        <p>${t('Pro unlocks: the paid themes, three saved themes of your own, and the new card shapes as they come.')}</p>
-        <ul>
-          <li>${t('The four paid themes: Mirage, Lotus, Carbon, Pharaoh')}</li>
-          <li>${t('Every new Pro theme, from the day it ships')}</li>
-          <li>${t('The new card shapes, when they land')}</li>
-        </ul>
-        ${live ? `<div class="row-note">${t('Your plan is live. Everything above is yours.')}</div>`
-               : `<button class="btn accent" id="pro-cta">${t('Go Pro')}</button>
-                  <div class="row-note">${t('Ask the owner to open it for you - payment happens with him, not inside the app.')}</div>`}
-      </div>
       <div class="themes" id="premium-themes" style="margin-top:10px"></div>`;
-    $('pro-cta')?.addEventListener('click', () => {
-      const f = $('acct-form');
-      if (!features.acctToken && f) { f.hidden = false; $('acct-email')?.focus(); }
-      else say('premium-note', t('Ask the owner to open it for you - payment happens with him, not inside the app.'));
-    });
     const grid = $('premium-themes');
     for (const item of list) {
       const b = document.createElement('button');
