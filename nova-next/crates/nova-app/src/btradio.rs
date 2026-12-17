@@ -17,6 +17,13 @@ fn asked() -> &'static Mutex<Option<RadioAccessStatus>> {
     &ASKED
 }
 
+/// Windows can say Allowed and still refuse the change (policy, an OEM driver, a physical switch).
+/// Once that happens on this machine the switch stops being offered for the rest of the session.
+fn refused() -> &'static Mutex<bool> {
+    static REFUSED: Mutex<bool> = Mutex::new(false);
+    &REFUSED
+}
+
 fn com() {
     // a worker thread has no apartment yet; WinRT activation needs one
     unsafe {
@@ -51,7 +58,7 @@ fn radios() -> Result<Vec<Radio>, String> {
     com();
     let list = Radio::GetRadiosAsync()
         .map_err(|e| e.to_string())?
-        .get()
+        .join()
         .map_err(|e| e.to_string())?;
     let n = list.Size().map_err(|e| e.to_string())?;
     let mut out = Vec::new();
@@ -73,7 +80,7 @@ fn ensure_access() -> RadioAccessStatus {
     }
     com();
     let a = Radio::RequestAccessAsync()
-        .and_then(|op| op.get())
+        .and_then(|op| op.join())
         .unwrap_or(RadioAccessStatus::Unspecified);
     if let Ok(mut guard) = asked().lock() {
         *guard = Some(a);
@@ -93,10 +100,12 @@ pub fn snapshot() -> Value {
     let Some(r) = list.first() else {
         return json!({ "found": false, "access": access_name(access), "canSet": false, "state": "" });
     };
+    let refused_before = refused().lock().map(|g| *g).unwrap_or(false);
     json!({
         "found": true,
         "access": access_name(access),
-        "canSet": r.CanSetState().unwrap_or(false),
+        // offered when Windows allowed this app to change radios and it has not refused yet
+        "canSet": access == RadioAccessStatus::Allowed && !refused_before,
         "state": r.State().map(state_name).unwrap_or(""),
     })
 }
@@ -117,7 +126,7 @@ pub fn set(on: bool) -> Value {
     let mut last = RadioAccessStatus::Unspecified;
     for r in &list {
         if let Ok(op) = r.SetStateAsync(want) {
-            if let Ok(st) = op.get() {
+            if let Ok(st) = op.join() {
                 last = st;
                 if st == RadioAccessStatus::Allowed {
                     allowed = true;
@@ -141,6 +150,11 @@ pub fn set(on: bool) -> Value {
         }
     }
     let moved = (on && state == "On") || (!on && state == "Off");
+    if !moved {
+        if let Ok(mut g) = refused().lock() {
+            *g = true;
+        }
+    }
     json!({
         "ok": allowed && moved,
         "access": access_name(last),
