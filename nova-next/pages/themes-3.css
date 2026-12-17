@@ -109,11 +109,16 @@ body[data-theme="glass"] #bd {
   opacity: 1 !important;
   filter: blur(26px) saturate(180%) brightness(1.04);
 }
-/* the sheet of glass itself */
+/* the sheet of glass itself. The fill is a fallback that reads as glass on its own: the captured
+   desktop is drawn over it (#bd), and when no capture arrives - Remove blur, the battery saver, a
+   recorder, or a capture that fails - this is what is left, so it has to be a sheet of glass and
+   not a flat dark bar. A pill colour from Customise still replaces all of it. */
 body[data-theme="glass"] .clip {
-  background: var(--lk-pill-bg, var(--lk-exp-bg, var(--th-bg)));
-  backdrop-filter: blur(26px) saturate(140%) brightness(.52);
-  -webkit-backdrop-filter: blur(26px) saturate(140%) brightness(.52);
+  background: var(--lk-pill-bg, var(--lk-exp-bg,
+    radial-gradient(120% 90% at 16% -34%, rgba(255, 255, 255, .12), rgba(255, 255, 255, 0) 58%),
+    linear-gradient(180deg, #3b4657, #232a37 55%, #171c26)));
+  backdrop-filter: blur(26px) saturate(140%) brightness(.74);
+  -webkit-backdrop-filter: blur(26px) saturate(140%) brightness(.74);
   box-shadow:
     inset 0 0 0 var(--th-line-w) var(--th-line),
     inset 0 1px 0 rgba(255, 255, 255, .55),
@@ -126,10 +131,25 @@ body[data-theme="glass"] #island.peek .clip { background: var(--lk-exp-bg, var(-
 body[data-theme="glass"] .tint { background: var(--glass-scrim) !important; }
 /* the specular highlight along the top edge, and no flat inner line from the solid themes */
 body[data-theme="glass"] .sheen {
-  background: linear-gradient(180deg, rgba(255, 255, 255, .38), rgba(255, 255, 255, .07) 34%, rgba(255, 255, 255, 0) 62%);
-  box-shadow: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .05) 26%, rgba(255, 255, 255, 0) 56%);
+  /* the edge of the sheet: a hairline ring and a lit top rim, so the shape still reads as glass
+     when there is no captured desktop behind it */
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .50);
 }
 body[data-theme="glass"] .clip { text-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 0 14px rgba(0, 0, 0, .28); }
+
+/* (3.3.32) The two states with no capture at all. They used to be a flat rgb(20, 20, 26) - a dark
+   bar with no light in it, which is what "the glass is not right" looked like. A smoked sheet
+   instead: the same shape, still lit along its top edge, and it stays one colour whatever the
+   desktop behind it is doing. */
+body[data-theme="glass"].no-blur .clip,
+body[data-theme="glass"].th-rec .clip {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+/* the tint that darkens a capture for the text's sake has nothing to darken here */
+body[data-theme="glass"].no-blur .tint,
+body[data-theme="glass"].th-rec .tint { background: transparent !important; }
 
 /* 3.3.8: five the user picked (nile, papyrus, qamar, turquoise, onyx) */
 [data-theme="nile"] {
