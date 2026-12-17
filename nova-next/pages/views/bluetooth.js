@@ -1,6 +1,11 @@
-// Bluetooth (3.3.18, reworked 3.3.21): what Windows says is connected, what is only paired, and -
-// when Windows allows it - a switch for the radio itself. Nothing here connects, disconnects or
-// pairs a device, and the tab never claims a device is connected unless Windows says it is.
+// Bluetooth (3.3.18, reworked 3.3.22): what Windows says is connected, what is only paired, and -
+// only when Windows actually allows this app - a switch for the radio itself.
+//
+// Two separate questions, two separate calls:
+//   bridge.btRadio()  the radio and this app's permission for it, in our own process (btradio.rs)
+//   bridge.btList()   the device list, read by a hidden PowerShell (no permission needed for that)
+// Nothing here connects, disconnects or pairs a device, and the tab never claims a device is
+// connected unless Windows says it is.
 (() => {
   const listEl = $('#bt-list');
   if (!listEl) return;
@@ -11,6 +16,7 @@
 
   let reading = false;
   let shown = null;
+  let radio = null;
   let timer = null;
 
   const ICON = '<svg class="s" viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg>';
@@ -32,33 +38,48 @@
     return el;
   };
 
-  const radioOff = (res) => res && res.state === 'Off';
-  const canSwitch = (res) => !!(res && res.canSet && res.state);
+  // the switch exists only when every one of these is true, because a switch that cannot move is a lie
+  const canSwitch = () => !!(radio && radio.found && radio.access === 'Allowed' && radio.canSet && radio.state);
+  const radioOff = () => !!(radio && radio.state === 'Off');
 
-  function paintSwitch(res) {
+  function paintSwitch() {
     if (!sw) return;
-    const ok = canSwitch(res);
+    const ok = canSwitch();
     sw.hidden = !ok;
     sw.disabled = !ok || sw.dataset.busy === '1';
-    sw.setAttribute('aria-checked', res && res.state === 'On' ? 'true' : 'false');
+    sw.setAttribute('aria-checked', radio && radio.state === 'On' ? 'true' : 'false');
     sw.classList.toggle('busy', sw.dataset.busy === '1');
-    sw.title = res && res.state === 'On' ? 'اقفل البلوتوث' : 'شغّل البلوتوث';
+    sw.title = radio && radio.state === 'On' ? 'اقفل البلوتوث' : 'شغّل البلوتوث';
   }
 
-  function paintNote(res) {
+  function paintNote() {
     if (!noteEl) return;
-    // Windows said this adapter cannot be switched by an app: say so and point at the supported way
-    const denied = res && res.state && res.canSet === false;
-    noteEl.hidden = !denied;
-    if (denied) noteEl.textContent = 'التحكم في البلوتوث من هنا مش متاح على الجهاز ده — استخدم إعدادات البلوتوث';
+    // nothing to explain while the switch is there, or when the machine has no radio at all
+    const show = !!(radio && radio.found && !canSwitch());
+    noteEl.hidden = !show;
+    if (!show) {
+      noteEl.textContent = '';
+      return;
+    }
+    let why;
+    if (radio.access === 'DeniedByUser') {
+      why = 'ويندوز مانع التطبيق من التحكم في البلوتوث — فعّل «السماح للتطبيقات بالتحكم في الراديو» من إعدادات الخصوصية';
+    } else if (radio.access !== 'Allowed') {
+      why = 'ويندوز رفض طلب التحكم في البلوتوث من التطبيق — استخدم إعدادات البلوتوث';
+    } else {
+      why = 'الراديو ده مش بيقبل التحكم من التطبيقات — استخدم إعدادات البلوتوث';
+    }
+    // the exact answer Windows gave, so the next test says which case this machine is in
+    const diag = 'حالة الإذن: ' + (radio.access || '؟') + ' · قابل للتحكم: ' + (radio.canSet ? 'نعم' : 'لأ');
+    noteEl.innerHTML = '<span class="bt-why"></span><span class="bt-diag"></span>';
+    noteEl.querySelector('.bt-why').textContent = why;
+    noteEl.querySelector('.bt-diag').textContent = diag;
   }
 
   function render(res) {
     listEl.innerHTML = '';
     const devices = Array.isArray(res && res.devices) ? res.devices : [];
     const connected = devices.filter((d) => d.connected);
-    paintSwitch(res);
-    paintNote(res);
     if (res && res.error === 'no-powershell') {
       countEl.textContent = '';
       listEl.append(empty('مش قادر أقرأ أجهزة البلوتوث من ويندوز'));
@@ -71,7 +92,7 @@
     }
     if (!devices.length) {
       countEl.textContent = '';
-      if (radioOff(res)) listEl.append(empty('البلوتوث مقفول — شغّله من إعدادات ويندوز'));
+      if (radioOff()) listEl.append(empty('البلوتوث مقفول — شغّله من إعدادات ويندوز'));
       else listEl.append(empty(res && res.radio === false ? 'مفيش بلوتوث في الجهاز' : 'مفيش أجهزة مقترنة'));
       return;
     }
@@ -110,32 +131,40 @@
     });
   }
 
+  function readRadio() {
+    if (!bridge.btRadio) return;
+    Promise.resolve()
+      .then(() => bridge.btRadio())
+      .then((r) => {
+        radio = r || null;
+        paintSwitch();
+        paintNote();
+        if (shown) render(shown);
+      })
+      .catch(() => {});
+  }
+
   if (sw) {
     sw.addEventListener('click', () => {
-      const res = shown || {};
-      if (!bridge.btSet || !canSwitch(res)) return;
-      const next = res.state !== 'On';
+      if (!bridge.btSet || !canSwitch()) return;
+      const next = !(radio && radio.state === 'On');
       sw.dataset.busy = '1';
-      paintSwitch(res);
+      paintSwitch();
       Promise.resolve()
         .then(() => bridge.btSet(next))
         .then((r) => {
           sw.dataset.busy = '0';
-          if (r && r.ok) {
-            shown = null;
-            load(true);
-          } else {
-            // Windows refused or the adapter cannot switch: report it, and never show a state we
-            // did not reach
-            const why = r && r.access === 'DeniedBySystem' ? 'ويندوز رفض التحكم' : 'مش قادر أغيّر البلوتوث';
+          if (!(r && r.ok)) {
+            const why = r && r.reason === 'policy' ? 'ويندوز رفض التغيير' : 'مش قادر أغيّر البلوتوث';
             showToast('bluetooth', why, '', 0, 2500);
-            load(true);
           }
-          paintSwitch(shown || res);
+          readRadio();
+          shown = null;
+          load(true);
         })
         .catch(() => {
           sw.dataset.busy = '0';
-          paintSwitch(shown || res);
+          paintSwitch();
         });
     });
   }
@@ -146,8 +175,9 @@
   };
   const start = () => {
     if (timer) return;
+    readRadio();
     load(true);
-    timer = setInterval(() => { if (active()) load(true); }, 30000);
+    timer = setInterval(() => { if (active()) { readRadio(); load(true); } }, 30000);
   };
   const stop = () => {
     if (!timer) return;
@@ -155,7 +185,7 @@
     timer = null;
   };
 
-  if (tab) tab.addEventListener('click', () => { load(false); start(); });
+  if (tab) tab.addEventListener('click', () => { readRadio(); load(false); start(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
   new MutationObserver(() => { if (active()) start(); else stop(); })
     .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });

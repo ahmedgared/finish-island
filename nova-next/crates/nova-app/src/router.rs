@@ -699,10 +699,14 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             later(app, id, crate::bluetooth::list);
             return;
         }
-        // the radio itself: turning it on or off. Its state comes back with the device list.
+        // the radio itself, in this process: the permission Windows hands out belongs to the app
+        "bt-radio" => {
+            later(app, id, crate::btradio::snapshot);
+            return;
+        }
         "bt-set" => {
             let on = arg0.as_bool().unwrap_or(false);
-            later(app, id, move || crate::bluetooth::set_radio(on));
+            later(app, id, move || crate::btradio::set(on));
             return;
         }
         "bt-open" => {

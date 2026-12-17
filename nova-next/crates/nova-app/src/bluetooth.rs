@@ -25,15 +25,10 @@ const NO_WINDOW: u32 = 0x0800_0000;
 // devices Windows itself reports as connected, and the paired list.
 const SCRIPT: &str = "$ErrorActionPreference='SilentlyContinue';\
 Add-Type -AssemblyName System.Runtime.WindowsRuntime;\
-$null = [Windows.Devices.Radios.Radio,Windows.System.Devices,ContentType=WindowsRuntime];\
 $null = [Windows.Devices.Bluetooth.BluetoothDevice,Windows.Devices.Bluetooth,ContentType=WindowsRuntime];\
 $null = [Windows.Devices.Enumeration.DeviceInformation,Windows.Devices.Enumeration,ContentType=WindowsRuntime];\
 $m = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0];\
 function Await($t, $rt) { $a = $m.MakeGenericMethod($rt); $n = $a.Invoke($null, @($t)); $n.Wait(-1) | Out-Null; $n.Result };\
-$rs = Await ([Windows.Devices.Radios.Radio]::GetRadiosAsync()) ([System.Collections.Generic.IReadOnlyList[Windows.Devices.Radios.Radio]]);\
-$r = @($rs | Where-Object { $_.Kind -eq 'Bluetooth' })[0];\
-$state = if ($r) { \"$($r.State)\" } else { '' };\
-$can = if ($r) { [bool]$r.CanSetState } else { $false };\
 $conn = @(); $winrt = $true;\
 try { $sel = [Windows.Devices.Bluetooth.BluetoothDevice]::GetDeviceSelectorFromConnectionStatus('Connected');\
 $infos = Await ([Windows.Devices.Enumeration.DeviceInformation]::FindAllAsync($sel)) ([Windows.Devices.Enumeration.DeviceInformationCollection]);\
@@ -41,7 +36,7 @@ $conn = @($infos | ForEach-Object { $_.Name } | Where-Object { $_ }) } catch { $
 $all = @(Get-PnpDevice -Class Bluetooth);\
 $radio = @($all | Where-Object { $_.InstanceId -like 'USB\\*' -or $_.InstanceId -like 'BTH\\MS_BTHBRB*' -or $_.FriendlyName -match 'Radio|Adapter' });\
 $dev = @($all | Where-Object { $_.FriendlyName -and $_.InstanceId -notlike 'BTH\\MS_*' -and $_.FriendlyName -notmatch 'Radio|Adapter|Enumerator|Protocol|Service|Transport|Microsoft|Intel|Realtek|Qualcomm|MediaTek|Broadcom|Personal Area Network' } | Select-Object @{n='name';e={$_.FriendlyName}});\
-@{ radio = ($radio.Count -gt 0); state = $state; canSet = $can; winrt = $winrt; connected = $conn; devices = $dev } | ConvertTo-Json -Compress -Depth 4";
+@{ radio = ($radio.Count -gt 0); winrt = $winrt; connected = $conn; devices = $dev } | ConvertTo-Json -Compress -Depth 4";
 
 /// How long a read gets before the tab says Windows did not answer.
 const WAIT: Duration = Duration::from_secs(8);
@@ -143,8 +138,6 @@ fn shape(parsed: Value) -> Value {
     rows.sort_by_key(|d| !d["connected"].as_bool().unwrap_or(false));
     json!({
         "devices": rows,
-        "state": parsed["state"].as_str().unwrap_or(""),
-        "canSet": parsed["canSet"].as_bool().unwrap_or(false),
         "winrt": parsed["winrt"].as_bool().unwrap_or(false),
         "radio": parsed["radio"].as_bool().unwrap_or(false),
         "error": Value::Null,
@@ -152,35 +145,5 @@ fn shape(parsed: Value) -> Value {
 }
 
 fn fail(why: &str) -> Value {
-    json!({ "devices": [], "state": "", "canSet": false, "winrt": false, "radio": false, "error": why })
-}
-
-/// Turn the Bluetooth radio on or off. { ok, state, access, error?: str }
-/// Windows decides: an adapter that cannot be switched reports CanSetState false, and SetState
-/// answers DeniedBy* - both are reported as they are, never as success.
-pub fn set_radio(on: bool) -> Value {
-    let want = if on { "On" } else { "Off" };
-    let head = "$ErrorActionPreference='SilentlyContinue';\
-Add-Type -AssemblyName System.Runtime.WindowsRuntime;\
-$null = [Windows.Devices.Radios.Radio,Windows.System.Devices,ContentType=WindowsRuntime];\
-$m = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0];\
-function Await($t, $rt) { $a = $m.MakeGenericMethod($rt); $n = $a.Invoke($null, @($t)); $n.Wait(-1) | Out-Null; $n.Result };\
-$rs = Await ([Windows.Devices.Radios.Radio]::GetRadiosAsync()) ([System.Collections.Generic.IReadOnlyList[Windows.Devices.Radios.Radio]]);\
-$r = @($rs | Where-Object { $_.Kind -eq 'Bluetooth' })[0];\
-if (-not $r) { '{\"ok\":false,\"access\":\"NoRadio\"}' } else { ";
-    let tail = format!(
-        "$a = Await ($r.SetStateAsync('{}')) ([Windows.Devices.Radios.RadioAccessStatus]);\
-@{{ ok = ($a -eq 'Allowed'); state = \"$($r.State)\"; access = \"$a\" }} | ConvertTo-Json -Compress }}",
-        want
-    );
-    let script = format!("{}{}", head, tail);
-    let v = match run(&script, Duration::from_secs(10)) {
-        Some(v) => v,
-        None => json!({ "ok": false, "state": "", "access": "", "error": "timeout" }),
-    };
-    // the device list changes with the radio: drop the cached copy so the next read is fresh
-    if let Ok(mut guard) = cache().lock() {
-        *guard = None;
-    }
-    v
+    json!({ "devices": [], "winrt": false, "radio": false, "error": why })
 }
