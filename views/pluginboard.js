@@ -10,11 +10,11 @@
   if (!view) return;
 
   const BUILTIN = [
-    { id: 'pomodoro', name: 'Pomodoro', cat: 'إنتاجية', tab: 'timer', color: '#ff9f0a' },
+    { id: 'pomodoro', name: 'بومودورو', cat: 'إنتاجية', tab: 'timer', color: '#ff9f0a' },
     { id: 'tasks', name: 'المهام', cat: 'إنتاجية', tab: 'tasks', color: '#30d158' },
     { id: 'prayer', name: 'الصلاة', cat: 'إسلامي', tab: 'prayer', color: '#5e9bff' },
     { id: 'radio', name: 'إذاعة القرآن', cat: 'إسلامي', tab: 'radio', color: '#ff6b6b' },
-    { id: 'widgets', name: 'Widgets', cat: 'أدوات', tab: null, color: '#bf7bff' },
+    { id: 'widgets', name: 'ودجات', cat: 'أدوات', tab: null, color: '#bf7bff' },
   ];
 
   const ICONS = {

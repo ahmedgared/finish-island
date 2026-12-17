@@ -15,7 +15,6 @@ contextBridge.exposeInMainWorld('nova', {
   onApps: on('apps'),
   onShelf: on('shelf'),
   btList: () => ipcRenderer.invoke('bt-list'),
-  btRadio: () => ipcRenderer.invoke('bt-radio'),
   btSet: (on) => ipcRenderer.invoke('bt-set', !!on),
   btOpen: () => ipcRenderer.send('bt-open'),
   appVersion: () => ipcRenderer.invoke('general-get'),

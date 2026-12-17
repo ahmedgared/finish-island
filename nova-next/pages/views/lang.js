@@ -97,11 +97,51 @@
     'High': 'عالية',
     'Urgent': 'عاجلة',
     'Ethernet': 'إيثرنت',
+    // 3.3.21: the labels screen readers and tooltips read, and the two plugin names
+    'Pomodoro': 'بومودورو',
+    'Widgets': 'ودجات',
+    'Dynamic Island': 'الجزيرة الديناميكية',
+    'Views': 'الأقسام',
+    'Prayer times': 'مواقيت الصلاة',
+    'Close': 'إغلاق',
+    'Volume': 'الصوت',
+    'Seek': 'تقديم وإرجاع',
+    'Previous': 'السابق',
+    'Next': 'التالي',
+    'Presets': 'المحطات المحفوظة',
+    'Quran Radio': 'إذاعة القرآن',
+    'Radio volume': 'صوت الإذاعة',
+    'Search stations': 'ابحث في المحطات',
+    'Search apps': 'ابحث في التطبيقات',
+    'Reset timer': 'إعادة ضبط المؤقت',
+    'Play or pause': 'تشغيل أو إيقاف مؤقت',
+    'Play or stop': 'تشغيل أو إيقاف',
+    'Pin': 'تثبيت',
+    'Click to copy': 'اضغط للنسخ',
+    'Back to the list': 'رجوع للقائمة',
+    'Clear clipboard history': 'مسح سجل الحافظة',
+    'Drink a glass of water': 'اشرب كوب ماء',
+    'Open mini player': 'افتح المشغّل المصغّر',
+    'Pop out into a floating mini player': 'أخرجه كمشغّل مصغّر عائم',
+    'Focus: work, then a break that starts by itself': 'تركيز: شغل، وبعده استراحة تبدأ لوحدها',
+    'Leaves the Shelf on its own': 'يخرج من الرف لوحده',
   };
+  // the clock line the app writes as an English date, and the speed units
+  const DAYS = { Sun: 'الأحد', Mon: 'الاثنين', Tue: 'الثلاثاء', Wed: 'الأربعاء', Thu: 'الخميس', Fri: 'الجمعة', Sat: 'السبت' };
+  const MONTHS = { Jan: 'يناير', Feb: 'فبراير', Mar: 'مارس', Apr: 'أبريل', May: 'مايو', Jun: 'يونيو', Jul: 'يوليو', Aug: 'أغسطس', Sep: 'سبتمبر', Oct: 'أكتوبر', Nov: 'نوفمبر', Dec: 'ديسمبر' };
+  const DATE_FULL = /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*,?\s+([A-Z][a-z]{2})[a-z]*\s+(\d{1,2})$/;
+  const DATE_DAY = /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)\s+(\d{1,2})$/;
+  const DATE_DAY_REV = /^(\d{1,2})\s+(Sun|Mon|Tue|Wed|Thu|Fri|Sat)$/;
+  const SPEED = /^(\d+(?:\.\d+)?)\s(KB|MB|GB)\/s$/;
+  const UNIT = { KB: 'ك.ب', MB: 'م.ب', GB: 'ج.ب' };
   // lines the app writes with a count inside them: matched by pattern, in both directions
   const RULES = [
     [/^(\d+)\/(\d+) · Right-click for a new window$/, (_, a, b) => `${a}/${b} · انقر بالزر الأيمن لنافذة جديدة`],
     [/^Drag to reorder · × to remove$/, () => 'اسحب للترتيب · × للإزالة'],
+    [DATE_FULL, (_, wd, mo, day) => `${DAYS[wd]} ${day} ${MONTHS[mo]}`],
+    [DATE_DAY, (_, wd, day) => `${DAYS[wd]} ${day}`],
+    [DATE_DAY_REV, (_, day, wd) => `${DAYS[wd]} ${day}`],
+    [SPEED, (_, n, u) => `${n} ${UNIT[u]}/ث`],
   ];
   const RULES_EN = [
     [/^(\d+)\/(\d+) · انقر بالزر الأيمن لنافذة جديدة$/, (_, a, b) => `${a}/${b} · Right-click for a new window`],

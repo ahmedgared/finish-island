@@ -1,13 +1,13 @@
-// Bluetooth (3.3.18, reworked 3.3.20): what is connected first, then what is only paired, and a
-// switch that turns the Bluetooth radio itself on and off. Nothing here connects, disconnects or
-// pairs a device: that stays with Windows, whose own page the button opens.
+// Bluetooth (3.3.18, reworked 3.3.21): what Windows says is connected, what is only paired, and -
+// when Windows allows it - a switch for the radio itself. Nothing here connects, disconnects or
+// pairs a device, and the tab never claims a device is connected unless Windows says it is.
 (() => {
   const listEl = $('#bt-list');
   if (!listEl) return;
   const countEl = $('#bt-count');
+  const noteEl = $('#bt-note');
   const tab = document.querySelector('[data-tab="bt"]');
   const sw = $('#bt-sw');
-  let radioOn = null; // null until Windows has told us; drives the switch and the empty state
 
   let reading = false;
   let shown = null;
@@ -15,13 +15,13 @@
 
   const ICON = '<svg class="s" viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg>';
 
-  const row = (d, connected) => {
+  const row = (d) => {
     const el = document.createElement('div');
-    el.className = 'bt-row' + (connected ? ' on' : '');
+    el.className = 'bt-row' + (d.connected ? ' on' : '');
     el.innerHTML = '<span class="bt-ico">' + ICON + '</span><span class="bt-name"></span><span class="bt-state"></span>';
     el.querySelector('.bt-name').textContent = d.name || '';
-    // the green frame already says "متصل"; repeating it on every paired row only ate the name
-    el.querySelector('.bt-state').textContent = connected ? 'متصل' : '';
+    // the green frame already says "متصل"; a paired row says nothing rather than repeating itself
+    el.querySelector('.bt-state').textContent = d.connected ? 'متصل' : '';
     return el;
   };
 
@@ -32,11 +32,33 @@
     return el;
   };
 
+  const radioOff = (res) => res && res.state === 'Off';
+  const canSwitch = (res) => !!(res && res.canSet && res.state);
+
+  function paintSwitch(res) {
+    if (!sw) return;
+    const ok = canSwitch(res);
+    sw.hidden = !ok;
+    sw.disabled = !ok || sw.dataset.busy === '1';
+    sw.setAttribute('aria-checked', res && res.state === 'On' ? 'true' : 'false');
+    sw.classList.toggle('busy', sw.dataset.busy === '1');
+    sw.title = res && res.state === 'On' ? 'اقفل البلوتوث' : 'شغّل البلوتوث';
+  }
+
+  function paintNote(res) {
+    if (!noteEl) return;
+    // Windows said this adapter cannot be switched by an app: say so and point at the supported way
+    const denied = res && res.state && res.canSet === false;
+    noteEl.hidden = !denied;
+    if (denied) noteEl.textContent = 'التحكم في البلوتوث من هنا مش متاح على الجهاز ده — استخدم إعدادات البلوتوث';
+  }
+
   function render(res) {
     listEl.innerHTML = '';
     const devices = Array.isArray(res && res.devices) ? res.devices : [];
-    const connected = devices.filter((d) => d.present && d.ok);
-    const paired = devices.filter((d) => !(d.present && d.ok));
+    const connected = devices.filter((d) => d.connected);
+    paintSwitch(res);
+    paintNote(res);
     if (res && res.error === 'no-powershell') {
       countEl.textContent = '';
       listEl.append(empty('مش قادر أقرأ أجهزة البلوتوث من ويندوز'));
@@ -49,13 +71,12 @@
     }
     if (!devices.length) {
       countEl.textContent = '';
-      if (radioOn === false) listEl.append(empty('البلوتوث مقفول — شغّله من الزرار فوق'));
+      if (radioOff(res)) listEl.append(empty('البلوتوث مقفول — شغّله من إعدادات ويندوز'));
       else listEl.append(empty(res && res.radio === false ? 'مفيش بلوتوث في الجهاز' : 'مفيش أجهزة مقترنة'));
       return;
     }
     countEl.textContent = connected.length ? connected.length + ' متصل' : '';
-    for (const d of connected) listEl.append(row(d, true));
-    for (const d of paired) listEl.append(row(d, false));
+    for (const d of devices) listEl.append(row(d));
   }
 
   function load(force) {
@@ -66,7 +87,6 @@
       listEl.append(empty('جاري قراءة أجهزة البلوتوث…'));
     }
     reading = true;
-    // the read takes a second or more: say so instead of leaving the tab looking stuck
     if (countEl) countEl.textContent = 'بيقرأ…';
     const p = bridge.btList && bridge.btList();
     if (!p) {
@@ -90,57 +110,32 @@
     });
   }
 
-  function paintSwitch() {
-    if (!sw) return;
-    sw.setAttribute('aria-checked', radioOn ? 'true' : 'false');
-    sw.classList.toggle('busy', sw.dataset.busy === '1');
-    sw.disabled = radioOn === null || sw.dataset.busy === '1' || sw.dataset.locked === '1';
-  }
-
-  function readRadio() {
-    if (!bridge.btRadio) return;
-    Promise.resolve()
-      .then(() => bridge.btRadio())
-      .then((r) => {
-        if (!sw) return;
-        if (!r || !r.found) {
-          sw.hidden = true;
-          return;
-        }
-        radioOn = r.state === 'On';
-        sw.hidden = false;
-        if (r.canSet === false) {
-          sw.dataset.locked = '1';
-          sw.title = 'ويندوز مش بيسمح بالتحكم من هنا';
-        }
-        paintSwitch();
-        render(shown || { devices: [] });
-      })
-      .catch(() => {});
-  }
-
   if (sw) {
     sw.addEventListener('click', () => {
-      if (!bridge.btSet || radioOn === null) return;
-      const next = !radioOn;
+      const res = shown || {};
+      if (!bridge.btSet || !canSwitch(res)) return;
+      const next = res.state !== 'On';
       sw.dataset.busy = '1';
-      paintSwitch();
+      paintSwitch(res);
       Promise.resolve()
         .then(() => bridge.btSet(next))
         .then((r) => {
           sw.dataset.busy = '0';
           if (r && r.ok) {
-            radioOn = (r.state || (next ? 'On' : 'Off')) === 'On';
             shown = null;
             load(true);
           } else {
-            showToast('bluetooth', next ? 'مش قادر أشغّل البلوتوث' : 'مش قادر أقفل البلوتوث', '', 0, 2500);
+            // Windows refused or the adapter cannot switch: report it, and never show a state we
+            // did not reach
+            const why = r && r.access === 'DeniedBySystem' ? 'ويندوز رفض التحكم' : 'مش قادر أغيّر البلوتوث';
+            showToast('bluetooth', why, '', 0, 2500);
+            load(true);
           }
-          paintSwitch();
+          paintSwitch(shown || res);
         })
         .catch(() => {
           sw.dataset.busy = '0';
-          paintSwitch();
+          paintSwitch(shown || res);
         });
     });
   }
@@ -151,7 +146,6 @@
   };
   const start = () => {
     if (timer) return;
-    if (radioOn === null) readRadio();
     load(true);
     timer = setInterval(() => { if (active()) load(true); }, 30000);
   };
@@ -161,7 +155,7 @@
     timer = null;
   };
 
-  if (tab) tab.addEventListener('click', () => { readRadio(); load(false); start(); });
+  if (tab) tab.addEventListener('click', () => { load(false); start(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
   new MutationObserver(() => { if (active()) start(); else stop(); })
     .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });

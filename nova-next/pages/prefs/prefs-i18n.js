@@ -6,6 +6,16 @@
   const AR = {
     // window and sidebar
     'Finish Island Settings': 'إعدادات Finish Island',
+    // 3.3.21: the credits block and the shop/donations lines were the last English left
+    'Original project': 'المشروع الأصلي',
+    'The original author': 'المؤلف الأصلي',
+    'Other apps by the original author': 'تطبيقات تانية للمؤلف الأصلي',
+    'Support the original project': 'ادعم المشروع الأصلي',
+    'These go to the author of Nova Island, not to this build.': 'دي بتروح لمؤلف Nova Island، مش للنسخة دي.',
+    'Based on Nova Island': 'مبني على Nova Island',
+    "Plugins, updates and news from the island's team. Nothing is sent from your PC.": 'إضافات وتحديثات وأخبار من فريق الجزيرة. مفيش حاجة بتتبعت من جهازك.',
+    'Cards and PayPal': 'الكروت وباي بال',
+    'IDM Nova downloads': 'تنزيلات مدير التنزيلات',
     'General': 'عام',
     'Island': 'الجزيرة',
     // Widgets (1.8)
