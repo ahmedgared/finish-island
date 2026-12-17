@@ -301,6 +301,12 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "  ['madar', 'Madar', 'Graphite and mint'],\n",
         "  ['madar', 'Madar', 'Graphite and mint'],\n  ['nile', 'Nile', 'Deep teal and gold'],\n  ['papyrus', 'Papyrus', 'Warm paper and sepia'],\n  ['qamar', 'Qamar', 'Moonlit indigo glass'],\n  ['turquoise', 'Turquoise', 'Dark teal and bright aqua'],\n  ['onyx', 'Onyx', 'Black and copper'],\n",
     ),
+    // (3.3.24) six more themes, after Onyx in the gallery
+    (
+        "prefs/prefs.js",
+        "  ['turquoise', 'Turquoise', 'Dark teal and bright aqua'],\n  ['onyx', 'Onyx', 'Black and copper'],\n",
+        "  ['turquoise', 'Turquoise', 'Dark teal and bright aqua'],\n  ['onyx', 'Onyx', 'Black and copper'],\n  ['sand', 'Sand', 'Desert dusk, terracotta'],\n  ['hibiscus', 'Hibiscus', 'Deep red, rose accent'],\n  ['royal', 'Royal', 'Purple and gold'],\n  ['matcha', 'Matcha', 'Pale sage, deep green'],\n  ['neon', 'Neon', 'Black and lime, sharp corners'],\n  ['steel', 'Steel', 'Blue grey, silver line'],\n",
+    ),
     // (1.8.7) Settings › In the browser: a third choice, a thin line over the tabs
     ("prefs/index.html", "                <button role=\"radio\" data-browser=\"stay\">Stay in place</button>\n", "                <button role=\"radio\" data-browser=\"stay\">Stay in place</button>\n                <button role=\"radio\" data-browser=\"line\">Thin line</button>\n"),
     ("prefs/prefs.js", "String((b.dataset.browser === 'addr') === !!f.addrIsland)", "String(b.dataset.browser === (f.addrIsland ? 'addr' : f.browserLine ? 'line' : 'stay'))"),
