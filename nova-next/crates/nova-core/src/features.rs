@@ -65,6 +65,9 @@ pub fn defaults() -> Map<String, Value> {
         ("theme", json!("madar")),     // the island's look (themes.css; 1.8.7: Madar for new users)
         // (3.3.26) a theme the user imported from a file: its id, and the css it holds
         ("userTheme", json!("")),
+        // (3.3.26) the accounts session: the token the service issued, and its address
+        ("acctToken", json!("")),
+        ("acctEmail", json!("")),
         ("userThemeCss", json!("")),
         ("prefsLang", json!("en")),    // the Settings window in English or Arabic (1.8: "en" | "ar")
         ("clock24", json!(false)),     // times in 24 hours on the island and the widgets (1.8; off: 12 hours)
@@ -152,7 +155,15 @@ pub fn pick(obj: &Value, defaults: &Map<String, Value>) -> Map<String, Value> {
         if !defaults.contains_key(k) {
             continue;
         }
-        if k == "userTheme" {
+        if k == "acctToken" {
+            if v.as_str().is_some_and(|s| s.len() <= 200 && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')) {
+                out.insert(k.clone(), v.clone());
+            }
+        } else if k == "acctEmail" {
+            if v.as_str().is_some_and(|s| s.len() <= 200 && !s.contains('<') && !s.contains('>')) {
+                out.insert(k.clone(), v.clone());
+            }
+        } else if k == "userTheme" {
             if v.as_str().is_some_and(|s| s.len() <= 24 && s.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')) {
                 out.insert(k.clone(), v.clone());
             }

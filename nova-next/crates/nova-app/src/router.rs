@@ -613,6 +613,17 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             }
             Value::Null
         }
+        // (3.3.26) accounts and plans: the page names a path on the accounts service, the answer
+        // comes back whole (accounts.rs). No decision is made here; the service decides.
+        "acct-call" => {
+            let req = arg0.clone();
+            later(app, id, move || {
+                let path = req.get("path").and_then(|v| v.as_str()).unwrap_or("");
+                let token = req.get("token").and_then(|v| v.as_str()).unwrap_or("");
+                let body = req.get("body").filter(|v| !v.is_null()).cloned();
+                nova_services::accounts::call(path, body, token)
+            })
+        }
         // (3.3.26) Settings > Themes: a theme from a file the user picked (theme_import.rs)
         "theme-import" => {
             let hwnd = app.borrow().prefs.as_ref().map(|p| p.hwnd);
