@@ -7,6 +7,9 @@ contextBridge.exposeInMainWorld('prefs', {
   setFeatures: (patch) => ipcRenderer.send('features-set', patch),
   resetFeatures: () => ipcRenderer.send('features-reset'),
   onFeatures: on('features'),
+  // (3.3.26) a theme the user wrote, from a file
+  themeImport: () => ipcRenderer.invoke('theme-import'),
+  themeClear: () => ipcRenderer.invoke('theme-clear'),
   general: () => ipcRenderer.invoke('general-get'),
   setGeneral: (key, value) => ipcRenderer.send('general-set', key, value),
   onGeneral: on('general'),

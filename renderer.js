@@ -1087,7 +1087,7 @@ function applyFeatures(f) {
   document.body.classList.toggle('no-blur', state.features.noBlur === true);
   document.body.classList.toggle('no-anim', state.features.noAnimations === true);
   // the island's theme (themes.css); a theme without glass needs no backdrop
-  document.body.dataset.theme = state.features.theme || 'original';
+  document.body.dataset.theme = state.features.theme === 'custom' ? (state.features.userTheme || 'original') : (state.features.theme || 'original');
   document.body.classList.toggle('th-solid', !getComputedStyle(document.body).getPropertyValue('--th-glass').trim());
   $$('[data-feat]').forEach((el) => el.classList.toggle('off', !feat(el.dataset.feat)));
   if ($('.info-slide.on')?.classList.contains('off')) showSlide(0);

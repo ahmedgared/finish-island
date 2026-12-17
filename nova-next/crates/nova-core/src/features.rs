@@ -63,6 +63,9 @@ pub fn defaults() -> Map<String, Value> {
         ("batterySaverAt", json!(20)), // percent
         ("news", json!(false)),        // (3.3.15) off: the cards came from the upstream repository
         ("theme", json!("madar")),     // the island's look (themes.css; 1.8.7: Madar for new users)
+        // (3.3.26) a theme the user imported from a file: its id, and the css it holds
+        ("userTheme", json!("")),
+        ("userThemeCss", json!("")),
         ("prefsLang", json!("en")),    // the Settings window in English or Arabic (1.8: "en" | "ar")
         ("clock24", json!(false)),     // times in 24 hours on the island and the widgets (1.8; off: 12 hours)
         // System tab
@@ -132,7 +135,7 @@ fn range(key: &str) -> Option<(f64, f64)> {
 }
 
 /// Settings that are one of a fixed list.
-pub const THEMES: &[&str] = &["original", "bakka", "outline", "midnight", "forest", "snow", "cat", "galaxy", "aurora", "ocean", "nody", "lava", "retro", "madar", "graphite", "porcelain", "ink", "ember", "mint", "glass", "nile", "papyrus", "qamar", "turquoise", "onyx", "sand", "hibiscus", "royal", "matcha", "neon", "steel"];
+pub const THEMES: &[&str] = &["original", "custom", "bakka", "outline", "midnight", "forest", "snow", "cat", "galaxy", "aurora", "ocean", "nody", "lava", "retro", "madar", "graphite", "porcelain", "ink", "ember", "mint", "glass", "nile", "papyrus", "qamar", "turquoise", "onyx", "sand", "hibiscus", "royal", "matcha", "neon", "steel"];
 /// (3.0) The prayer calculation methods Settings offers; "auto" follows the country.
 pub const PRAYER_METHODS: &[&str] = &["auto", "EGYPT", "MAKKAH", "MWL", "KARACHI", "ISNA", "TURKEY", "DUBAI"];
 /// (3.0) The Hijri calendars Settings offers.
@@ -149,7 +152,17 @@ pub fn pick(obj: &Value, defaults: &Map<String, Value>) -> Map<String, Value> {
         if !defaults.contains_key(k) {
             continue;
         }
-        if k == "theme" {
+        if k == "userTheme" {
+            if v.as_str().is_some_and(|s| s.len() <= 24 && s.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')) {
+                out.insert(k.clone(), v.clone());
+            }
+        } else if k == "userThemeCss" {
+            if let Some(s) = v.as_str() {
+                if s.len() <= 20000 && (s.is_empty() || s.starts_with("[data-theme=\"")) {
+                    out.insert(k.clone(), v.clone());
+                }
+            }
+        } else if k == "theme" {
             if v.as_str().is_some_and(|s| THEMES.contains(&s)) {
                 out.insert(k.clone(), v.clone());
             }

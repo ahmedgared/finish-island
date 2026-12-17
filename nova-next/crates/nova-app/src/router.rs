@@ -613,6 +613,24 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             }
             Value::Null
         }
+        // (3.3.26) Settings > Themes: a theme from a file the user picked (theme_import.rs)
+        "theme-import" => {
+            let hwnd = app.borrow().prefs.as_ref().map(|p| p.hwnd);
+            match crate::files::pick(hwnd, "اختار ملف الثيم (.css)", false, Some(("Theme file", "*.css"))) {
+                Some(p) => match crate::theme_import::read(&p) {
+                    Ok((css, name)) => {
+                        set_features(app, &json!({ "userTheme": name, "userThemeCss": css, "theme": "custom" }));
+                        json!({ "ok": true, "name": name })
+                    }
+                    Err(e) => json!({ "error": e }),
+                },
+                None => json!({ "cancel": true }),
+            }
+        }
+        "theme-clear" => {
+            set_features(app, &json!({ "userTheme": "", "userThemeCss": "", "theme": "madar" }));
+            json!({ "ok": true })
+        }
         "loc-get" => app.borrow().system.location_info(),
         "loc-set" => {
             let system = app.borrow().system.clone();

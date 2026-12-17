@@ -12,6 +12,7 @@
 mod adhan;
 mod bluetooth;
 mod btradio;
+mod theme_import;
 mod btscan;
 mod bus;
 mod core;
