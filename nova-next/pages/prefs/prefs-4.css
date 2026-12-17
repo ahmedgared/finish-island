@@ -199,3 +199,18 @@ body:not(.searching) .page.tab-on + .page.tab-on {
 .page h1 { font-size: 16px; margin-bottom: 12px; color: var(--text-2); }
 .page:first-of-type h1 { font-size: 22px; margin-bottom: 16px; color: var(--text-1); }
 .autosave { margin: 26px 2px 4px; color: var(--text-3); font-size: 12px; text-align: center; }
+
+/* ---- 3.3.33: the release notes inside Settings ---- */
+.un-panel {
+  margin: 10px 0 4px; padding: 14px 16px; border-radius: 12px;
+  background: color-mix(in srgb, var(--text-1) 5%, transparent);
+  border: 1px solid var(--stroke);
+}
+.un-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.un-head b { font-size: 13.5px; font-weight: 650; }
+.un-body { color: var(--text-2); font-size: 13px; line-height: 1.75; }
+.un-body .un-h { display: block; margin: 10px 0 4px; color: var(--text-1); font-size: 13px; }
+.un-body p { margin: 0 0 6px; }
+.un-body ul, .un-body ol { margin: 0 0 8px; padding-inline-start: 20px; }
+.un-body li { margin: 3px 0; }
+#un-open, #un-bar { white-space: nowrap; }

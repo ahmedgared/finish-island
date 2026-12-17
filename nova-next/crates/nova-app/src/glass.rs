@@ -36,6 +36,9 @@ pub struct Glass {
     turn: usize,
     /// the last frame
     pub last: Option<(Vec<u8>, i32, i32)>,
+    /// (3.3.33) when the last frame was captured: Settings › Troubleshooting says how old it is,
+    /// which is how "the glass is dark on my PC" becomes a fact instead of a guess
+    pub last_at: Option<Instant>,
 }
 
 pub struct Perf {
@@ -52,7 +55,7 @@ impl Perf {
 
 impl Glass {
     pub fn new() -> Glass {
-        Glass { busy_until: Instant::now(), screen_locked: false, recording: false, last_key: String::new(), protected_now: None, battery: (-1, true), saver_on: false, perf_key: String::new(), buffers: Vec::new(), buffer_size: 0, turn: 0, last: None }
+        Glass { busy_until: Instant::now(), screen_locked: false, recording: false, last_key: String::new(), protected_now: None, battery: (-1, true), saver_on: false, perf_key: String::new(), buffers: Vec::new(), buffer_size: 0, turn: 0, last: None, last_at: None }
     }
 
     /// perf(): the user's switches, or all three while the battery saver is on
@@ -185,6 +188,7 @@ impl Glass {
         }
         self.last_key = key;
         self.last = Some((bgra.clone(), cw, ch));
+        self.last_at = Some(Instant::now());
         self.post(env, webview, &bgra, cw, ch);
     }
 

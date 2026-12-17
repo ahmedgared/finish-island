@@ -19,6 +19,16 @@ use crate::ctx::{now_ms, Ctx, Wake};
 // manifest), a check finds nothing to offer and offers nothing.
 pub const FEED: &str = "https://github.com/ahmedgared/finish-island/releases/latest/download/";
 
+/// (3.3.33) What the release says about itself: `notes.md`, published beside latest.yml in the
+/// release. Written in Arabic and English, and shown inside the app, so an update explains itself
+/// instead of sending the user to GitHub. A release without it simply has no notes to show.
+pub const NOTES: &str = "notes.md";
+
+/// The release page for a version, for "open on GitHub" beside the notes.
+pub fn release_url(version: &str) -> String {
+    format!("https://github.com/ahmedgared/finish-island/releases/tag/v{version}")
+}
+
 /// %LOCALAPPDATA%\FinishIsland\update.log: what the installer and this app did on an update, in
 /// one file the user can send. Empty when there is no %LOCALAPPDATA% (never on Windows).
 pub fn update_log_path() -> PathBuf {
@@ -136,6 +146,8 @@ fn safe_name(p: &str) -> Option<String> {
 }
 
 struct State {
+    /// the newest release's notes.md, as it was when the update was found ("" when there is none)
+    notes: String,
     enabled: bool,
     ready: Option<(String, PathBuf, String)>, // version, file, its sha512 (latest.yml's)
     installing: bool,
@@ -166,7 +178,7 @@ impl Updater {
             pending,
             marker,
             first_ms: first_ms.unwrap_or(FIRST_MS),
-            st: Mutex::new(State { enabled: on, ready: None, installing: false, check_failed: false, check_reason: String::new(), logged: HashMap::new() }),
+            st: Mutex::new(State { notes: String::new(), enabled: on, ready: None, installing: false, check_failed: false, check_reason: String::new(), logged: HashMap::new() }),
             wake: Wake::new(),
         })
     }
@@ -240,9 +252,12 @@ impl Updater {
 
     fn check(&self) {
         // a ready update is offered again on every check until it is installed
-        let ready = self.st.lock().unwrap().ready.as_ref().map(|r| r.0.clone());
+        let (ready, notes) = {
+            let st = self.st.lock().unwrap();
+            (st.ready.as_ref().map(|r| r.0.clone()), st.notes.clone())
+        };
         if let Some(v) = ready {
-            self.ctx.send("update", json!({ "version": v }));
+            self.ctx.send("update", json!({ "version": v, "notes": notes, "url": release_url(&v) }));
             return;
         }
         {
@@ -284,9 +299,19 @@ impl Updater {
                 return self.log_error("download failed", &e.to_string());
             }
         }
-        nova_core::log::info(&format!("update {} ready", rel.version));
-        self.st.lock().unwrap().ready = Some((rel.version.clone(), file, rel.sha512.clone()));
-        self.ctx.send("update", json!({ "version": rel.version }));
+        // (3.3.33) the release's own notes, so the app can explain the update without GitHub.
+        // Best effort: an old release without notes.md just has nothing to show.
+        let notes = match nova_core::http::get(&format!("{}{}", self.feed, NOTES), 15000) {
+            Ok(r) if r.ok() => r.text(),
+            _ => String::new(),
+        };
+        nova_core::log::info(&format!("update {} ready ({} bytes of notes)", rel.version, notes.len()));
+        {
+            let mut st = self.st.lock().unwrap();
+            st.notes = notes.clone();
+            st.ready = Some((rel.version.clone(), file, rel.sha512.clone()));
+        }
+        self.ctx.send("update", json!({ "version": rel.version, "notes": notes, "url": release_url(&rel.version) }));
     }
 
     /// Settings' "Check now": a check at once, on its own thread (even with auto-update off),
@@ -303,14 +328,20 @@ impl Updater {
                 (None, false) => ("latest", crate::news::VERSION.to_string()),
             };
             let reason = st.check_reason.clone();
+            let notes = st.notes.clone();
             drop(st);
-            me.ctx.send("update-check", json!({ "state": state, "version": version, "reason": reason }));
+            me.ctx.send("update-check", json!({ "state": state, "version": version, "reason": reason, "notes": notes, "url": release_url(&version) }));
         });
     }
 
     /// The version downloaded and waiting to be installed, if any (Settings' update bar).
     pub fn ready_version(&self) -> Option<String> {
         self.st.lock().unwrap().ready.as_ref().map(|r| r.0.clone())
+    }
+
+    /// What the waiting release says about itself (Settings' update bar and its "What's new").
+    pub fn ready_notes(&self) -> String {
+        self.st.lock().unwrap().notes.clone()
     }
 
     pub fn set_enabled(&self, on: bool) {

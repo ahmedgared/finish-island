@@ -211,10 +211,44 @@ fn prefs_channel(app: &Rc<RefCell<App>>, channel: &str, args: &[Value], id: Opti
         "widgets-do" => crate::widgets::act(&args.first().cloned().unwrap_or(Value::Null)),
         // Settings' update bar (1.8): what's waiting, and "Update now" (the island counts down,
         // as its own card does, then installs)
-        "update-state" => json!({ "ready": app.borrow().updater.ready_version() }),
+        // (3.3.33) what the waiting release says about itself, so Settings can show it
+        "update-state" => {
+            let a = app.borrow();
+            json!({ "ready": a.updater.ready_version(), "notes": a.updater.ready_notes() })
+        }
         // Settings › General › Check for updates (1.8.6): the answer comes as "update-check"
         "update-check" => {
             app.borrow().updater.check_now();
+            Value::Null
+        }
+        // (3.3.33) Settings › Troubleshooting: is the glass live on this PC, and why not.
+        // The theme decides whether a capture is even wanted, the switches say what stops it, and
+        // the age of the last frame says whether the capture itself is working.
+        "glass-state" => {
+            let a = app.borrow();
+            let f = a.core.features.get();
+            let theme = f["theme"].as_str().unwrap_or("").to_string();
+            let p = a.glass.perf(&a.core.features);
+            let solid = nova_core::features::SOLID_THEMES.contains(&theme.as_str());
+            json!({
+                "theme": theme,
+                "glassTheme": !solid && !theme.is_empty() && theme != "custom",
+                "blur": !p.no_blur,
+                "frozen": p.glass_freeze,
+                "saver": a.glass.saver_on,
+                "recording": a.glass.recording,
+                "captureAgeMs": a.glass.last_at.map(|t| t.elapsed().as_millis() as u64),
+                "hasFrame": a.glass.last.is_some(),
+            })
+        }
+        // (3.3.33) the one link Settings may open from a release note: this fork's own releases,
+        // so a note can never send the window anywhere else
+        "open-url" => {
+            if let Some(u) = args.first().and_then(|v| v.as_str()) {
+                if u.starts_with("https://github.com/ahmedgared/finish-island/") {
+                    crate::files::open(u);
+                }
+            }
             Value::Null
         }
         "update-now" => {
