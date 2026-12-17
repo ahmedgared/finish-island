@@ -692,11 +692,20 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             Value::Null
         }
         // Tasks (1.8.3): the island's list, finishing one, a reminder snoozed, the window
-        // Bluetooth (3.3.18): what is connected and what is only paired, read from Windows
-        "bt-list" => crate::bluetooth::list(),
+        // Bluetooth (3.3.18): what is connected and what is only paired, read from Windows.
+        // (3.3.19) on a worker: PowerShell takes a second or more, and the window cannot repaint
+        // while this thread waits, which is what made tapping the tab look like a freeze.
+        "bt-list" => {
+            later(app, id, crate::bluetooth::list);
+            return;
+        }
         "bt-open" => {
-            crate::bus::open_external("ms-settings:bluetooth");
-            Value::Null
+            // ShellExecute can stall while Windows starts the Settings app: not on the window thread
+            later(app, id, || {
+                crate::bus::open_external("ms-settings:bluetooth");
+                Value::Null
+            });
+            return;
         }
         "tasks-list" => app.borrow().tasks.list(),
         "tasks-done" => {

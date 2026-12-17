@@ -17,7 +17,8 @@
     el.className = 'bt-row' + (connected ? ' on' : '');
     el.innerHTML = '<span class="bt-ico">' + ICON + '</span><span class="bt-name"></span><span class="bt-state"></span>';
     el.querySelector('.bt-name').textContent = d.name || '';
-    el.querySelector('.bt-state').textContent = connected ? 'متصل' : 'مقترن · غير متصل';
+    // the green frame already says "متصل"; repeating it on every paired row only ate the name
+    el.querySelector('.bt-state').textContent = connected ? 'متصل' : '';
     return el;
   };
 
@@ -38,6 +39,11 @@
       listEl.append(empty('مش قادر أقرأ أجهزة البلوتوث من ويندوز'));
       return;
     }
+    if (res && res.error === 'timeout') {
+      countEl.textContent = '';
+      listEl.append(empty('ويندوز اتأخر في الرد — دوس على التاب تاني'));
+      return;
+    }
     if (!devices.length) {
       countEl.textContent = '';
       listEl.append(empty(res && res.radio === false ? 'مفيش بلوتوث في الجهاز' : 'مفيش أجهزة مقترنة'));
@@ -50,12 +56,14 @@
 
   function load(force) {
     if (reading) return;
-    if (!force && shown) render(shown);
-    else if (!shown) {
+    if (shown) render(shown);
+    else {
       listEl.innerHTML = '';
       listEl.append(empty('جاري قراءة أجهزة البلوتوث…'));
     }
     reading = true;
+    // the read takes a second or more: say so instead of leaving the tab looking stuck
+    if (countEl) countEl.textContent = 'بيقرأ…';
     const p = bridge.btList && bridge.btList();
     if (!p) {
       reading = false;
@@ -63,8 +71,14 @@
       return;
     }
     p.then((res) => {
-      shown = res || { devices: [] };
       reading = false;
+      const next = res || { devices: [] };
+      // a read that timed out keeps the list we already had instead of blanking the tab
+      if (next.error === 'timeout' && shown && Array.isArray(shown.devices) && shown.devices.length) {
+        render(shown);
+        return;
+      }
+      shown = next;
       render(shown);
     }).catch(() => {
       reading = false;
