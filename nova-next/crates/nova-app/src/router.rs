@@ -622,7 +622,8 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
                 let token = req.get("token").and_then(|v| v.as_str()).unwrap_or("");
                 let body = req.get("body").filter(|v| !v.is_null()).cloned();
                 nova_services::accounts::call(path, body, token)
-            })
+            });
+            Value::Null
         }
         // (3.3.26) Settings > Themes: a theme from a file the user picked (theme_import.rs)
         "theme-import" => {
