@@ -140,6 +140,7 @@ struct State {
     ready: Option<(String, PathBuf, String)>, // version, file, its sha512 (latest.yml's)
     installing: bool,
     check_failed: bool,
+    check_reason: String,
     logged: HashMap<String, f64>,
 }
 
@@ -165,7 +166,7 @@ impl Updater {
             pending,
             marker,
             first_ms: first_ms.unwrap_or(FIRST_MS),
-            st: Mutex::new(State { enabled: on, ready: None, installing: false, check_failed: false, logged: HashMap::new() }),
+            st: Mutex::new(State { enabled: on, ready: None, installing: false, check_failed: false, check_reason: String::new(), logged: HashMap::new() }),
             wake: Wake::new(),
         })
     }
@@ -223,6 +224,7 @@ impl Updater {
     fn log_error(&self, what: &str, msg: &str) {
         let mut st = self.st.lock().unwrap();
         st.check_failed = true;
+        st.check_reason = format!("{what}: {msg}");
         let offline = ["fetch failed", "timeout", "network unavailable", "12007", "12029", "12002"].iter().any(|w| msg.contains(w));
         if offline {
             return;
@@ -243,7 +245,11 @@ impl Updater {
             self.ctx.send("update", json!({ "version": v }));
             return;
         }
-        self.st.lock().unwrap().check_failed = false;
+        {
+            let mut st = self.st.lock().unwrap();
+            st.check_failed = false;
+            st.check_reason.clear();
+        }
         let yml = match nova_core::http::get(&format!("{}latest.yml", self.feed), 30000) {
             Ok(r) if r.ok() => r.text(),
             // (3.0.1) no latest.yml in the feed: nothing has been published there yet. That is
@@ -296,8 +302,9 @@ impl Updater {
                 (None, true) => ("failed", String::new()),
                 (None, false) => ("latest", crate::news::VERSION.to_string()),
             };
+            let reason = st.check_reason.clone();
             drop(st);
-            me.ctx.send("update-check", json!({ "state": state, "version": version }));
+            me.ctx.send("update-check", json!({ "state": state, "version": version, "reason": reason }));
         });
     }
 

@@ -1,5 +1,5 @@
-//! HTTP through Windows' own WinHTTP (nothing bundled). Like Node's fetch in 1.7: no system proxy,
-//! a timeout per request, redirects followed. Blocking: call it from a worker thread.
+//! HTTP through Windows' own WinHTTP (nothing bundled). A timeout per request, TLS 1.2+, the
+//! system's own proxy settings, redirects followed. Blocking: call it from a worker thread.
 use windows::{
     core::{HSTRING, PCWSTR},
     Win32::Networking::WinHttp::*,
@@ -58,9 +58,17 @@ pub fn request_progress(method: &str, url: &str, headers: &str, body: Option<&[u
         let secure = parts.nScheme == WINHTTP_INTERNET_SCHEME_HTTPS;
         let host_s = String::from_utf16_lossy(&host[..parts.dwHostNameLength as usize]);
         let target = format!("{}{}", String::from_utf16_lossy(&path[..parts.dwUrlPathLength as usize]), String::from_utf16_lossy(&extra[..parts.dwExtraInfoLength as usize]));
-        let session = Handle(WinHttpOpen(&HSTRING::from("Nova Island"), WINHTTP_ACCESS_TYPE_NO_PROXY, PCWSTR::null(), PCWSTR::null(), 0));
+        let session = Handle(WinHttpOpen(&HSTRING::from("Nova Island"), WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, PCWSTR::null(), PCWSTR::null(), 0));
         if session.0.is_null() {
             return Err("network unavailable".into());
+        }
+        // (3.3.25) TLS 1.2 (and 1.3 where Windows has it) asked for explicitly: an older Windows,
+        // or one whose TLS defaults were hardened down, otherwise negotiates nothing github.com
+        // will accept, and the request fails as if the network were down.
+        let mut protos: u32 = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2 | WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_3;
+        if WinHttpSetOption(Some(session.0 as *const _), WINHTTP_OPTION_SECURE_PROTOCOLS, Some(&protos.to_ne_bytes())).is_err() {
+            protos = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2;
+            let _ = WinHttpSetOption(Some(session.0 as *const _), WINHTTP_OPTION_SECURE_PROTOCOLS, Some(&protos.to_ne_bytes()));
         }
         let _ = WinHttpSetTimeouts(session.0, timeout_ms, timeout_ms, timeout_ms, timeout_ms);
         let conn = Handle(WinHttpConnect(session.0, &HSTRING::from(host_s), parts.nPort, 0));
@@ -71,9 +79,13 @@ pub fn request_progress(method: &str, url: &str, headers: &str, body: Option<&[u
         if req.0.is_null() {
             return Err("fetch failed".into());
         }
+        // (3.3.25) a redirect is asked for, not assumed: github.com answers a release download with
+        // two 302s, so a build where they are not followed sees only the 302 and no file.
+        let policy: u32 = WINHTTP_OPTION_REDIRECT_POLICY_ALWAYS;
+        let _ = WinHttpSetOption(Some(req.0 as *const _), WINHTTP_OPTION_REDIRECT_POLICY, Some(&policy.to_ne_bytes()));
         let h: Vec<u16> = headers.encode_utf16().collect();
         let sent = WinHttpSendRequest(req.0, if h.is_empty() { None } else { Some(&h) }, body.map(|b| b.as_ptr() as *const _), body.map_or(0, |b| b.len() as u32), body.map_or(0, |b| b.len() as u32), 0);
-        let timeout = |e: windows::core::Error| if e.code().0 as u32 & 0xffff == ERROR_WINHTTP_TIMEOUT { "timeout".to_string() } else { "fetch failed".to_string() };
+        let timeout = |e: windows::core::Error| if e.code().0 as u32 & 0xffff == ERROR_WINHTTP_TIMEOUT { "timeout".to_string() } else { format!("fetch failed (winhttp {:#x})", e.code().0) };
         sent.map_err(timeout)?;
         WinHttpReceiveResponse(req.0, std::ptr::null_mut()).map_err(timeout)?;
         let mut status = 0u32;

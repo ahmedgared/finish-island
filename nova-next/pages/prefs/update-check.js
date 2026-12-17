@@ -42,7 +42,9 @@
     } else if (r?.state === 'latest') {
       say('You have the latest version', current || r.version, 'ok');
     } else {
-      say("Couldn't check. Check your internet connection and try again", '', 'bad');
+      // (3.3.25) the reason goes where the version normally sits: a bare "check your internet"
+      // sent people looking at a connection that was fine
+      say("Couldn't check. Check your internet connection and try again", String(r?.reason || '').slice(0, 60), 'bad');
     }
     idle();
   });
