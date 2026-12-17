@@ -1,10 +1,13 @@
-// Bluetooth (3.3.18): what is connected first, then what is only paired. Read-only on purpose:
-// nothing here connects, disconnects or pairs. The button opens Windows' own Bluetooth page.
+// Bluetooth (3.3.18, reworked 3.3.20): what is connected first, then what is only paired, and a
+// switch that turns the Bluetooth radio itself on and off. Nothing here connects, disconnects or
+// pairs a device: that stays with Windows, whose own page the button opens.
 (() => {
   const listEl = $('#bt-list');
   if (!listEl) return;
   const countEl = $('#bt-count');
   const tab = document.querySelector('[data-tab="bt"]');
+  const sw = $('#bt-sw');
+  let radioOn = null; // null until Windows has told us; drives the switch and the empty state
 
   let reading = false;
   let shown = null;
@@ -46,7 +49,8 @@
     }
     if (!devices.length) {
       countEl.textContent = '';
-      listEl.append(empty(res && res.radio === false ? 'مفيش بلوتوث في الجهاز' : 'مفيش أجهزة مقترنة'));
+      if (radioOn === false) listEl.append(empty('البلوتوث مقفول — شغّله من الزرار فوق'));
+      else listEl.append(empty(res && res.radio === false ? 'مفيش بلوتوث في الجهاز' : 'مفيش أجهزة مقترنة'));
       return;
     }
     countEl.textContent = connected.length ? connected.length + ' متصل' : '';
@@ -86,12 +90,68 @@
     });
   }
 
+  function paintSwitch() {
+    if (!sw) return;
+    sw.setAttribute('aria-checked', radioOn ? 'true' : 'false');
+    sw.classList.toggle('busy', sw.dataset.busy === '1');
+    sw.disabled = radioOn === null || sw.dataset.busy === '1' || sw.dataset.locked === '1';
+  }
+
+  function readRadio() {
+    if (!bridge.btRadio) return;
+    Promise.resolve()
+      .then(() => bridge.btRadio())
+      .then((r) => {
+        if (!sw) return;
+        if (!r || !r.found) {
+          sw.hidden = true;
+          return;
+        }
+        radioOn = r.state === 'On';
+        sw.hidden = false;
+        if (r.canSet === false) {
+          sw.dataset.locked = '1';
+          sw.title = 'ويندوز مش بيسمح بالتحكم من هنا';
+        }
+        paintSwitch();
+        render(shown || { devices: [] });
+      })
+      .catch(() => {});
+  }
+
+  if (sw) {
+    sw.addEventListener('click', () => {
+      if (!bridge.btSet || radioOn === null) return;
+      const next = !radioOn;
+      sw.dataset.busy = '1';
+      paintSwitch();
+      Promise.resolve()
+        .then(() => bridge.btSet(next))
+        .then((r) => {
+          sw.dataset.busy = '0';
+          if (r && r.ok) {
+            radioOn = (r.state || (next ? 'On' : 'Off')) === 'On';
+            shown = null;
+            load(true);
+          } else {
+            showToast('bluetooth', next ? 'مش قادر أشغّل البلوتوث' : 'مش قادر أقفل البلوتوث', '', 0, 2500);
+          }
+          paintSwitch();
+        })
+        .catch(() => {
+          sw.dataset.busy = '0';
+          paintSwitch();
+        });
+    });
+  }
+
   const active = () => {
     const v = document.querySelector('.view.active');
     return !!v && v.id === 'v-bt';
   };
   const start = () => {
     if (timer) return;
+    if (radioOn === null) readRadio();
     load(true);
     timer = setInterval(() => { if (active()) load(true); }, 30000);
   };
@@ -101,7 +161,7 @@
     timer = null;
   };
 
-  if (tab) tab.addEventListener('click', () => { load(false); start(); });
+  if (tab) tab.addEventListener('click', () => { readRadio(); load(false); start(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
   new MutationObserver(() => { if (active()) start(); else stop(); })
     .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });

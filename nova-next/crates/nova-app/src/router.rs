@@ -699,6 +699,16 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             later(app, id, crate::bluetooth::list);
             return;
         }
+        // the radio itself: reading its state, and turning it on or off
+        "bt-radio" => {
+            later(app, id, crate::bluetooth::radio);
+            return;
+        }
+        "bt-set" => {
+            let on = arg0.as_bool().unwrap_or(false);
+            later(app, id, move || crate::bluetooth::set_radio(on));
+            return;
+        }
         "bt-open" => {
             // ShellExecute can stall while Windows starts the Settings app: not on the window thread
             later(app, id, || {

@@ -1261,6 +1261,13 @@ body.no-blur:not(.th-solid) .tint, body.no-blur:not(.th-solid) #island.expanded 
 .bt-head b { font-size: 13px; font-weight: 700; }
 .bt-head .sub { font-size: 11px; color: var(--text-3); }
 .bt-head #bt-open { margin-inline-start: auto; font-size: 11px; }
+.bt-sw { flex: none; width: 34px; height: 20px; border-radius: 999px; background: var(--fill-2); position: relative; padding: 0; transition: background .15s ease; }
+.bt-sw[hidden] { display: none; }
+.bt-sw i { position: absolute; top: 2px; inset-inline-start: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s ease; }
+.bt-sw[aria-checked="true"] { background: #30d158; }
+.bt-sw[aria-checked="true"] i { transform: translateX(-14px); }
+.bt-sw.busy { opacity: .55; }
+.bt-sw:disabled { cursor: default; opacity: .55; }
 .bt-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; padding-bottom: 1px; }
 .bt-row { display: flex; align-items: center; gap: 8px; padding: 0 10px; height: 31px; border-radius: 10px; background: var(--fill-1); min-width: 0; }
 .bt-row.on { background: rgba(48, 209, 88, .14); box-shadow: inset 0 0 0 1px rgba(48, 209, 88, .45); }
