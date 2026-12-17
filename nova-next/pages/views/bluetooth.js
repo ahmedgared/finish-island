@@ -11,6 +11,7 @@
   if (!listEl) return;
   const countEl = $('#bt-count');
   const noteEl = $('#bt-note');
+  const scanBtn = $('#bt-scan');
   const tab = document.querySelector('[data-tab="bt"]');
   const sw = $('#bt-sw');
 
@@ -18,6 +19,9 @@
   let shown = null;
   let radio = null;
   let timer = null;
+  let scanning = false;
+  let scanned = false;
+  let near = []; // devices the last scan found: discoverable, not paired
 
   const ICON = '<svg class="s" viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg>';
 
@@ -94,10 +98,12 @@
       countEl.textContent = '';
       if (radioOff()) listEl.append(empty('البلوتوث مقفول — شغّله من إعدادات ويندوز'));
       else listEl.append(empty(res && res.radio === false ? 'مفيش بلوتوث في الجهاز' : 'مفيش أجهزة مقترنة'));
+      if (scanned) listEl.append(nearGroup());
       return;
     }
     countEl.textContent = connected.length ? connected.length + ' متصل' : '';
     for (const d of devices) listEl.append(row(d));
+    if (scanned) listEl.append(nearGroup());
   }
 
   function load(force) {
@@ -130,6 +136,66 @@
       render({ devices: [], error: 'no-powershell' });
     });
   }
+
+  // devices that are discoverable right now: a separate group from paired and from connected
+  function nearGroup() {
+    const frag = document.createDocumentFragment();
+    const head = document.createElement('div');
+    head.className = 'bt-near-head';
+    head.textContent = near.length ? 'متاح دلوقتي · غير مقترن' : 'مفيش أجهزة ظاهرة دلوقتي';
+    frag.append(head);
+    for (const name of near) {
+      const el = document.createElement('div');
+      el.className = 'bt-row near';
+      el.innerHTML = '<span class="bt-ico">' + ICON + '</span><span class="bt-name"></span><span class="bt-state">متاح</span>';
+      el.querySelector('.bt-name').textContent = name;
+      frag.append(el);
+    }
+    const tail = document.createElement('div');
+    tail.className = 'bt-near-head';
+    tail.textContent = near.length ? 'الاقتران بيتم من إعدادات ويندوز' : 'اتأكد إن الجهاز في وضع الاقتران وقريب، وجرّب تاني';
+    frag.append(tail);
+    return frag;
+  }
+
+  function scan() {
+    if (scanning || !scanBtn) return;
+    if (radio && radio.state === 'Off') {
+      showToast('bluetooth', 'شغّل البلوتوث الأول', '', 0, 2500);
+      return;
+    }
+    if (!bridge.btScan) return;
+    const secs = 15;
+    scanning = true;
+    scanBtn.disabled = true;
+    let left = secs;
+    scanBtn.textContent = 'بيدوّر… ' + left + ' ث';
+    const tick = setInterval(() => {
+      left -= 1;
+      if (left > 0) scanBtn.textContent = 'بيدوّر… ' + left + ' ث';
+    }, 1000);
+    Promise.resolve()
+      .then(() => bridge.btScan(secs))
+      .then((r) => {
+        near = (r && Array.isArray(r.devices) ? r.devices : []).slice(0, 6);
+        scanned = true;
+        if (shown) render(shown);
+        if (r && r.error) showToast('bluetooth', 'البحث ما اشتغلش', '', 0, 2500);
+      })
+      .catch(() => {
+        near = [];
+        scanned = true;
+        if (shown) render(shown);
+      })
+      .then(() => {
+        clearInterval(tick);
+        scanning = false;
+        scanBtn.disabled = false;
+        scanBtn.textContent = 'بحث';
+      });
+  }
+
+  if (scanBtn) scanBtn.addEventListener('click', scan);
 
   function readRadio() {
     if (!bridge.btRadio) return;

@@ -1,6 +1,6 @@
 [package]
 name = "nova-app"
-version = "3.3.22"
+version = "3.3.23"
 edition = "2021"
 publish = false
 description = "Finish Island"
@@ -42,6 +42,8 @@ features = [
   "Win32_Graphics_Dwm",
   "Foundation",
   "Devices_Radios",
+  "Devices_Bluetooth",
+  "Devices_Enumeration",
 ]
 
 [build-dependencies]

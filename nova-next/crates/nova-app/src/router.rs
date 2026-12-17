@@ -699,6 +699,12 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             later(app, id, crate::bluetooth::list);
             return;
         }
+        // a short scan for devices that are discoverable right now (unpaired Bluetooth devices)
+        "bt-scan" => {
+            let secs = arg0.as_u64().unwrap_or(crate::btscan::DEFAULT_SECONDS);
+            later(app, id, move || crate::btscan::scan(secs));
+            return;
+        }
         // the radio itself, in this process: the permission Windows hands out belongs to the app
         "bt-radio" => {
             later(app, id, crate::btradio::snapshot);

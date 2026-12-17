@@ -1277,6 +1277,10 @@ body.no-blur:not(.th-solid) .tint, body.no-blur:not(.th-solid) #island.expanded 
 .bt-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bt-state { flex: none; font-size: 11px; color: var(--text-3); white-space: nowrap; }
 .bt-row.on .bt-state { color: #30d158; font-weight: 600; }
+.bt-near-head { flex: none; font-size: 10px; font-weight: 600; color: var(--text-3); padding: 2px 4px 0; }
+.bt-row.near { background: transparent; box-shadow: inset 0 0 0 1px var(--fill-2); }
+.bt-row.near .bt-state { color: var(--text-3); }
+#bt-scan[disabled] { opacity: .6; }
 .bt-note { flex: none; display: flex; flex-direction: column; gap: 1px; font-size: 10.5px; color: var(--text-3); text-align: center; padding: 1px 4px 0; }
 .bt-note .bt-diag { font-size: 9.5px; opacity: .75; font-variant-numeric: tabular-nums; }
 .bt-note[hidden] { display: none; }

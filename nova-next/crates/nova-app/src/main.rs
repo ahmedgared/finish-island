@@ -12,6 +12,7 @@
 mod adhan;
 mod bluetooth;
 mod btradio;
+mod btscan;
 mod bus;
 mod core;
 mod files;
