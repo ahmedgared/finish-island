@@ -1,56 +1,202 @@
-// (3.3.26) Settings › Themes: your account, and the themes it unlocks.
+// (3.3.26/3.3.27) Settings › Themes: your account, your password, and the themes the plan unlocks.
 //
-// The service decides everything: this page asks for /api/me and /api/themes, shows what came back,
-// and when a premium theme is unlocked it fetches that theme's css and hands it to the same
-// "your own theme" path the imported files use. A locked theme is not merely hidden here - the
-// service refuses its css with 403, so nothing is unlocked by editing this page.
+// The service decides everything: this page asks /api/me and /api/themes, shows what came back, and
+// when a premium theme is unlocked it fetches that theme's css and hands it to the same "your own
+// theme" path the imported files use. A locked theme's css is refused by the service with 403, so
+// nothing is unlocked by editing this page.
+//
+// Text is written in English and translated here (the Settings window follows prefsLang), because
+// the Arabic pass in prefs-i18n.js only reaches text the page itself wrote.
 (() => {
   const page = document.getElementById('themes-page');
   if (!page || !window.prefs?.acctCall) return;
-  const BASE = 'https://finish-island-accounts.finish-island.workers.dev';
+
+  const AR = {
+    'Your account': 'حسابك',
+    'Not signed in. Sign in to see what your plan unlocks.': 'مش داخل — سجل دخول عشان تعرف اشتراكك بيفتح إيه.',
+    'Email': 'الإيميل',
+    'Password': 'كلمة السر',
+    'Sign in': 'دخول',
+    'Create an account': 'حساب جديد',
+    'Forgot the password': 'نسيت كلمة السر',
+    'Sign out': 'خروج',
+    'Change password': 'تغيير كلمة السر',
+    'Current password': 'كلمة السر الحالية',
+    'New password': 'كلمة السر الجديدة',
+    'Save': 'حفظ',
+    'Cancel': 'إلغاء',
+    'Signed in': 'تم الدخول',
+    'Password changed': 'كلمة السر اتغيرت',
+    'Password needs 8 characters and a number': 'كلمة السر لازم 8 حروف على الأقل وفيها رقم',
+    'Could not reach the service': 'مش قادر أوصل للسيرفيس',
+    'Paid themes': 'ثيمات مدفوعة',
+    'Unlocked by your plan': 'بتتفتح باشتراكك',
+    'Sign in to see what your plan unlocks': 'سجل دخول عشان تعرف اشتراكك',
+    'Locked': 'مقفول',
+    'Unlocked': 'مفتوح',
+    'This theme needs a live plan': 'الثيم ده محتاج اشتراك ساري',
+    'Pro': 'برو',
+    'No plan yet': 'مفيش اشتراك',
+    'Lifetime': 'مدى الحياة',
+    '3 months': '3 شهور',
+    '3 months, ended': '3 شهور — منتهي',
+    'until': 'لحد',
+    'Theme applied': 'الثيم اتفعّل',
+    'Could not fetch it': 'مش قادر أجيبه',
+    'Account created. Sign in.': 'الحساب اتكريت — دوس دخول',
+    'If that address has an account, the owner sends a code.': 'لو الإيميل مسجّل هيوصلك كود من صاحب التطبيق',
+    'Go Pro': 'اشترك برو',
+    'Pro unlocks: the paid themes, three saved themes of your own, and the new card shapes as they come.': 'برو بيفتح: الثيمات المدفوعة، و3 ثيمات من صنعك محفوظة، وأشكال الكارت الجديدة أول ما تنزل.',
+    'Ask the owner to open it for you - payment happens with him, not inside the app.': 'اطلب من صاحب التطبيق يفعّلها لك — الدفع بيتم معاه، مش جوه التطبيق.',
+    'The four paid themes: Mirage, Lotus, Carbon, Pharaoh': 'الثيمات المدفوعة الأربعة: سراب، لوتس، كربون، فرعون',
+    'Every new Pro theme, from the day it ships': 'كل ثيم برو جديد من أول يوم ينزل',
+    'The new card shapes, when they land': 'أشكال الكارت الجديدة أول ما تنزل',
+    'Your plan is live. Everything above is yours.': 'اشتراكك شغال — كل اللي فوق ليك.',
+  };
+  let lang = 'ar';
+  const t = (s) => (lang === 'ar' ? (AR[s] || s) : s);
+
+  const CSS = `
+  #acct-box .acct { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  #acct-box .acct-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  #acct-box .acct-field label { font-size: 12px; color: var(--text-3, #8a8f98); margin: 0; }
+  #acct-box .acct-field input {
+    width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 10px;
+    border: 1px solid var(--stroke, rgba(255,255,255,.14)); background: rgba(255,255,255,.06);
+    color: var(--text-1, #fff); font: inherit; font-size: 13.5px; direction: ltr; text-align: left;
+  }
+  #acct-box .acct-field input:focus { outline: none; border-color: rgba(255,255,255,.34); background: rgba(255,255,255,.1); }
+  #acct-box .acct-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  #acct-box .acct-msg { display: block; margin-top: 8px; font-size: 12px; color: var(--text-3, #8a8f98); min-height: 16px; }
+  @media (max-width: 640px) { #acct-box .acct { grid-template-columns: 1fr; } }`;
+  const style = document.createElement('style');
+  style.textContent = CSS;
+  document.head.append(style);
 
   const box = document.createElement('div');
   box.className = 'group';
   box.id = 'acct-box';
-  box.innerHTML = `
-    <div class="row"><div class="txt"><b>حسابك</b><small id="acct-state">مش داخل</small></div>
-      <button class="btn" id="acct-go">دخول</button></div>
-    <div id="acct-form" hidden>
-      <div class="row" style="margin-top:10px">
-        <div><label>الإيميل</label><input id="acct-email" type="email" autocomplete="username"></div>
-        <div><label>كلمة السر</label><input id="acct-pass" type="password" autocomplete="current-password"></div>
-      </div>
-      <div class="row" style="margin-top:8px">
-        <button class="btn" id="acct-login">دخول</button>
-        <button class="btn" id="acct-signup">حساب جديد</button>
-        <button class="btn" id="acct-recover">نسيت كلمة السر</button>
-      </div>
-      <small id="acct-msg" style="display:block;margin-top:8px"></small>
-    </div>`;
   const premium = document.createElement('div');
   premium.className = 'group';
   premium.id = 'premium-box';
   premium.hidden = true;
-  premium.innerHTML = '<div class="txt"><b>ثيمات مدفوعة</b><small id="premium-note">بتتفتح بالاشتراك</small></div><div class="themes" id="premium-themes" style="margin-top:10px"></div>';
-
   const lead = page.querySelector('p.lead');
   lead?.after(box);
   box.after(premium);
 
   const $ = (id) => document.getElementById(id);
-  const say = (t) => { const m = $('acct-msg'); if (m) m.textContent = t || ''; };
   let features = {};
+  let entitlement = null;
+
+  function render() {
+    const signed = !!features.acctToken;
+    const plan = !entitlement || !entitlement.plan
+      ? t('No plan yet')
+      : entitlement.plan === 'lifetime'
+        ? t('Lifetime')
+        : entitlement.active ? t('3 months') : t('3 months, ended');
+    const state = signed
+      ? `${features.acctEmail} · ${plan}${entitlement && entitlement.expires_at ? ' · ' + t('until') + ' ' + entitlement.expires_at.slice(0, 10) : ''}`
+      : t('Not signed in. Sign in to see what your plan unlocks.');
+    box.innerHTML = `
+      <div class="row"><div class="txt"><b>${t('Your account')}</b><small id="acct-state">${state}</small></div>
+        <button class="btn" id="acct-toggle">${signed ? t('Sign out') : t('Sign in')}</button></div>
+      <div id="acct-form" ${signed ? 'hidden' : ''}>
+        <div class="acct">
+          <div class="acct-field"><label for="acct-email">${t('Email')}</label><input id="acct-email" type="email" autocomplete="username" value="${features.acctEmail || ''}"></div>
+          <div class="acct-field"><label for="acct-pass">${t('Password')}</label><input id="acct-pass" type="password" autocomplete="current-password"></div>
+        </div>
+        <div class="acct-btns">
+          <button class="btn accent" id="acct-login">${t('Sign in')}</button>
+          <button class="btn" id="acct-signup">${t('Create an account')}</button>
+          <button class="btn" id="acct-recover">${t('Forgot the password')}</button>
+        </div>
+        <small class="acct-msg" id="acct-msg"></small>
+      </div>
+      <div id="acct-pass-box" ${signed ? '' : 'hidden'}>
+        <div class="acct-btns"><button class="btn" id="acct-pass-open">${t('Change password')}</button></div>
+        <div id="acct-pass-form" hidden>
+          <div class="acct">
+            <div class="acct-field"><label for="acct-cur">${t('Current password')}</label><input id="acct-cur" type="password" autocomplete="current-password"></div>
+            <div class="acct-field"><label for="acct-new">${t('New password')}</label><input id="acct-new" type="password" autocomplete="new-password"></div>
+          </div>
+          <div class="acct-btns">
+            <button class="btn accent" id="acct-pass-save">${t('Save')}</button>
+            <button class="btn" id="acct-pass-cancel">${t('Cancel')}</button>
+          </div>
+        </div>
+        <small class="acct-msg" id="acct-pass-msg"></small>
+      </div>`;
+    wire();
+  }
+
+  const say = (id, text) => { const el = $(id); if (el) el.textContent = text || ''; };
 
   async function call(path, body) {
     const r = await window.prefs.acctCall({ path, body: body || null, token: features.acctToken || '' });
     return r || { status: 0, error: 'no answer' };
   }
 
-  function paintState(ent) {
-    const s = $('acct-state');
-    if (!features.acctToken) { s.textContent = 'مش داخل — سجّل دخول عشان الثيمات المدفوعة'; return; }
-    const plan = !ent || !ent.plan ? 'مفيش اشتراك' : ent.plan === 'lifetime' ? 'مدى الحياة' : (ent.active ? '3 شهور' : '3 شهور — منتهي');
-    s.textContent = features.acctEmail + ' · ' + plan + (ent && ent.expires_at ? ' · لحد ' + ent.expires_at.slice(0, 10) : '');
+  function wire() {
+    $('acct-toggle')?.addEventListener('click', async () => {
+      if (features.acctToken) {
+        await call('/api/logout', {});
+        window.prefs.setFeatures({ acctToken: '', acctEmail: '' });
+        features = { ...features, acctToken: '', acctEmail: '' };
+        entitlement = null;
+        render();
+        paintPremium();
+      } else {
+        const f = $('acct-form');
+        if (f) f.hidden = !f.hidden;
+        $('acct-pass')?.focus();
+      }
+    });
+
+    $('acct-login')?.addEventListener('click', async () => {
+      const r = await call('/api/login', { email: $('acct-email').value, password: $('acct-pass').value });
+      if (r.status === 200 && r.body?.token) {
+        window.prefs.setFeatures({ acctToken: r.body.token, acctEmail: r.body.email });
+        features = { ...features, acctToken: r.body.token, acctEmail: r.body.email };
+        await refresh();
+      } else {
+        say('acct-msg', (r.body && r.body.error) || t('Could not reach the service'));
+      }
+    });
+
+    $('acct-signup')?.addEventListener('click', async () => {
+      const r = await call('/api/signup', { email: $('acct-email').value, password: $('acct-pass').value });
+      say('acct-msg', r.status === 201 ? t('Account created. Sign in.') : ((r.body && r.body.error) || t('Could not reach the service')));
+    });
+
+    $('acct-recover')?.addEventListener('click', async () => {
+      await call('/api/recover', { email: $('acct-email').value });
+      say('acct-msg', t('If that address has an account, the owner sends a code.'));
+    });
+
+    $('acct-pass-open')?.addEventListener('click', () => {
+      const f = $('acct-pass-form');
+      if (f) f.hidden = !f.hidden;
+    });
+    $('acct-pass-cancel')?.addEventListener('click', () => {
+      const f = $('acct-pass-form');
+      if (f) f.hidden = true;
+      say('acct-pass-msg', '');
+    });
+    $('acct-pass-save')?.addEventListener('click', async () => {
+      const r = await call('/api/password', { current: $('acct-cur').value, password: $('acct-new').value });
+      if (r.status === 200) {
+        say('acct-pass-msg', t('Password changed'));
+        $('acct-cur').value = '';
+        $('acct-new').value = '';
+        const f = $('acct-pass-form');
+        if (f) f.hidden = true;
+        // the service signs every other device out on a password change, so this one keeps working
+        await refresh();
+      } else {
+        say('acct-pass-msg', (r.body && r.body.error) || t('Could not reach the service'));
+      }
+    });
   }
 
   async function paintPremium() {
@@ -58,73 +204,77 @@
     const list = r.body?.premium || [];
     if (!list.length) { premium.hidden = true; return; }
     premium.hidden = false;
+    const live = !!entitlement && entitlement.active;
+    premium.innerHTML = `<div class="txt"><b>${t('Paid themes')}</b><small id="premium-note">${live ? t('Unlocked by your plan') : (features.acctToken ? t('This theme needs a live plan') : t('Sign in to see what your plan unlocks'))}</small></div>
+      <div class="pro-panel" id="pro-panel">
+        <h3>${t('Go Pro')}</h3>
+        <p>${t('Pro unlocks: the paid themes, three saved themes of your own, and the new card shapes as they come.')}</p>
+        <ul>
+          <li>${t('The four paid themes: Mirage, Lotus, Carbon, Pharaoh')}</li>
+          <li>${t('Every new Pro theme, from the day it ships')}</li>
+          <li>${t('The new card shapes, when they land')}</li>
+        </ul>
+        ${live ? `<div class="row-note">${t('Your plan is live. Everything above is yours.')}</div>`
+               : `<button class="btn accent" id="pro-cta">${t('Go Pro')}</button>
+                  <div class="row-note">${t('Ask the owner to open it for you - payment happens with him, not inside the app.')}</div>`}
+      </div>
+      <div class="themes" id="premium-themes" style="margin-top:10px"></div>`;
+    $('pro-cta')?.addEventListener('click', () => {
+      const f = $('acct-form');
+      if (!features.acctToken && f) { f.hidden = false; $('acct-email')?.focus(); }
+      else say('premium-note', t('Ask the owner to open it for you - payment happens with him, not inside the app.'));
+    });
     const grid = $('premium-themes');
-    grid.innerHTML = '';
-    for (const t of list) {
+    for (const item of list) {
       const b = document.createElement('button');
       b.className = 'th-card';
       b.setAttribute('role', 'radio');
-      b.dataset.premium = t.id;
+      b.dataset.premium = item.id;
       b.setAttribute('aria-checked', 'false');
-      b.innerHTML = `<span class="th-stage" data-theme="${t.id}"><span class="th-pill"><b>9:41</b><span>☀ 24°</span></span></span>
-        <span class="th-meta"><b>${t.name || t.id}</b><small>${t.unlocked ? 'مفتوح' : 'مقفول'}</small></span>`;
+      b.innerHTML = `<span class="th-stage" data-theme="${item.id}"><span class="th-pill"><b>9:41</b><span>☀ 24°</span></span></span>
+        <span class="th-meta"><b>${item.name || item.id}</b><small>${item.unlocked ? t('Unlocked') : t('Locked')}</small></span>`;
       b.addEventListener('click', async () => {
-        if (!t.unlocked) { $('premium-note').textContent = 'الثيم ده محتاج اشتراك ساري — سجّل دخول أو فعّل اشتراكك'; return; }
-        const css = await call('/api/theme-css?id=' + encodeURIComponent(t.id));
-        if (css.status !== 200 || !css.css) { $('premium-note').textContent = 'مش قادر أجيب الثيم (' + (css.status || css.error) + ')'; return; }
-        window.prefs.setFeatures({ userTheme: t.id, userThemeCss: css.css, theme: 'custom' });
+        if (!item.unlocked) {
+          say('premium-note', t('This theme needs a live plan'));
+          return;
+        }
+        const css = await call('/api/theme-css?id=' + encodeURIComponent(item.id));
+        if (css.status !== 200 || !css.css) { say('premium-note', t('Could not fetch it')); return; }
+        window.prefs.setFeatures({ userTheme: item.id, userThemeCss: css.css, theme: 'custom' });
         grid.querySelectorAll('.th-card').forEach((c) => c.setAttribute('aria-checked', String(c === b)));
-        $('premium-note').textContent = 'الثيم ' + (t.name || t.id) + ' اتفعّل';
+        say('premium-note', t('Theme applied'));
       });
       grid.append(b);
     }
-    if (!features.acctToken) $('premium-note').textContent = 'سجّل دخول عشان تعرف اشتراكك';
   }
 
   async function refresh() {
-    let ent = null;
     if (features.acctToken) {
       const me = await call('/api/me');
       if (me.status === 401) {
         window.prefs.setFeatures({ acctToken: '', acctEmail: '' });
         features = { ...features, acctToken: '', acctEmail: '' };
+        entitlement = null;
       } else if (me.body) {
-        ent = me.body.entitlement;
+        entitlement = me.body.entitlement;
       }
     }
-    paintState(ent);
+    render();
     await paintPremium();
   }
 
-  $('acct-go').addEventListener('click', () => {
-    const f = $('acct-form');
-    f.hidden = !f.hidden;
-    if (!f.hidden) { $('acct-email').value = features.acctEmail || ''; $('acct-pass').focus(); }
-  });
+  function boot(f) {
+    features = f || {};
+    lang = features.prefsLang === 'en' ? 'en' : 'ar';
+    refresh();
+  }
 
-  $('acct-login').addEventListener('click', async () => {
-    const r = await call('/api/login', { email: $('acct-email').value, password: $('acct-pass').value });
-    if (r.status === 200 && r.body?.token) {
-      window.prefs.setFeatures({ acctToken: r.body.token, acctEmail: r.body.email });
-      features = { ...features, acctToken: r.body.token, acctEmail: r.body.email };
-      say('تم الدخول');
-      $('acct-form').hidden = true;
-      refresh();
-    } else {
-      say((r.body && r.body.error) || ('مش قادر أدخل (' + (r.status || r.error) + ')'));
-    }
+  window.prefs.features().then(boot);
+  window.prefs.onFeatures?.((f) => {
+    if (!f) return;
+    const wasLang = lang;
+    features = f;
+    lang = f.prefsLang === 'en' ? 'en' : 'ar';
+    if (lang !== wasLang) render();
   });
-
-  $('acct-signup').addEventListener('click', async () => {
-    const r = await call('/api/signup', { email: $('acct-email').value, password: $('acct-pass').value });
-    say(r.status === 201 ? 'الحساب اتكريت — دوس دخول' : ((r.body && r.body.error) || ('مش قادر (' + (r.status || r.error) + ')')));
-  });
-
-  $('acct-recover').addEventListener('click', async () => {
-    const r = await call('/api/recover', { email: $('acct-email').value });
-    say((r.body && r.body.note) || 'لو الإيميل مسجّل هيوصلك كود من صاحب التطبيق');
-  });
-
-  window.prefs.features().then((f) => { features = f || {}; refresh(); });
-  window.prefs.onFeatures?.((f) => { if (f) { features = f; paintState(null); } });
 })();
