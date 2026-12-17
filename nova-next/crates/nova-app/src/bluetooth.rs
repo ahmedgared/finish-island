@@ -144,7 +144,7 @@ pub fn set_radio(on: bool) -> Value {
     let want = if on { "On" } else { "Off" };
     let tail = format!(
         "$a = Await ($r.SetStateAsync('{}')) ([Windows.Devices.Radios.RadioAccessStatus]);\
-@{ ok = ($a -eq 'Allowed'); state = \"$($r.State)\"; access = \"$a\" }} | ConvertTo-Json -Compress }}",
+@{{ ok = ($a -eq 'Allowed'); state = \"$($r.State)\"; access = \"$a\" }} | ConvertTo-Json -Compress }}",
         want
     );
     let script = format!("{}{}", RADIO_HEAD, tail);
