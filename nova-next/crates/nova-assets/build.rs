@@ -199,13 +199,10 @@ const PATCHES: &[(&str, &str, &str)] = &[
     ),
     ("index.html", "  <script src=\"views/timer-plus.js\"></script>\n", "  <script src=\"views/timer-plus.js\"></script>\n  <script src=\"views/reminders-copy.js\"></script>\n"),
     ("preload.js", "  onUpdateNow: on('update-now'),\n", "  onUpdateNow: on('update-now'),\n  copyText: (t) => ipcRenderer.send('copy-text', t),\n"),
-    // Settings in Arabic (1.8.3): the language at the top of General, and the layer that puts the
-    // Arabic over the page (pages/prefs/prefs-i18n.js), after prefs.js has filled it
-    (
-        "prefs/index.html",
-        "            <label class=\"row\"><b>Show island</b>",
-        "            <div class=\"row\"><b>Language</b>\n              <div class=\"seg\" role=\"radiogroup\" aria-label=\"Language\" data-no-i18n>\n                <button role=\"radio\" data-lang=\"en\" lang=\"en\">English</button>\n                <button role=\"radio\" data-lang=\"ar\" lang=\"ar\">العربية</button>\n              </div>\n            </div>\n            <label class=\"row\"><b>Show island</b>",
-    ),
+    // Settings in Arabic (1.8.3): the layer that puts the Arabic over the page
+    // (pages/prefs/prefs-i18n.js), after prefs.js has filled it. 3.3.31 moved the switch itself out
+    // of General and into the bar at the top of the window, so the row that used to go in here is
+    // written in prefs/index.html instead.
     ("prefs/index.html", "  <script src=\"prefs.js\"></script>\n", "  <script src=\"prefs.js\"></script>\n  <script src=\"prefs-i18n.js\"></script>\n"),
     // Water, spaced as set (1.8.1): a reminder closed or left to time out came back 15 minutes
     // later, so an ignored one showed four times an hour. Now the next one always waits the full

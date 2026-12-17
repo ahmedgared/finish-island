@@ -94,6 +94,7 @@
     'Close': 'إغلاق',
     'Pages': 'الصفحات',
     'Search': 'بحث',
+    'Changes are saved as you make them': 'التغييرات بتتحفظ أول ما تعملها',
     'Saved': 'تم الحفظ',
     // General
     'Language': 'اللغة',
