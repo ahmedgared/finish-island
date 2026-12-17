@@ -5,6 +5,13 @@
 // search decides for itself what is visible. This file only decides which pages a tab shows, and
 // keeps the bar in step with whatever prefs.js put on screen.
 (() => {
+  // which tab a page belongs to. Kept here, not on the sections themselves: the page's own markup
+  // is what nova-assets' patches match on, so it stays as it was.
+  const TAB_OF = {
+    general: 'general', connections: 'general', plugins: 'general', support: 'general', credits: 'general',
+    island: 'island', widgets: 'island', 'themes-page': 'island', companion: 'island', faith: 'island', alerts: 'island',
+  };
+  const tabOf = (p) => TAB_OF[p.id] || 'general';
   const pages = [...document.querySelectorAll('.page')];
   const tabs = [...document.querySelectorAll('.tabs [data-tab]')];
   const content = document.getElementById('content');
@@ -13,14 +20,14 @@
 
   const PAGE_KEY = 'prefs-page';
   const openPage = () => document.querySelector('.page.on') || pages[0];
-  const openTab = () => openPage()?.dataset.tab || 'general';
+  const openTab = () => tabOf(openPage());
 
   let painting = false;
   function paint() {
     if (painting) return;
     painting = true;
     const tab = openTab();
-    for (const p of pages) p.classList.toggle('tab-on', p.dataset.tab === tab);
+    for (const p of pages) p.classList.toggle('tab-on', tabOf(p) === tab);
     for (const b of tabs) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
     painting = false;
   }
@@ -30,7 +37,7 @@
     b.addEventListener('click', () => {
       const tab = b.dataset.tab;
       if (tab === openTab()) { content.scrollTop = 0; return; }
-      const first = pages.find((p) => p.dataset.tab === tab);
+      const first = pages.find((p) => tabOf(p) === tab);
       if (!first) return;
       if (find && find.value) { find.value = ''; find.dispatchEvent(new Event('input')); }
       document.body.classList.remove('searching');
