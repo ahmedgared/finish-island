@@ -14,6 +14,13 @@
     'Everything the island can do, opened at once.': 'كل اللي الجزيرة تقدر تعمله، مفتوح مع بعضه.',
     'What Pro opens': 'برو بيفتح إيه',
     'The paid themes': 'الثيمات المدفوعة',
+    'Import a .css file': 'استيراد ملف .css',
+    'Adjust its colours with a live preview': 'تعديل ألوانه بمعاينة حية',
+    'Keep three themes of your own': 'تحفظ ٣ ثيمات من صنعك',
+    'The new card shapes': 'أشكال الكارت الجديدة',
+    'As they land': 'أول ما تنزل',
+    'Mirage, Lotus, Carbon, Pharaoh': 'سراب، لوتس، كربون، فرعون',
+    'Every new Pro theme': 'كل ثيم برو جديد',
     'Four themes of their own: Mirage, Lotus, Carbon, Pharaoh.': 'أربع ثيمات لوحدهم: سراب، لوتس، كربون، فرعون.',
     'Every new Pro theme': 'كل ثيم برو جديد',
     'From the day it ships, without paying again.': 'من أول يوم ينزل، من غير ما تدفع تاني.',
@@ -55,12 +62,13 @@
   const acct = document.getElementById('acct-box');
   (acct || lead)?.after(box);
 
-  const FEATURES = [
-    ['The paid themes', 'Four themes of their own: Mirage, Lotus, Carbon, Pharaoh.'],
-    ['Every new Pro theme', 'From the day it ships, without paying again.'],
-    ['New card shapes', 'The new island shapes, as they land.'],
-    ['Three themes of your own', 'Keep three imported theme files instead of one.'],
+  // three named things, not a flat list of bullets
+  const GROUPS = [
+    ['Theme studio', 'استوديو الثيمات', ['Import a .css file', 'Adjust its colours with a live preview', 'Keep three themes of your own']],
+    ['Island shapes', 'أشكال الجزيرة', ['The new card shapes', 'As they land']],
+    ['Paid themes', 'الثيمات المدفوعة', ['Mirage, Lotus, Carbon, Pharaoh', 'Every new Pro theme']],
   ];
+
 
   function money(plan) {
     if (plan.price) return plan.price;
@@ -75,8 +83,11 @@
         <h2>${t('Finish Island Pro')}</h2>
         <p>${t('Everything the island can do, opened at once.')}</p>
       </div>
-      <div class="pro-feats">
-        ${FEATURES.map(([title, desc]) => `<div class="pro-feat"><b>${t(title)}</b><small>${t(desc)}</small></div>`).join('')}
+      <div class="pro-groups">
+        ${GROUPS.map(([en, ar, items]) => `<div class="pro-group">
+          <h3>${lang === 'ar' ? ar : en}</h3>
+          <ul>${items.map((i) => `<li>${t(i)}</li>`).join('')}</ul>
+        </div>`).join('')}
       </div>
       <div class="pro-plans" role="radiogroup" aria-label="${t('Choose a plan')}">
         ${plans.map((p) => `
