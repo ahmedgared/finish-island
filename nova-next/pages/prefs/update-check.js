@@ -39,6 +39,20 @@
     window.prefs.checkUpdates();
   });
 
+  // (3.3.59) every kind of failure says what it is. A checksum mismatch is the file not matching
+  // the release, never "check your internet" - that line sent him looking at a connection that was
+  // fine. The kind is the first word of the reason the app sends.
+  const HEADLINE = {
+    network: "Couldn't reach the update server. Check your internet connection and try again",
+    http: 'The update server answered with an error',
+    size: 'The download stopped before the whole file arrived, so nothing was installed',
+    checksum: 'The downloaded file did not match its checksum, so nothing was installed',
+    write: 'The update file could not be saved on this PC',
+    manifest: "The update server's manifest could not be read",
+  };
+  const headline = (reason) => HEADLINE[String(reason || '').split(':')[0].trim().toLowerCase()]
+    || "Couldn't check. Check your internet connection and try again";
+
   window.prefs.onUpdateCheck?.((r) => {
     if (r?.state === 'ready') {
       ready = r.version;
@@ -48,7 +62,7 @@
     } else {
       // (3.3.25) the reason goes where the version normally sits: a bare "check your internet"
       // sent people looking at a connection that was fine
-      say("Couldn't check. Check your internet connection and try again", String(r?.reason || '').slice(0, 60), 'bad');
+      say(headline(r?.reason), String(r?.reason || '').slice(0, 72), 'bad');
     }
     idle();
   });

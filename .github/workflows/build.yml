@@ -32,7 +32,7 @@ jobs:
         run: cargo build --release -p nova-app
 
       - name: Check the prayer maths and the settings
-        run: cargo test --release -p nova-prayer -p nova-core
+        run: cargo test --release -p nova-prayer -p nova-core -p nova-services
 
       - name: Keep the app
         uses: actions/upload-artifact@v4

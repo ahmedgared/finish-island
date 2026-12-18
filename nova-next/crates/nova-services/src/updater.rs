@@ -75,6 +75,8 @@ pub struct Release {
     pub version: String,
     pub path: String,
     pub sha512: String,
+    /// the installer's size, when the manifest states it
+    pub size: Option<u64>,
 }
 
 /// The top-level `version`, `path` and `sha512` of latest.yml (electron-builder writes them flat).
@@ -88,7 +90,12 @@ pub fn parse_latest(yml: &str) -> Option<Release> {
             get.insert(k.trim().to_string(), v.trim().trim_matches(['\'', '"']).to_string());
         }
     }
-    let r = Release { version: get.remove("version")?, path: get.remove("path")?, sha512: get.remove("sha512")? };
+    let r = Release {
+        version: get.remove("version")?,
+        path: get.remove("path")?,
+        sha512: get.remove("sha512")?,
+        size: get.remove("size").and_then(|v| v.parse::<u64>().ok()),
+    };
     (!r.version.is_empty() && !r.path.is_empty() && !r.sha512.is_empty()).then_some(r)
 }
 
@@ -137,6 +144,32 @@ fn pre_newer(a: &str, b: &str) -> bool {
 
 fn sha512_b64(bytes: &[u8]) -> String {
     nova_sys::media::base64(&Sha512::digest(bytes))
+}
+
+fn sha512_hex(bytes: &[u8]) -> String {
+    Sha512::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn short_hash(s: &str) -> String {
+    s.chars().take(12).collect()
+}
+
+/// (3.3.59) A manifest hash is compared the way it was written: electron-builder writes base64,
+/// other tools write hex, either case, and a trailing newline or a quote is not part of it. Before
+/// this the app compared its own base64 with the manifest string as-is, so one stray character - or
+/// a hex manifest - failed a file that was perfectly good, and said "checksum mismatch".
+fn same_hash(bytes: &[u8], want: &str) -> bool {
+    let want: String = want
+        .trim()
+        .trim_matches(['\'', '"'])
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .collect::<String>()
+        .to_ascii_lowercase();
+    if want.is_empty() {
+        return false;
+    }
+    want == sha512_b64(bytes).to_ascii_lowercase() || want == sha512_hex(bytes)
 }
 
 /// A file name from latest.yml, kept to a plain name in the pending folder.
@@ -273,30 +306,61 @@ impl Updater {
                 nova_core::log::info("update check: no latest.yml in the feed, nothing to offer");
                 return;
             }
-            Ok(r) => return self.log_error("check failed", &format!("HTTP {}", r.status)),
-            Err(e) => return self.log_error("check failed", &e),
+            Ok(r) => return self.log_error("http", &format!("latest.yml answered HTTP {}", r.status)),
+            Err(e) => return self.log_error("network", &e),
         };
-        let Some(rel) = parse_latest(&yml) else { return self.log_error("check failed", "latest.yml can't be read") };
+        let Some(rel) = parse_latest(&yml) else { return self.log_error("manifest", "latest.yml can't be read") };
         if !newer(&rel.version, crate::news::VERSION) {
             return;
         }
-        let Some(name) = safe_name(&rel.path) else { return self.log_error("check failed", "bad file name in latest.yml") };
+        let Some(name) = safe_name(&rel.path) else { return self.log_error("manifest", "bad file name in latest.yml") };
         let file = self.pending.join(&name);
         // already downloaded earlier (the app was closed before installing it)
-        let have = std::fs::read(&file).ok().filter(|b| sha512_b64(b) == rel.sha512);
+        let have = std::fs::read(&file).ok().filter(|b| same_hash(b, &rel.sha512));
         if have.is_none() {
             nova_core::log::info(&format!("update {} available, downloading", rel.version));
-            let body = match nova_core::http::get(&format!("{}{}", self.feed, nova_core::http::encode_component(&name)), 10 * 60 * 1000) {
-                Ok(r) if r.ok() => r.body,
-                Ok(r) => return self.log_error("download failed", &format!("HTTP {}", r.status)),
-                Err(e) => return self.log_error("download failed", &e),
-            };
-            if sha512_b64(&body) != rel.sha512 {
-                return self.log_error("download failed", "sha512 checksum mismatch");
+            let url = format!("{}{}", self.feed, nova_core::http::encode_component(&name));
+            let mut body = Vec::new();
+            let mut failure: Option<(&str, String)> = None;
+            // (3.3.59) two attempts: a transfer that stopped early, or one corrupted byte, is worth a
+            // clean retry before the user is told anything. Each attempt names its own failure.
+            for attempt in 1..=2u32 {
+                let r = match nova_core::http::get(&url, 10 * 60 * 1000) {
+                    Ok(r) if r.ok() => r,
+                    Ok(r) => return self.log_error("http", &format!("the installer answered HTTP {}", r.status)),
+                    Err(e) => return self.log_error("network", &e),
+                };
+                // the size is checked before the hash: a short file is a short file, not a bad checksum
+                let want_len = rel.size.map(|v| v as usize).filter(|v| *v > 0).unwrap_or(r.content_length);
+                if want_len > 0 && r.body.len() != want_len {
+                    let why = format!("downloaded {} of {} bytes", r.body.len(), want_len);
+                    nova_core::log::info(&format!("update {} attempt {attempt}: {why}", rel.version));
+                    body = r.body;
+                    failure = Some(("size", why));
+                    continue;
+                }
+                if !same_hash(&r.body, &rel.sha512) {
+                    let got = sha512_b64(&r.body);
+                    let why = format!("file is {} bytes, sha512 {} is not the {} the release lists", r.body.len(), short_hash(&got), short_hash(&rel.sha512));
+                    nova_core::log::info(&format!("update {} attempt {attempt}: {why}", rel.version));
+                    body = r.body;
+                    failure = Some(("checksum", why));
+                    continue;
+                }
+                body = r.body;
+                failure = None;
+                break;
+            }
+            if let Some((kind, why)) = failure {
+                return self.log_error(kind, &why);
             }
             let _ = std::fs::remove_dir_all(&self.pending);
             if let Err(e) = std::fs::create_dir_all(&self.pending).and_then(|_| std::fs::write(&file, &body)) {
-                return self.log_error("download failed", &e.to_string());
+                return self.log_error("write", &e.to_string());
+            }
+            // what lands on disk is what gets verified later, so it is read back and checked here too
+            if std::fs::read(&file).ok().map(|b| same_hash(&b, &rel.sha512)) != Some(true) {
+                return self.log_error("write", "the file did not read back the same after writing it");
             }
         }
         // (3.3.33) the release's own notes, so the app can explain the update without GitHub.
@@ -382,7 +446,7 @@ impl Updater {
         drop(st);
         // (1.8.7) the file is checked again just before it runs: it waited in a folder the user
         // can write to since it was downloaded. Gone or changed: downloaded again at the next check.
-        if std::fs::read(&file).ok().map(|b| sha512_b64(&b)).as_deref() != Some(sha.as_str()) {
+        if std::fs::read(&file).ok().map(|b| same_hash(&b, &sha)) != Some(true) {
             nova_core::log::error(&format!("update {v}: the downloaded file is gone or changed"));
             let mut st = self.st.lock().unwrap();
             st.ready = None;
@@ -446,8 +510,25 @@ mod tests {
     #[test]
     fn latest_yml() {
         let y = "version: 1.9.1\nfiles:\n  - url: Nova-Island-Setup-1.9.1.exe\n    sha512: abc==\n    size: 5\npath: Nova-Island-Setup-1.9.1.exe\nsha512: abc==\nreleaseDate: '2026-11-03T00:00:00.000Z'\n";
-        assert_eq!(parse_latest(y), Some(Release { version: "1.9.1".into(), path: "Nova-Island-Setup-1.9.1.exe".into(), sha512: "abc==".into() }));
+        assert_eq!(parse_latest(y), Some(Release { version: "1.9.1".into(), path: "Nova-Island-Setup-1.9.1.exe".into(), sha512: "abc==".into(), size: None }));
         assert_eq!(parse_latest("files:\n  - url: x\n"), None);
+    }
+
+    #[test]
+    fn a_manifest_hash_is_read_the_way_it_was_written() {
+        // (3.3.59) electron-builder writes base64, other tools write hex, and a stray newline or
+        // quote is not part of the value. All of them are the same file.
+        let bytes = b"finish island 3.3.58";
+        let b64 = sha512_b64(bytes);
+        let hex = sha512_hex(bytes);
+        assert!(same_hash(bytes, &b64));
+        assert!(same_hash(bytes, &format!("  {b64}\n")));
+        assert!(same_hash(bytes, &format!("'{b64}'")));
+        assert!(same_hash(bytes, &hex));
+        assert!(same_hash(bytes, &hex.to_uppercase()));
+        assert!(!same_hash(bytes, &"A".repeat(88)));
+        assert!(!same_hash(bytes, ""));
+        assert!(!same_hash(b"finish island 3.3.57", &b64));
     }
 
     #[test]

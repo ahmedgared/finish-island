@@ -9,6 +9,9 @@ pub struct Response {
     pub status: u16,
     pub body: Vec<u8>,
     pub content_type: String,
+    /// the server's Content-Length for this answer, 0 when it did not say. The updater compares it
+    /// with what actually arrived, so a transfer that stopped early is named as that.
+    pub content_length: usize,
 }
 
 impl Response {
@@ -154,7 +157,7 @@ pub fn request_progress(method: &str, url: &str, headers: &str, body: Option<&[u
                 return Err("too big".into());
             }
         }
-        Ok(Response { status: status as u16, body, content_type })
+        Ok(Response { status: status as u16, body, content_type, content_length: total })
     }
 }
 
