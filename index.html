@@ -222,6 +222,9 @@
             <button role="tab" data-tab="bt" class="tab" aria-label="Bluetooth">
               <svg class="s" viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg><span>Bluetooth</span>
             </button>
+            <button role="tab" data-tab="notif" class="tab" aria-label="Notifications">
+              <svg class="s" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>Notifications</span>
+            </button>
             <button role="tab" data-tab="mixer" class="tab" aria-label="Volume">
               <svg class="s" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><span>Volume</span>
             </button>
@@ -539,6 +542,18 @@
               <button class="pill small" id="bt-open">إعدادات البلوتوث</button></div>
             <div class="bt-list" id="bt-list"></div>
             <div class="bt-note" id="bt-note" hidden></div>
+          </div>
+        </section>
+        <!-- (3.3.51) mirrored Windows notifications: cards with open and dismiss, never a fake reply -->
+        <section id="v-notif" class="view" role="tabpanel" dir="rtl" lang="ar">
+          <div class="nf">
+            <div class="nf-head">
+              <b>الإشعارات</b>
+              <span class="nf-sub" id="nf-sub"></span>
+              <button class="nf-clear" id="nf-clear">مسح الكل</button>
+            </div>
+            <div class="nf-list" id="nf-list"></div>
+            <div class="nf-state" id="nf-state" hidden></div>
           </div>
         </section>
         <!-- (3.3.50) the mixer: the speaker, then every app with a session -->

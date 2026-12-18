@@ -14,6 +14,7 @@ pub mod icons;
 pub mod json;
 pub mod media;
 pub mod mixer;
+pub mod notif;
 pub mod notify;
 pub mod omni;
 pub mod players;

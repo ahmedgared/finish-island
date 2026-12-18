@@ -780,6 +780,30 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
                 _ => nova_sys::taskbar_theme::current(),
             }
         }
+        // (3.3.51) Windows notifications, mirrored. Access is asked once, then read-only lists.
+        "notif-access" => {
+            let ask = arg0.get("ask").and_then(|v| v.as_bool()).unwrap_or(false);
+            later(app, id, move || nova_sys::notif::access(ask));
+            Value::Null
+        }
+        "notif-list" => {
+            later(app, id, || json!({ "items": nova_sys::notif::list() }));
+            Value::Null
+        }
+        "notif-dismiss" => {
+            let nid = arg0.get("id").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+            later(app, id, move || json!({ "ok": nova_sys::notif::dismiss(nid) }));
+            Value::Null
+        }
+        "notif-clear" => {
+            later(app, id, || json!({ "ok": nova_sys::notif::clear_all() }));
+            Value::Null
+        }
+        "notif-open" => {
+            let app_id = arg0.get("appId").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            later(app, id, move || json!({ "ok": nova_sys::notif::open(&app_id) }));
+            Value::Null
+        }
         // (3.3.50) the per-app mixer: the sessions on the default speaker, and the device's own
         // volume. Setting is immediate - a slider is the action, there is no confirm step.
         "mixer-list" => {

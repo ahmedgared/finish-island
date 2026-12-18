@@ -83,6 +83,9 @@ pub fn defaults() -> Map<String, Value> {
         // (3.3.50) tint the taskbar to match the island's theme
         ("taskbarTheme", json!(false)),
         ("taskbarTint", json!("")),
+        // (3.3.51) mirror Windows notifications into the island - off until he says yes
+        ("notifMirror", json!(false)),
+        ("notifApps", json!("telegram,whatsapp")),
         ("acctEmail", json!("")),
         ("userThemeCss", json!("")),
         ("prefsLang", json!("en")),    // the Settings window in English or Arabic (1.8: "en" | "ar")

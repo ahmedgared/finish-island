@@ -637,6 +637,128 @@ function selectTab(tab) {
   if (tab === 'pro') refreshPro();
   // (3.3.50) the mixer is live while it is open, and quiet when it is not
   if (tab === 'mixer') startMixer(); else stopMixer();
+  // (3.3.51) mirrored notifications are read only while their tab is open
+  if (tab === 'notif') startNotif(); else stopNotif();
+}
+
+// ---------------- notifications ----------------
+// (3.3.51) Windows notifications as cards. Off by default: nothing is read until he turns it on and
+// Windows lets the app read them. Open and dismiss are real; there is no reply box because the
+// notification API gives another app no way to fill the reply's text field.
+let nfTimer = null;
+let nfBusy = false;
+let nfAccess = 'unset';
+
+function nfApps() {
+  return String(state.features?.notifApps || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+}
+
+function nfWanted(n) {
+  if (!state.features?.notifMirror) return false;
+  const want = nfApps();
+  if (!want.length) return true;
+  const hay = `${n.app || ''} ${n.appId || ''}`.toLowerCase();
+  return want.some((w) => hay.includes(w));
+}
+
+function nfTime(sec) {
+  if (!sec) return '';
+  const d = new Date(sec * 1000);
+  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+function nfCard(n) {
+  const card = document.createElement('div');
+  card.className = 'nf-card';
+  card.dataset.id = n.id;
+  card.innerHTML = `
+    <div class="nf-top">
+      <span class="nf-ico">${(n.app || '?').slice(0, 1).toUpperCase()}</span>
+      <span class="nf-app">${n.app || ''}</span>
+      <span class="nf-time">${nfTime(n.at)}</span>
+    </div>
+    <b class="nf-title">${n.title || ''}</b>
+    ${n.body ? `<span class="nf-body">${n.body}</span>` : ''}
+    <div class="nf-acts">
+      <button class="nf-open">فتح</button>
+      <button class="nf-dismiss">إزالة</button>
+    </div>`;
+  card.querySelector('.nf-open').addEventListener('click', async () => {
+    await (window.__notifOpen || bridge.notifOpen)(n.appId);
+  });
+  card.querySelector('.nf-dismiss').addEventListener('click', async () => {
+    await (window.__notifDismiss || bridge.notifDismiss)(n.id);
+    card.remove();
+  });
+  return card;
+}
+
+function nfSay(text) {
+  const el = $('#nf-state');
+  if (!el) return;
+  el.hidden = !text;
+  el.textContent = text || '';
+}
+
+async function refreshNotif() {
+  if (nfBusy) return;
+  // (3.3.51) the same rule as the island's own toasts: nothing is read while a game is up
+  if (state.game?.on) {
+    const g = $('#nf-list');
+    if (g) g.innerHTML = '';
+    nfSay('اللعبة شغالة، فالإشعارات مش بتظهر دلوقتي.');
+    return;
+  }
+  if (!state.features?.notifMirror) {
+    const box0 = $('#nf-list');
+    if (box0) box0.innerHTML = '';
+    nfSay('مرايا الإشعارات مقفولة. شغّلها من الإعدادات › المظاهر، وويندوز هيطلب إذن مرة واحدة.');
+    return;
+  }
+  nfBusy = true;
+  try {
+    const a = await (window.__notifAccess || bridge.notifAccess)(false);
+    nfAccess = (a && a.status) || 'error';
+    if (nfAccess !== 'allowed') {
+      const box1 = $('#nf-list');
+      if (box1) box1.innerHTML = '';
+      nfSay(nfAccess === 'denied'
+        ? 'ويندوز رافض إذن قراءة الإشعارات لهذا التطبيق. تقدر تسمحه من إعدادات ويندوز › الخصوصية › الإشعارات.'
+        : 'محتاج إذن من ويندوز مرة واحدة عشان أقرأ الإشعارات.');
+      return;
+    }
+    nfSay('');
+    const r = await (window.__notifList || bridge.notifList)();
+    const items = ((r && r.items) || []).filter(nfWanted);
+    const box = $('#nf-list');
+    if (!box) return;
+    const sub = $('#nf-sub');
+    if (sub) sub.textContent = items.length ? `${items.length}` : '';
+    const keep = new Set(items.map((n) => String(n.id)));
+    [...box.children].forEach((el) => { if (!keep.has(el.dataset.id)) el.remove(); });
+    items.forEach((n, i) => {
+      const have = box.querySelector(`.nf-card[data-id="${n.id}"]`);
+      if (have) {
+        if (box.children[i] !== have) box.insertBefore(have, box.children[i] || null);
+      } else {
+        box.insertBefore(nfCard(n), box.children[i] || null);
+      }
+    });
+    if (!items.length) nfSay('مفيش إشعارات من التطبيقات المختارة دلوقتي.');
+  } finally {
+    nfBusy = false;
+  }
+}
+
+function startNotif() {
+  refreshNotif();
+  stopNotif();
+  nfTimer = setInterval(refreshNotif, 3000);
+}
+
+function stopNotif() {
+  if (nfTimer) clearInterval(nfTimer);
+  nfTimer = null;
 }
 
 // ---------------- mixer ----------------
@@ -1460,6 +1582,12 @@ $('#mx-dev-slider')?.addEventListener('input', (e) => {
   if (p) p.textContent = `${e.target.value}%`;
 });
 $('#mx-dev-slider')?.addEventListener('change', (e) => bridge.mixerSet({ pid: 0, volume: Number(e.target.value) / 100 }));
+$('#nf-clear')?.addEventListener('click', async () => {
+  await (window.__notifClear || bridge.notifClear)();
+  const box = $('#nf-list');
+  if (box) box.innerHTML = '';
+  refreshNotif();
+});
 $('#mx-dev-mute')?.addEventListener('click', (e) => {
   const b = e.currentTarget;
   b.classList.toggle('on');

@@ -507,9 +507,47 @@
     document.addEventListener('theme:applied', () => { if (on()) applyNow(); });
     window.__tbPaint = paint;
   }
+  // (3.3.51) mirroring Windows notifications: off by default, and Windows asks once for permission
+  function notifRow() {
+    const page = document.getElementById('themes-page');
+    const tb = document.getElementById('tb-row');
+    if (!page || !tb || document.getElementById('nf-row')) return;
+    const row = document.createElement('div');
+    row.id = 'nf-row';
+    row.className = 'tb-row';
+    row.innerHTML = '<div class="tb-txt"><b></b><small></small></div>' +
+      '<button type="button" class="tb-switch" role="switch" aria-checked="false"><i></i></button>';
+    tb.after(row);
+    const on = () => !!window.__nfOn;
+    const paint = (extra) => {
+      row.querySelector('b').textContent = lang() === 'ar' ? 'مرايا إشعارات ويندوز في الجزيرة' : 'Mirror Windows notifications in the island';
+      const base = lang() === 'ar'
+        ? 'إشعارات تيليجرام وواتساب تظهر ككروت جوه الجزيرة، وتقدر تفتح التطبيق أو تمسح الإشعار. مفيش رد من جوه الجزيرة لأن ويندوز مش بيسمح بملء خانة الرد، ومقفولة وقت اللعب.'
+        : 'Telegram and WhatsApp notifications show as cards inside the island, and you can open the app or dismiss the notification. There is no reply from inside the island because Windows gives no way to fill the reply field. It stays quiet while a game is up.';
+      row.querySelector('small').textContent = extra ? `${base} ${extra}` : base;
+      const sw = row.querySelector('.tb-switch');
+      sw.classList.toggle('on', on());
+      sw.setAttribute('aria-checked', on() ? 'true' : 'false');
+    };
+    row.querySelector('.tb-switch').addEventListener('click', async () => {
+      window.__nfOn = !on();
+      window.prefs.setFeatures({ notifMirror: on() });
+      if (!on()) { paint(); return; }
+      const a = await window.prefs.notifAccess(true);
+      const st = (a && a.status) || 'error';
+      paint(st === 'allowed'
+        ? (lang() === 'ar' ? 'ويندوز وافق على القراءة.' : 'Windows allowed the app to read them.')
+        : st === 'denied'
+          ? (lang() === 'ar' ? 'ويندوز رفض الإذن، وتقدر تسمحه من إعدادات ويندوز › الخصوصية › الإشعارات.' : 'Windows refused: allow it in Windows Settings › Privacy › Notifications.')
+          : (lang() === 'ar' ? `حالة الإذن: ${st}` : `Permission: ${st}`));
+    });
+    paint();
+  }
   window.prefs?.features?.().then((f) => {
     window.__tbOn = !!(f && f.taskbarTheme);
+    window.__nfOn = !!(f && f.notifMirror);
     taskbarRow();
+    notifRow();
   });
 
   about();
