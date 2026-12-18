@@ -330,8 +330,39 @@
   // no Pro at all. Now the names are always there, and only applying one is locked.
   const PAID_NAMES = [['mirage', 'سراب'], ['lotus', 'لوتس'], ['carbon', 'كربون'], ['pharaoh', 'فرعون'], ['nujum', 'نجوم'], ['ward', 'ورد'], ['bahr', 'بحر'], ['yasmin', 'ياسمين'], ['jamal', 'جمل'], ['qitta', 'قطة'], ['mawj', 'موج']];
 
+  // (3.3.58) every card is drawn by its own theme. The service serves one stylesheet holding each
+  // theme's css rescoped to a shop card, so the grid never shows a palette copied into this page.
+  let previewsLoaded = false;
+  async function loadPreviews() {
+    if (previewsLoaded) return;
+    previewsLoaded = true;
+    try {
+      const r = await call('/api/theme-previews');
+      if (r.status !== 200 || !r.css) { previewsLoaded = false; return; }
+      // this page's CSP allows no inline style, so the sheet is constructed and adopted
+      if ('adoptedStyleSheets' in document && typeof CSSStyleSheet === 'function') {
+        window.__thPreviewSheet = window.__thPreviewSheet || new CSSStyleSheet();
+        window.__thPreviewSheet.replaceSync(r.css);
+        if (!document.adoptedStyleSheets.includes(window.__thPreviewSheet)) {
+          document.adoptedStyleSheets = [...document.adoptedStyleSheets, window.__thPreviewSheet];
+        }
+      } else {
+        let st = document.getElementById('theme-previews');
+        if (!st) {
+          st = document.createElement('style');
+          st.id = 'theme-previews';
+          document.head.append(st);
+        }
+        st.textContent = r.css;
+      }
+    } catch {
+      previewsLoaded = false;
+    }
+  }
+
   async function paintPremium() {
     let r = { status: 0 };
+    await loadPreviews();
     try { r = await call('/api/themes'); } catch { r = { status: 0 }; }
     const fromServer = Array.isArray(r.body?.premium) ? r.body.premium : [];
     const list = fromServer.length ? fromServer : PAID_NAMES.map(([id, name]) => ({ id, name, unlocked: false }));
