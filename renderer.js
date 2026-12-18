@@ -166,6 +166,24 @@ window.addEventListener('island:mode', (e) => {
   if (e.detail.mode === 'compact') fitCompactTitle();
 });
 
+// ---------------- the player's waveform (3.3.38) ----------------
+// Decoration, not a meter: 56 bars on a fixed pattern, so it looks the same every time the panel
+// opens, and it breathes slowly. Nothing here claims to follow the sound.
+(() => {
+  const wave = $('.m-wave');
+  if (!wave || wave.dataset.built) return;
+  wave.dataset.built = '1';
+  // one svg, drawn once: 56 bars on a fixed pattern, a slow breath while the panel is open
+  const n = 56, w = 548, bw = 4, gap = 5.6;
+  let rects = '';
+  for (let i = 0; i < n; i++) {
+    const h = 10 + Math.abs(Math.sin(i * 0.71) * Math.cos(i * 0.23)) * 46;
+    const x = 4 + i * gap;
+    rects += `<rect x="${x.toFixed(1)}" y="${(50 - h / 2).toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="2"><animate attributeName="height" values="${h.toFixed(1)};${(h * 1.35).toFixed(1)};${h.toFixed(1)}" dur="${(2.2 + (i % 7) * 0.22).toFixed(2)}s" begin="${((i % 11) * 0.12).toFixed(2)}s" repeatCount="indefinite"/><animate attributeName="y" values="${(50 - h / 2).toFixed(1)};${(50 - (h * 1.35) / 2).toFixed(1)};${(50 - h / 2).toFixed(1)}" dur="${(2.2 + (i % 7) * 0.22).toFixed(2)}s" begin="${((i % 11) * 0.12).toFixed(2)}s" repeatCount="indefinite"/></rect>`;
+  }
+  wave.innerHTML = `<svg viewBox="0 0 ${w} 100" preserveAspectRatio="none" aria-hidden="true">${rects}</svg>`;
+})();
+
 // ---------------- game mode (3.3.38) ----------------
 // The main process watches the window in front (twice a second, fullscreen is the signal) and
 // says when a game is up. What the island does about it is decided here, from the settings:

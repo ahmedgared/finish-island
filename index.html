@@ -246,22 +246,25 @@
           </div>
 
           <div class="media">
+            <!-- (3.3.38) the player's own shape: the title at the top, the waveform behind a centred
+                 artwork, and the transport under it with the volume on its right -->
+            <div class="m-wave" aria-hidden="true"></div>
+            <div class="m-head">
+              <div class="m-text">
+                <div id="m-title" class="title" dir="auto"></div>
+                <div id="m-artist" class="sub" dir="auto"></div>
+              </div>
+              <div class="eq big"><i></i><i></i><i></i><i></i><i></i></div>
+              <button id="pip-btn" class="mini-btn pip" title="Pop out into a floating mini player" aria-label="Open mini player">
+                <svg class="s ico" viewBox="0 0 24 24"><path d="M21 10V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"/><rect x="12" y="13" width="10" height="7" rx="2"/></svg>
+                <span class="spin" aria-hidden="true"></span>
+              </button>
+            </div>
             <div class="art-wrap">
               <img id="m-art-glow" class="m-art-glow" alt="" aria-hidden="true">
               <img id="m-art" class="m-art" alt="Artwork">
             </div>
             <div class="m-body">
-              <div class="m-head">
-                <div class="m-text">
-                  <div id="m-title" class="title" dir="auto"></div>
-                  <div id="m-artist" class="sub" dir="auto"></div>
-                </div>
-                <div class="eq big"><i></i><i></i><i></i><i></i><i></i></div>
-                <button id="pip-btn" class="mini-btn pip" title="Pop out into a floating mini player" aria-label="Open mini player">
-                  <svg class="s ico" viewBox="0 0 24 24"><path d="M21 10V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"/><rect x="12" y="13" width="10" height="7" rx="2"/></svg>
-                  <span class="spin" aria-hidden="true"></span>
-                </button>
-              </div>
 
               <div id="m-progress" class="progress">
                 <span id="m-pos">0:00</span>

@@ -219,7 +219,7 @@ fn create(a: &Rc<RefCell<App>>, k: Kind, page: Option<String>) -> Result<(), Str
         let d = crate::screen::primary();
         let (w, h) = ((sp.size.0 as f64 * d.scale) as i32, (sp.size.1 as f64 * d.scale) as i32);
         let (cx, cy) = d.to_phys(d.work_area.x + d.work_area.width / 2.0, d.work_area.y + d.work_area.height / 2.0);
-        CreateWindowExW(
+        let hwnd = CreateWindowExW(
             WINDOW_EX_STYLE(0),
             sp.class,
             sp.title,
@@ -264,6 +264,10 @@ fn create(a: &Rc<RefCell<App>>, k: Kind, page: Option<String>) -> Result<(), Str
     unsafe {
         let _ = ShowWindow(hwnd, SW_SHOW);
         let _ = SetForegroundWindow(hwnd);
+        // (3.3.38) rounded corners on every corner, the way the reference window has them. Windows 11
+        // draws the frame round; older Windows ignores this and keeps its square corners.
+        let corner: i32 = 2; // DWMWCP_ROUND
+        let _ = windows::Win32::Graphics::Dwm::DwmSetWindowAttribute(hwnd, windows::Win32::Graphics::Dwm::DWMWA_WINDOW_CORNER_PREFERENCE, &corner as *const i32 as *const _, 4);
     }
     if let Some(p) = page {
         // after the page has set up its listeners
