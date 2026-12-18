@@ -831,3 +831,16 @@ html[lang="ar"] .sub, html[lang="ar"] .l-toast .t-label { font-weight: 400; }
 .topbar .seg { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -ms-overflow-style: none; }
 .topbar .seg::-webkit-scrollbar { display: none; height: 0; }
 .topbar .seg .tab { flex: 0 0 auto; min-width: 34px; }
+
+/* (3.3.60) more tabs than a narrow window can hold: the strip drops the open tab's label (see
+   fitTabStrip in renderer.js), snaps to whole tabs, and fades its two ends so a half-visible tab
+   never reads as a stray glyph or half an icon. */
+.topbar.tight .tab span { max-width: 0 !important; opacity: 0 !important; }
+.topbar.tight .tab { min-width: 0; padding: 0 4px; }
+.topbar.tight .seg { gap: 0; padding: 2px; }
+.topbar .seg { scroll-snap-type: x mandatory; }
+.topbar .seg > .tab { scroll-snap-align: center; }
+.topbar.overflowing .seg {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+}

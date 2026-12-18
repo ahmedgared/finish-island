@@ -581,6 +581,26 @@ function placeSegThumb() {
   segThumb.style.transform = `translateX(${a.offsetLeft}px)`;
 }
 
+// (3.3.60) A narrow window has room for fewer tabs than the island can show, and the strip scrolls.
+// Left as it was, the strip cut the tab at each end in half: one showed as a single stray glyph, the
+// other as half an icon. Now the strip drops the open tab's label when it is full (so the icons fit
+// evenly), snaps to whole tabs, and brings the open tab into view instead of leaving it clipped.
+const segEl = $('.seg');
+function fitTabStrip() {
+  if (!segEl) return;
+  const bar = segEl.closest('.topbar');
+  if (bar) bar.classList.remove('tight', 'overflowing');
+  if (bar && segEl.scrollWidth > segEl.clientWidth + 1) {
+    bar.classList.add('tight');       // compact: no open-tab label, tighter padding
+    // still too many tabs for the width: they scroll, so fade the ends rather than cut one in half
+    if (segEl.scrollWidth > segEl.clientWidth + 1) bar.classList.add('overflowing');
+  }
+  placeSegThumb();
+  const a = $('.tab.active');
+  if (!a || segEl.scrollWidth <= segEl.clientWidth + 1) return;
+  try { a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch { /* older webview */ }
+}
+
 // The frame loop only runs while something moves: the island morphing, a fresh backdrop
 // fading in, or the open island (tab thumb, media progress). Idle, it stops completely.
 let frameRunning = false;
@@ -611,7 +631,7 @@ function frame() {
     fadeFrames--;
   }
   if (lastMode === 'expanded') {
-    placeSegThumb();
+    fitTabStrip();
     tickProgress();
   }
   if (fadeFrames > 0 || lastMode === 'expanded' || state.moving || performance.now() < awakeUntil) {
@@ -1570,7 +1590,7 @@ function refreshTabs() {
     const first = [...$$('.tab')].find((b) => !b.hidden);
     if (first) selectTab(first.dataset.tab);
   } else if (changed) {
-    placeSegThumb();
+    fitTabStrip();
   }
 }
 
