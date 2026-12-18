@@ -491,6 +491,8 @@ function selectTab(tab) {
     b.setAttribute('aria-selected', on);
   });
   $$('.view').forEach((v) => v.classList.toggle('active', v.id === `v-${tab}`));
+  // (3.3.39) the player needs the room: the panel grows while its tab is open
+  document.body.classList.toggle('tab-media', tab === 'media');
 }
 
 // ---------------- clock ----------------

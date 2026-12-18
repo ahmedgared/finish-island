@@ -683,3 +683,11 @@ body.gaming #island .clip { opacity: var(--game-op, .92); transition: opacity .3
 #v-media .media .m-wave { display: block; opacity: .55; }
 #v-media .media .m-wave svg { width: 100%; height: 100%; display: block; }
 #v-media .media .m-wave rect { fill: color-mix(in srgb, var(--accent, #7fe3c4) 80%, transparent); }
+
+/* (3.3.39) the player's tab gets a taller panel, so the artwork can be the big thing in it,
+   the way the reference panel has it. Only while that tab is open; every other panel keeps 276. */
+body.tab-media #island.expanded { --h: 308px; }
+body.tab-media #v-media .media { gap: 4px; padding-bottom: 6px; }
+body.tab-media #v-media .media > .art-wrap { width: 104px; height: 104px; }
+body.tab-media #v-media .media .m-wave { top: 44%; height: 52%; }
+body.tab-media #v-media .media > .m-head .title { font-size: 14px; }
