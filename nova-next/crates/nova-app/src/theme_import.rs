@@ -5,7 +5,8 @@
 //! the light themes set. Anything that could reach outside the island (a URL, an @-rule, another
 //! selector, a brace inside a value) is refused, and the reason is returned to the page.
 
-const MAX_BYTES: usize = 20_000;
+// (3.3.54) an imported theme can carry its own artwork, same budget as the premium ones
+const MAX_BYTES: usize = 524_288;
 /// the non --th- values the light themes set (fills, cards, segmented controls)
 const ALLOWED: &[&str] = &["--card", "--card-stroke", "--seg-bg", "--seg-thumb", "--tab-off", "--dot-soft"];
 

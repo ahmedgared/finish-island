@@ -187,8 +187,11 @@ pub fn pick(obj: &Value, defaults: &Map<String, Value>) -> Map<String, Value> {
                 out.insert(k.clone(), v.clone());
             }
         } else if k == "userThemeCss" {
+            // (3.3.54) 20 KB was too small for a theme that ships its own artwork: the pharaoh theme
+            // is ~290 KB with two crops of a background image inside it, and the cap dropped the
+            // whole stylesheet without a word, so the theme applied and painted nothing.
             if let Some(s) = v.as_str() {
-                if s.len() <= 20000 && (s.is_empty() || s.starts_with("[data-theme=\"")) {
+                if s.len() <= 524_288 && (s.is_empty() || s.starts_with("[data-theme=\"")) {
                     out.insert(k.clone(), v.clone());
                 }
             }
