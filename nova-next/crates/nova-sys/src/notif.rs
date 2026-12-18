@@ -77,9 +77,14 @@ pub fn list() -> Vec<Value> {
                 }
             }
         }
-        let created = notif.CreationTime().map(|d| d.unix_timestamp()).unwrap_or(0);
-        // a reply action exists on the notification, but Windows gives no way to fill its text box
-        let has_actions = notif.Notification().ok().and_then(|t| t.Actions().ok()).map(|a| a.Size().unwrap_or(0)).unwrap_or(0) > 0;
+        // WinRT time is 100-nanosecond ticks since 1601; the page wants unix seconds
+        let created = notif
+            .CreationTime()
+            .map(|d| d.UniversalTime / 10_000_000 - 11_644_473_600)
+            .unwrap_or(0);
+        // (3.3.51) this API surface exposes no per-notification actions, so there is no reply and no
+        // action button to offer: opening the app is the honest action, and the notes say so.
+        let has_actions = false;
         out.push(json!({
             "id": id,
             "app": app_name,
