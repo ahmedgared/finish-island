@@ -82,17 +82,17 @@ svg.s { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: rou
 #island.vertical.toast   { --w: 44px; --h: 168px; --r: 22px; }
 
 #island.moving { cursor: grabbing; }
-#island.moving .clip { transform: scale(1.05); box-shadow: 0 18px 40px -10px rgba(0, 0, 0, .6); }
+#island.moving .clip { transform: scale(1.05); box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .55); }
 
 .clip {
   position: absolute; inset: 0; overflow: hidden; isolation: isolate;
   border-radius: var(--tl) var(--tr) var(--br) var(--bl);
   background: rgba(20, 20, 26, .6); /* until the first backdrop frame */
-  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, .45);
+  box-shadow: 0 3px 8px -4px rgba(0, 0, 0, .5);
   transition: border-radius var(--dur-morph) var(--spring), box-shadow .4s var(--ease-out), transform .25s var(--spring);
 }
 #island.expanded .clip, #island.peek .clip {
-  box-shadow: 0 2px 4px rgba(0, 0, 0, .2), 0 24px 60px -12px rgba(0, 0, 0, .6), 0 0 0 .5px rgba(0, 0, 0, .4);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .2), 0 10px 24px -10px rgba(0, 0, 0, .55), 0 0 0 .5px rgba(0, 0, 0, .4);
 }
 #island.dropping .sheen { box-shadow: inset 0 0 0 2px rgba(var(--accent-rgb), .9); }
 
