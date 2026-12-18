@@ -20,6 +20,29 @@ impl Response {
     }
 }
 
+/// (3.3.47) What a WinHTTP failure actually was, in words and in the raw code, so a screenshot of
+/// the app names the cause instead of "network unavailable".
+fn win_err(e: &windows::core::Error) -> String {
+    let code = e.code().0 as u32;
+    let low = code & 0xffff;
+    let tag = match low {
+        12007 => "name not resolved (DNS)",
+        12006 => "proxy needs a sign-in",
+        12029 | 12030 => "cannot connect",
+        12002 => "timeout",
+        12019 => "server closed the connection",
+        12175 | 12157 => "TLS handshake failed",
+        12005 => "address not valid",
+        12037 => "certificate is out of date",
+        _ => "",
+    };
+    if tag.is_empty() {
+        format!("winhttp {code:#x}")
+    } else {
+        format!("{tag}, winhttp {code:#x}")
+    }
+}
+
 struct Handle(*mut core::ffi::c_void);
 impl Drop for Handle {
     fn drop(&mut self) {
@@ -58,9 +81,19 @@ pub fn request_progress(method: &str, url: &str, headers: &str, body: Option<&[u
         let secure = parts.nScheme == WINHTTP_INTERNET_SCHEME_HTTPS;
         let host_s = String::from_utf16_lossy(&host[..parts.dwHostNameLength as usize]);
         let target = format!("{}{}", String::from_utf16_lossy(&path[..parts.dwUrlPathLength as usize]), String::from_utf16_lossy(&extra[..parts.dwExtraInfoLength as usize]));
-        let session = Handle(WinHttpOpen(&HSTRING::from("Nova Island"), WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, PCWSTR::null(), PCWSTR::null(), 0));
+        // (3.3.47) the browser's proxy is the user's proxy: ask Windows for the same configuration
+        // (automatic, then PAC/WPAD) before falling back to WinHTTP's own static settings and then to
+        // a direct connection. Before this the app used only WinHTTP's static proxy, which ignores a
+        // system proxy or a VPN in TUN mode - a browser reached the service while the app did not.
+        let mut session = Handle(std::ptr::null_mut());
+        for kind in [WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_ACCESS_TYPE_NO_PROXY] {
+            session = Handle(WinHttpOpen(&HSTRING::from("Nova Island"), kind, PCWSTR::null(), PCWSTR::null(), 0));
+            if !session.0.is_null() {
+                break;
+            }
+        }
         if session.0.is_null() {
-            return Err("network unavailable".into());
+            return Err("network unavailable (winhttp open failed)".into());
         }
         // (3.3.25) TLS 1.2 (and 1.3 where Windows has it) asked for explicitly: an older Windows,
         // or one whose TLS defaults were hardened down, otherwise negotiates nothing github.com
@@ -73,7 +106,7 @@ pub fn request_progress(method: &str, url: &str, headers: &str, body: Option<&[u
         let _ = WinHttpSetTimeouts(session.0, timeout_ms, timeout_ms, timeout_ms, timeout_ms);
         let conn = Handle(WinHttpConnect(session.0, &HSTRING::from(host_s), parts.nPort, 0));
         if conn.0.is_null() {
-            return Err("fetch failed".into());
+            return Err(format!("cannot connect to {host_s} ({})", win_err(&windows::core::Error::from_win32())));
         }
         let req = Handle(WinHttpOpenRequest(conn.0, &HSTRING::from(method), &HSTRING::from(target), PCWSTR::null(), PCWSTR::null(), std::ptr::null(), if secure { WINHTTP_FLAG_SECURE } else { WINHTTP_OPEN_REQUEST_FLAGS(0) }));
         if req.0.is_null() {
@@ -85,7 +118,7 @@ pub fn request_progress(method: &str, url: &str, headers: &str, body: Option<&[u
         let _ = WinHttpSetOption(Some(req.0 as *const _), WINHTTP_OPTION_REDIRECT_POLICY, Some(&policy.to_ne_bytes()));
         let h: Vec<u16> = headers.encode_utf16().collect();
         let sent = WinHttpSendRequest(req.0, if h.is_empty() { None } else { Some(&h) }, body.map(|b| b.as_ptr() as *const _), body.map_or(0, |b| b.len() as u32), body.map_or(0, |b| b.len() as u32), 0);
-        let timeout = |e: windows::core::Error| if e.code().0 as u32 & 0xffff == ERROR_WINHTTP_TIMEOUT { "timeout".to_string() } else { format!("fetch failed (winhttp {:#x})", e.code().0) };
+        let timeout = |e: windows::core::Error| if e.code().0 as u32 & 0xffff == ERROR_WINHTTP_TIMEOUT { format!("timeout after {}ms", timeout_ms) } else { win_err(&e) };
         sent.map_err(timeout)?;
         WinHttpReceiveResponse(req.0, std::ptr::null_mut()).map_err(timeout)?;
         let mut status = 0u32;
