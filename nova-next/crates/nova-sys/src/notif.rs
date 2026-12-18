@@ -56,7 +56,8 @@ pub fn list() -> Vec<Value> {
     let Ok(l) = listener() else { return out };
     let Ok(list) = l.GetNotificationsAsync(NotificationKinds::Toast).and_then(block) else { return out };
     for n in list {
-        let Ok(notif) = n.UserNotification() else { continue };
+        // each item of the list is already the notification itself
+        let notif = n;
         let id = n.Id().unwrap_or(0);
         let app_id = notif.AppInfo().and_then(|a| a.AppUserModelId()).map(|s| s.to_string()).unwrap_or_default();
         let app_name = notif
