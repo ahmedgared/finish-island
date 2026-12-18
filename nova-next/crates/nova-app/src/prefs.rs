@@ -219,7 +219,7 @@ fn create(a: &Rc<RefCell<App>>, k: Kind, page: Option<String>) -> Result<(), Str
         let d = crate::screen::primary();
         let (w, h) = ((sp.size.0 as f64 * d.scale) as i32, (sp.size.1 as f64 * d.scale) as i32);
         let (cx, cy) = d.to_phys(d.work_area.x + d.work_area.width / 2.0, d.work_area.y + d.work_area.height / 2.0);
-        let hwnd = CreateWindowExW(
+        CreateWindowExW(
             WINDOW_EX_STYLE(0),
             sp.class,
             sp.title,
