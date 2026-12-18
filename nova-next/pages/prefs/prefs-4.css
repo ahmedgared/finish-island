@@ -326,3 +326,42 @@ body:not(.searching) .page.on { display: block; }
 #themes-page .lead { text-align: start; color: var(--tp-dim); font-size: 12.5px; margin: 0 0 14px; }
 /* the preview capsule carries the dots and the clock, the way his spec describes it */
 #themes-page .th-stage .th-pill > span:not(.th-song) { display: none; }
+
+/* (3.3.43) Tajawal, bundled with the app, is the Arabic UI font for the whole Settings window:
+   pages, the strip, rows, dialogs and the themes grid. Latin text keeps its own font. */
+@font-face { font-family: "Tajawal"; font-weight: 200; font-style: normal; font-display: swap; src: url("../fonts/Tajawal-ExtraLight.ttf") format("truetype"); }
+@font-face { font-family: "Tajawal"; font-weight: 300; font-style: normal; font-display: swap; src: url("../fonts/Tajawal-Light.ttf") format("truetype"); }
+@font-face { font-family: "Tajawal"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/Tajawal-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Tajawal"; font-weight: 500; font-style: normal; font-display: swap; src: url("../fonts/Tajawal-Medium.ttf") format("truetype"); }
+@font-face { font-family: "Tajawal"; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/Tajawal-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Tajawal"; font-weight: 800; font-style: normal; font-display: swap; src: url("../fonts/Tajawal-ExtraBold.ttf") format("truetype"); }
+@font-face { font-family: "Tajawal"; font-weight: 900; font-style: normal; font-display: swap; src: url("../fonts/Tajawal-Black.ttf") format("truetype"); }
+html[lang="ar"] body,
+html[lang="ar"] button,
+html[lang="ar"] input,
+html[lang="ar"] select,
+html[lang="ar"] textarea,
+html[lang="ar"] .btn,
+html[lang="ar"] .pill {
+  font-family: "Tajawal", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: 0;
+}
+/* the weights, by role: Regular for body and values, Medium for row titles and card names,
+   Bold for page and section headings, Light for the quiet lines, Black only where it shouts */
+html[lang="ar"] .page > h1 { font-weight: 700; }
+html[lang="ar"] .group > h2 { font-weight: 700; }
+html[lang="ar"] .row b,
+html[lang="ar"] .txt b,
+html[lang="ar"] .th-meta b,
+html[lang="ar"] .card > b { font-weight: 500; }
+html[lang="ar"] .lead,
+html[lang="ar"] .row small,
+html[lang="ar"] .txt small,
+html[lang="ar"] .row .sub { font-weight: 300; }
+html[lang="ar"] .pro-chip, html[lang="ar"] .pro-panel h3 { font-weight: 800; }
+/* room for the descenders at the sizes the grid uses */
+html[lang="ar"] #themes-page .th-meta b { line-height: 1.55; }
+html[lang="ar"] .row b, html[lang="ar"] .txt b { line-height: 1.5; }
+/* a long name must not widen its column and push the grid off the window */
+html[lang="ar"] #themes-page .th-card { min-width: 0; }
+html[lang="ar"] #themes-page .th-meta b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
