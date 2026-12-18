@@ -77,6 +77,9 @@ pub fn defaults() -> Map<String, Value> {
         ("userTheme", json!("")),
         // (3.3.26) the accounts session: the token the service issued, and its address
         ("acctToken", json!("")),
+        // (3.3.46) an address for the accounts service to try first, for a line that blocks the
+        // default one. Empty means: use the built-in hosts.
+        ("acctBase", json!("")),
         ("acctEmail", json!("")),
         ("userThemeCss", json!("")),
         ("prefsLang", json!("en")),    // the Settings window in English or Arabic (1.8: "en" | "ar")

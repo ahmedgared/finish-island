@@ -740,11 +740,14 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
         // comes back whole (accounts.rs). No decision is made here; the service decides.
         "acct-call" => {
             let req = arg0.clone();
+            let base = app.borrow().core.features.get()["acctBase"].as_str().unwrap_or("").to_string();
             later(app, id, move || {
                 let path = req.get("path").and_then(|v| v.as_str()).unwrap_or("");
                 let token = req.get("token").and_then(|v| v.as_str()).unwrap_or("");
                 let body = req.get("body").filter(|v| !v.is_null()).cloned();
-                nova_services::accounts::call(path, body, token)
+                // (3.3.46) the user's own address wins when the setting holds one, and the answer
+                // says which host served it (or which ones failed and how)
+                nova_services::accounts::call_via(base, path, body, token)
             });
             Value::Null
         }

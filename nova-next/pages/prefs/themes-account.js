@@ -30,6 +30,15 @@
     'Password needs 8 characters and a number': 'كلمة السر لازم 8 حروف على الأقل وفيها رقم',
     'Could not reach the service': 'مش قادر أوصل للسيرفيس',
     'Paid themes': 'ثيمات مدفوعة',
+    'The service could not be reached': 'مفيش اتصال بالسيرفر',
+    'No connection to the service: the Pro themes are listed but cannot be applied right now': 'مفيش اتصال بالسيرفر: الثيمات المدفوعة ظاهرة بس مش هتتطبق دلوقتي',
+    'Test the connection': 'اختبر الاتصال',
+    'Advanced': 'متقدم',
+    'Service address': 'عنوان السيرفر',
+    'Use the default': 'استخدم الافتراضي',
+    'Saved': 'اتحفظ',
+    'Trying…': 'بيحاول…',
+    'Connected': 'الاتصال شغال',
     // (3.3.44) the states a signed-out or offline user can land in
     'Could not reach the themes service: the Pro themes are listed but cannot be applied right now': 'مش قادر أوصل لخدمة الثيمات: الثيمات المدفوعة ظاهرة بس مش هتتطبق دلوقتي',
     'Sign in, or enter an activation code, to apply one': 'سجّل دخول أو اكتب كود تفعيل عشان تطبّق واحد',
@@ -119,6 +128,17 @@
           <button class="btn" id="acct-recover">${t('Forgot the password')}</button>
         </div>
         <small class="acct-msg" id="acct-msg"></small>
+        <!-- (3.3.46) a way to see whether the service answers from this line, and what it said -->
+        <div class="acct-btns"><button class="btn" id="acct-test">${t('Test the connection')}</button><button class="btn" id="acct-adv-open">${t('Advanced')}</button></div>
+        <!-- (3.3.46) an address to try first, for a line that blocks the default one -->
+        <div id="acct-adv" hidden>
+          <div class="acct">
+            <div class="acct-field"><label for="acct-base">${t('Service address')}</label><input id="acct-base" type="url" placeholder="https://…" value="${features.acctBase || ''}"></div>
+          </div>
+          <div class="acct-btns"><button class="btn accent" id="acct-base-save">${t('Save')}</button><button class="btn" id="acct-base-clear">${t('Use the default')}</button></div>
+          <small class="acct-msg" id="acct-base-msg"></small>
+        </div>
+        <small class="acct-msg" id="acct-trouble" hidden></small>
       </div>
       <div id="acct-pass-box" ${signed ? '' : 'hidden'}>
         <div class="acct-btns"><button class="btn" id="acct-pass-open">${t('Change password')}</button></div>
@@ -139,12 +159,56 @@
 
   const say = (id, text) => { const el = $(id); if (el) el.textContent = text || ''; };
 
+  // (3.3.46) the last thing the service answered, or the exact way it failed: which address was
+  // tried and what it said. Shown under the account box so a bad line can be diagnosed from a
+  // screenshot instead of a guess.
+  let lastTrouble = '';
   async function call(path, body) {
-    const r = await window.prefs.acctCall({ path, body: body || null, token: features.acctToken || '' });
-    return r || { status: 0, error: 'no answer' };
+    let r;
+    try {
+      r = await window.prefs.acctCall({ path, body: body || null, token: features.acctToken || '' });
+    } catch (e) {
+      r = { status: 0, error: 'call failed', detail: String(e && e.message ? e.message : e) };
+    }
+    r = r || { status: 0, error: 'no answer' };
+    lastTrouble = r.status === 0 ? (r.detail || r.error || 'unreachable') : '';
+    const box = document.getElementById('acct-trouble');
+    if (box) {
+      box.hidden = !lastTrouble;
+      box.textContent = lastTrouble ? `${t('The service could not be reached')}: ${lastTrouble}` : '';
+    }
+    return r;
   }
 
   function wire() {
+    $('acct-adv-open')?.addEventListener('click', () => {
+      const box = document.getElementById('acct-adv');
+      if (box) box.hidden = !box.hidden;
+    });
+    $('acct-base-save')?.addEventListener('click', () => {
+      const v = ($('acct-base')?.value || '').trim();
+      window.prefs.setFeatures({ acctBase: v });
+      features = { ...features, acctBase: v };
+      say('acct-base-msg', t('Saved'));
+      call('/api/themes');
+    });
+    $('acct-base-clear')?.addEventListener('click', () => {
+      window.prefs.setFeatures({ acctBase: '' });
+      features = { ...features, acctBase: '' };
+      const el = $('acct-base');
+      if (el) el.value = '';
+      say('acct-base-msg', t('Saved'));
+    });
+    $('acct-test')?.addEventListener('click', async () => {
+      say('acct-msg', t('Trying…'));
+      const r = await call('/api/themes');
+      say('acct-msg', r.status === 200 ? `${t('Connected')} · ${r.host || ''}` : '');
+      if (r.status !== 200) {
+        const box = document.getElementById('acct-trouble');
+        if (box) { box.hidden = false; box.textContent = `${t('The service could not be reached')}: ${r.detail || r.error || '?'}`; }
+        say('acct-msg', '');
+      }
+    });
     $('acct-toggle')?.addEventListener('click', async () => {
       if (features.acctToken) {
         await call('/api/logout', {});
@@ -220,7 +284,7 @@
     const live = !!entitlement && entitlement.active;
     const offline = !fromServer.length;
     const note = offline
-      ? t('Could not reach the themes service: the Pro themes are listed but cannot be applied right now')
+      ? t('No connection to the service: the Pro themes are listed but cannot be applied right now')
       : live
         ? t('Unlocked by your plan')
         : features.acctToken
