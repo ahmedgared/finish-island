@@ -11,7 +11,11 @@
   let current = '';
   let ready = null;
 
+  const line = (v) => ((document.documentElement.lang || '').toLowerCase().startsWith('ar')
+    ? 'التحديث اتنزل — اضغط «حدّث الآن» وهيفتح التطبيق على '
+    : 'Update downloaded - press Update now and the app reopens on ') + v;
   const say = (text, version, tone) => {
+    msg.setAttribute('data-no-i18n', '');
     msg.textContent = text;
     ver.textContent = version || '';
     row.dataset.tone = tone || '';
@@ -38,7 +42,7 @@
   window.prefs.onUpdateCheck?.((r) => {
     if (r?.state === 'ready') {
       ready = r.version;
-      say('Update downloaded - press Update now; the app closes and reopens on', r.version, 'new');
+      say(line(r.version), '', 'new');
     } else if (r?.state === 'latest') {
       say('You have the latest version', current || r.version, 'ok');
     } else {
@@ -52,7 +56,7 @@
   window.prefs.onUpdate?.((u) => {
     if (u?.version) {
       ready = u.version;
-      say('Update downloaded - press Update now; the app closes and reopens on', u.version, 'new');
+      say(line(u.version), '', 'new');
       idle();
     }
   });
@@ -67,7 +71,7 @@
   window.prefs.updateState?.().then((s) => {
     if (s?.ready) {
       ready = s.ready;
-      say('Update downloaded - press Update now; the app closes and reopens on', s.ready, 'new');
+      say(line(s.ready), '', 'new');
       idle();
     }
   });

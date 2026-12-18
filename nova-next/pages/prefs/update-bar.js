@@ -15,10 +15,12 @@
   const version = document.createElement('span');
   version.className = 'ver';
   version.setAttribute('data-no-i18n', '');
+  version.hidden = true;
   const sub = document.createElement('small');
-  sub.textContent = 'Update downloaded - press Update now; the app closes and reopens on';
+  sub.setAttribute('data-no-i18n', '');
+  sub.textContent = 'Update downloaded - press Update now and the app reopens on';
   const head = document.createElement('div');
-  head.append(title, version);
+  head.append(title);
   title.textContent = 'Update ready';
   txt.append(head, sub);
   const btn = document.createElement('button');
@@ -32,6 +34,11 @@
   bar.append(dot, txt, btn);
   content.prepend(bar);
 
+  // one complete sentence, ending on the version, in the reader's language
+  const line = (v) => ((document.documentElement.lang || '').toLowerCase().startsWith('ar')
+    ? 'التحديث اتنزل — اضغط «حدّث الآن» وهيفتح التطبيق على '
+    : 'Update downloaded - press Update now and the app reopens on ') + v;
+
   const show = (s) => {
     const v = s && (s.ready || s.version);
     // (1.8.7) the installer didn't start: the button works again
@@ -40,7 +47,7 @@
       btn.textContent = 'Update now';
     }
     bar.hidden = !v;
-    if (v) version.textContent = v;
+    if (v) { version.textContent = v; sub.textContent = line(v); }
   };
   window.prefs.updateState().then(show);
   window.prefs.onUpdate?.(show);

@@ -53,7 +53,7 @@ html.i18n-wait body { visibility: hidden; }
 .update-bar .txt { flex: 1; min-width: 0; }
 .update-bar .txt b { font-weight: 700; }
 .update-bar .ver { margin: 0 8px; font-weight: 600; color: #8ef0a8; direction: ltr; unicode-bidi: isolate; }
-.update-bar small { display: block; color: var(--text-2); font-size: 12px; margin-top: 2px; }
+.update-bar small { display: block; color: var(--text-2); font-size: 12px; margin-top: 2px; white-space: normal; overflow-wrap: anywhere; }
 /* Settings › General › Check for updates (1.8.6): what the check found */
 #update-check-row .upd-ver { direction: ltr; unicode-bidi: isolate; font-weight: 600; }
 #update-check-row[data-tone="ok"] small { color: #8ef0a8; }
