@@ -1,4 +1,5 @@
 //! Nova Island's services, each matching its 1.7 module.
+pub mod diag;
 pub mod accounts;
 pub mod apps;
 pub mod appnotify;

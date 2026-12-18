@@ -33,6 +33,8 @@
     'The service could not be reached': 'مفيش اتصال بالسيرفر',
     'No connection to the service: the Pro themes are listed but cannot be applied right now': 'مفيش اتصال بالسيرفر: الثيمات المدفوعة ظاهرة بس مش هتتطبق دلوقتي',
     'Test the connection': 'اختبر الاتصال',
+    'Network report': 'تقرير الشبكة',
+    'no answer': 'مفيش رد',
     'Advanced': 'متقدم',
     'Service address': 'عنوان السيرفر',
     'Use the default': 'استخدم الافتراضي',
@@ -129,7 +131,8 @@
         </div>
         <small class="acct-msg" id="acct-msg"></small>
         <!-- (3.3.46) a way to see whether the service answers from this line, and what it said -->
-        <div class="acct-btns"><button class="btn" id="acct-test">${t('Test the connection')}</button><button class="btn" id="acct-adv-open">${t('Advanced')}</button></div>
+        <div class="acct-btns"><button class="btn" id="acct-test">${t('Test the connection')}</button><button class="btn" id="acct-diag">${t('Network report')}</button><button class="btn" id="acct-adv-open">${t('Advanced')}</button></div>
+        <pre id="acct-diag-out" hidden dir="ltr" style="margin:10px 0 0;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.12);font:12px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;user-select:text;-webkit-user-select:text"></pre>
         <!-- (3.3.46) an address to try first, for a line that blocks the default one -->
         <div id="acct-adv" hidden>
           <div class="acct">
@@ -163,12 +166,49 @@
   // tried and what it said. Shown under the account box so a bad line can be diagnosed from a
   // screenshot instead of a guess.
   let lastTrouble = '';
-  async function call(path, body) {
-    let r;
+  // (3.3.48) The page fetches the service itself first: the webview uses the same network stack the
+  // browser does, so it reaches what the app's native WinHTTP path could not. The native call stays
+  // as the fallback for a page fetch that is blocked (CORS, offline).
+  const SERVICE = 'https://finish-island-accounts.finish-island.workers.dev';
+  async function viaPage(path, body) {
+    const base = (features.acctBase || '').trim().replace(/\/$/, '') || SERVICE;
+    const headers = { 'content-type': 'application/json' };
+    if (features.acctToken) headers.authorization = `Bearer ${features.acctToken}`;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 12000);
     try {
-      r = await window.prefs.acctCall({ path, body: body || null, token: features.acctToken || '' });
+      const res = await fetch(base + path, {
+        method: body ? 'POST' : 'GET',
+        headers,
+        body: body ? JSON.stringify(body) : undefined,
+        credentials: 'omit',
+        signal: ctl.signal,
+      });
+      const text = await res.text();
+      let parsed = null;
+      try { parsed = JSON.parse(text); } catch { parsed = null; }
+      return { status: res.status, body: parsed, css: res.headers.get('content-type')?.startsWith('text/css') ? text : undefined, host: 'page' };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  async function call(path, body) {
+    let r = null;
+    try {
+      r = await viaPage(path, body || null);
     } catch (e) {
-      r = { status: 0, error: 'call failed', detail: String(e && e.message ? e.message : e) };
+      const why = e && e.name === 'AbortError' ? 'page fetch timed out' : String(e && e.message ? e.message : e);
+      r = { status: 0, error: 'page fetch failed', detail: why };
+    }
+    if (!r || r.status === 0) {
+      let n = null;
+      try {
+        n = await window.prefs.acctCall({ path, body: body || null, token: features.acctToken || '' });
+      } catch (e) {
+        n = { status: 0, error: 'call failed', detail: String(e && e.message ? e.message : e) };
+      }
+      if (n && n.status) r = n;
+      else if (r) r.detail = `${r.detail || ''} · native: ${(n && (n.detail || n.error)) || 'no answer'}`;
     }
     r = r || { status: 0, error: 'no answer' };
     lastTrouble = r.status === 0 ? (r.detail || r.error || 'unreachable') : '';
@@ -198,6 +238,21 @@
       const el = $('acct-base');
       if (el) el.value = '';
       say('acct-base-msg', t('Saved'));
+    });
+    // (3.3.48) the whole network story as selectable text, so one screenshot or a copy carries it
+    $('acct-diag')?.addEventListener('click', async () => {
+      const pre = document.getElementById('acct-diag-out');
+      if (!pre) return;
+      pre.hidden = false;
+      pre.textContent = t('Trying…');
+      let text = '';
+      try {
+        const r = await window.prefs.netDiag();
+        text = (r && r.text) || t('no answer');
+      } catch (e) {
+        text = `${t('no answer')}: ${e && e.message ? e.message : e}`;
+      }
+      pre.textContent = text;
     });
     $('acct-test')?.addEventListener('click', async () => {
       say('acct-msg', t('Trying…'));

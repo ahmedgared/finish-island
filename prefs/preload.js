@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('prefs', {
   // (3.3.26) a theme the user wrote, from a file
   themeImport: () => ipcRenderer.invoke('theme-import'),
   acctCall: (req) => ipcRenderer.invoke('acct-call', req),
+  netDiag: () => ipcRenderer.invoke('net-diag'),
   themeClear: () => ipcRenderer.invoke('theme-clear'),
   general: () => ipcRenderer.invoke('general-get'),
   setGeneral: (key, value) => ipcRenderer.send('general-set', key, value),

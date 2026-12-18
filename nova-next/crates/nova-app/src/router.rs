@@ -195,7 +195,18 @@ pub fn music_list(app: &Rc<RefCell<App>>) -> Value {
     json!({ "folder": folder, "state": state, "tracks": tracks })
 }
 
+thread_local! {
+    /// ids whose answer is coming from a worker thread (later()), so handle() must not answer them
+    /// with the null it has at that moment.
+    static DEFERRED: std::cell::RefCell<std::collections::HashSet<u64>> = std::cell::RefCell::new(std::collections::HashSet::new());
+}
+
 fn later(app: &Rc<RefCell<App>>, id: Option<u64>, f: impl FnOnce() -> Value + Send + 'static) {
+    if let Some(id) = id {
+        DEFERRED.with(|d| {
+            d.borrow_mut().insert(id);
+        });
+    }
     let bus = app.borrow().bus.clone();
     std::thread::spawn(move || {
         let v = f();
@@ -751,6 +762,11 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             });
             Value::Null
         }
+        // (3.3.48) Settings > Themes: what actually happens on the network, as text he can copy
+        "net-diag" => {
+            later(app, id, nova_services::diag::run);
+            Value::Null
+        }
         // (3.3.26) Settings > Themes: a theme from a file the user picked (theme_import.rs)
         "theme-import" => {
             let hwnd = app.borrow().prefs.as_ref().map(|p| p.hwnd);
@@ -931,7 +947,10 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
         SEEN.with(|s| *s.borrow_mut().entry(format!("{kind}:{channel}")).or_default() += 1);
     }
     if let Some(id) = id {
-        answer(app, id, reply);
+        let deferred = DEFERRED.with(|d| d.borrow_mut().remove(&id));
+        if !deferred {
+            answer(app, id, reply);
+        }
     }
 }
 
