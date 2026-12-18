@@ -456,9 +456,13 @@ html[lang="ar"] #themes-page .th-meta b { display: block; white-space: nowrap; o
 #themes-page #premium-themes .th-pill::after { z-index: 1; pointer-events: none; }
 #themes-page #premium-themes .th-pill b { position: relative; z-index: 3; font-size: 15px; font-weight: 700; color: var(--th-text, #ffffff); }
 #themes-page #premium-themes .th-pill > span { display: none; }
+/* the sample line is three separate boxes laid out by the flex direction, so its order cannot be
+   flipped by bidi: in Arabic the first phrase sits at the right edge, by construction */
 #themes-page .th-txt {
-  display: block; padding: 0 3px;
+  display: flex; align-items: baseline; gap: 6px; justify-content: flex-start;
+  padding: 0 3px; min-width: 0;
   font-size: 12px; color: var(--th-soft, #a5a6b0);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  unicode-bidi: plaintext; text-align: start;
+  white-space: nowrap; overflow: hidden;
 }
+#themes-page .th-txt > span { unicode-bidi: isolate; }
+#themes-page .th-txt-b { overflow: hidden; text-overflow: ellipsis; }

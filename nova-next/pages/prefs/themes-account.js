@@ -394,7 +394,7 @@
           <span class="th-mini">
             <span class="th-bar"><i class="th-tab">↓</i><i class="th-tab">◷</i><i class="th-tab on">▤</i><i class="th-tab">✎</i><i class="th-tab">⚙</i></span>
             <span class="th-pill"><b>9:41</b><span>☀ 24°</span></span>
-            <span class="th-txt" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">${t('3 downloads')} · ${t('2h 15m left')}</span>
+            <span class="th-txt" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><span class="th-txt-a">${t('3 downloads')}</span><span class="th-txt-d">·</span><span class="th-txt-b">${t('2h 15m left')}</span></span>
           </span>
         </span>
         <span class="th-meta"><b>${item.name || item.id}</b><small>${item.unlocked ? t('Unlocked') : t('Locked')}</small></span>`;
