@@ -628,3 +628,25 @@ html[data-mode="m3"] body .tm-actions { gap: 6px; }
 html[data-mode="m3"] body .tm-actions .pill { height: 30px; font-size: 12.5px; }
 html[data-mode="m3"] body #tm-reset { width: 34px; }
 html[data-mode="m3"] body .focus-btn { grid-column: 1 / -1; }
+
+/* (3.3.35) The light in the glass: a soft specular highlight that follows the cursor while it is on
+   the island, and settles back to the middle when it leaves. Nothing moves on its own - it is the
+   glass catching the light, not a decoration running in the background - and it is gone entirely
+   with animations off or the battery saver on. */
+.glint {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
+  opacity: 0;
+  /* kept under the text's own layer and never brighter than this: the light shows in the glass
+     around the words, and the clock stays crisp wherever the cursor is */
+  background:
+    radial-gradient(6% 34% at var(--gx, 50%) var(--gy, 50%),
+      rgba(255, 255, 255, .40), rgba(255, 255, 255, .14) 52%, rgba(255, 255, 255, 0) 82%),
+    radial-gradient(46% 140% at var(--gx, 50%) var(--gy, 50%),
+      rgba(255, 255, 255, .30), rgba(255, 255, 255, .09) 44%, rgba(255, 255, 255, 0) 72%);
+  mix-blend-mode: screen;
+  transition: opacity .4s var(--ease-out, ease);
+}
+#island.lit .glint { opacity: 1; }
+body.no-anim .glint, body.no-blur .glint { display: none; }
+/* the solid themes keep their own flat look: the light is for the glass */
+body.th-solid .glint { opacity: 0 !important; }

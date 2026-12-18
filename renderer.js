@@ -909,6 +909,36 @@ document.addEventListener('pointermove', (e) => {
   if (internalDrag && e.buttons === 0) internalDrag = false;
 });
 
+// (3.3.35) the light in the glass: it follows the cursor while the cursor is on the island, and
+// goes back to the middle when it leaves. The island only takes the mouse once the cursor has
+// rested on it, so this runs when he is interacting and never in the background.
+(() => {
+  if (!island) return;
+  let queued = false;
+  let gx = 50;
+  let gy = 50;
+  const off = () => island.classList.remove('lit');
+  const move = (e) => {
+    // animations off, or the battery saver (which switches them off): no light at all
+    if (state.features.noAnimations || state.features.noBlur) return;
+    const r = island.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    gx = Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100));
+    gy = Math.min(100, Math.max(0, ((e.clientY - r.top) / r.height) * 100));
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      island.style.setProperty('--gx', gx.toFixed(1) + '%');
+      island.style.setProperty('--gy', gy.toFixed(1) + '%');
+      island.classList.add('lit');
+    });
+  };
+  island.addEventListener('pointermove', move);
+  island.addEventListener('pointerleave', off);
+  window.addEventListener('island:mode', off);
+})();
+
 // ---------------- timer ----------------
 const RING = 276.46;
 
