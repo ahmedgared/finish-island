@@ -747,7 +747,7 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
                 let body = req.get("body").filter(|v| !v.is_null()).cloned();
                 // (3.3.46) the user's own address wins when the setting holds one, and the answer
                 // says which host served it (or which ones failed and how)
-                nova_services::accounts::call_via(base, path, body, token)
+                nova_services::accounts::call_via(&base, path, body, token)
             });
             Value::Null
         }
