@@ -59,7 +59,7 @@ pub fn list() -> Vec<Value> {
         // each item of the list is already the notification itself
         let id = n.Id().unwrap_or(0);
         let app_id = n.AppInfo().and_then(|a| a.AppUserModelId()).map(|s| s.to_string()).unwrap_or_default();
-        let app_name = notif
+        let app_name = n
             .AppInfo()
             .and_then(|a| a.DisplayInfo())
             .and_then(|d| d.DisplayName())
@@ -77,7 +77,7 @@ pub fn list() -> Vec<Value> {
             }
         }
         // WinRT time is 100-nanosecond ticks since 1601; the page wants unix seconds
-        let created = notif
+        let created = n
             .CreationTime()
             .map(|d| d.UniversalTime / 10_000_000 - 11_644_473_600)
             .unwrap_or(0);
