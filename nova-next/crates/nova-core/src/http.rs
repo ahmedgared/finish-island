@@ -104,7 +104,7 @@ pub fn request_progress(method: &str, url: &str, headers: &str, body: Option<&[u
             let _ = WinHttpSetOption(Some(session.0 as *const _), WINHTTP_OPTION_SECURE_PROTOCOLS, Some(&protos.to_ne_bytes()));
         }
         let _ = WinHttpSetTimeouts(session.0, timeout_ms, timeout_ms, timeout_ms, timeout_ms);
-        let conn = Handle(WinHttpConnect(session.0, &HSTRING::from(host_s), parts.nPort, 0));
+        let conn = Handle(WinHttpConnect(session.0, &HSTRING::from(host_s.clone()), parts.nPort, 0));
         if conn.0.is_null() {
             let code = windows::Win32::Foundation::GetLastError().0;
             return Err(format!("cannot connect to {host_s} (winhttp {code:#x})"));
