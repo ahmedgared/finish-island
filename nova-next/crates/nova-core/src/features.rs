@@ -191,7 +191,16 @@ pub fn pick(obj: &Value, defaults: &Map<String, Value>) -> Map<String, Value> {
             // is ~290 KB with two crops of a background image inside it, and the cap dropped the
             // whole stylesheet without a word, so the theme applied and painted nothing.
             if let Some(s) = v.as_str() {
-                if s.len() <= 524_288 && (s.is_empty() || s.starts_with("[data-theme=\"")) {
+                // (3.3.60) a pack may open with a comment or with @keyframes before the theme's own
+                // block. Requiring the very first character to be [data-theme=" dropped those
+                // stylesheets here without a word: the theme applied, nothing was painted, and the
+                // app looked dead. The block only has to be in the file.
+                let trimmed = s.trim_start();
+                let looks_like_theme = s.is_empty()
+                    || trimmed.starts_with("[data-theme=\"")
+                    || trimmed.starts_with("body[data-theme=")
+                    || s.contains("[data-theme=");
+                if s.len() <= 524_288 && looks_like_theme {
                     out.insert(k.clone(), v.clone());
                 }
             }

@@ -62,6 +62,13 @@
     '3 months, ended': '3 شهور — منتهي',
     'until': 'لحد',
     'Theme applied': 'الثيم اتفعّل',
+    'Not signed in: sign in from Settings > Themes, then tap the theme again': 'مش داخل بحساب — سجّل دخول من الإعدادات › المظاهر، وبعدها دوس على المظهر تاني',
+    'Your session has ended: sign in again, then tap the theme': 'الجلسة انتهت — سجّل دخول تاني وبعدها دوس على المظهر',
+    'Your plan is not active: activate it with a code or your account': 'اشتراكك مش ساري — فعّله بكود أو من حسابك',
+    'No connection to the themes service: try again in a moment': 'مفيش اتصال بخدمة المظاهر — جرّب تاني بعد شوية',
+    'This theme is not in the service any more': 'المظهر ده مش موجود في الخدمة خلاص',
+    'Could not fetch the theme': 'مش قادر أجيب المظهر من الخدمة',
+    'The theme file was refused: the service sent a format this version does not recognise': 'ملف المظهر مرفوض — الخدمة بعتت صيغة الإصدار ده مش فاهمها',
     'Could not fetch it': 'مش قادر أجيبه',
     'Account created. Sign in.': 'الحساب اتكريت — دوس دخول',
     'If that address has an account, the owner sends a code.': 'لو الإيميل مسجّل هيوصلك كود من صاحب التطبيق',
@@ -398,16 +405,33 @@
           </span>
         </span>
         <span class="th-meta"><b>${item.name || item.id}</b><small>${item.unlocked ? t('Unlocked') : t('Locked')}</small></span>`;
+      // (3.3.60) a tap always answers. Before this, a theme that could not be applied said nothing
+      // at all - no message, no change - and the app read as dead rather than as a locked theme.
       b.addEventListener('click', async () => {
-        if (!item.unlocked || offline) {
-          say('premium-note', offline ? t('Could not reach the themes service: the Pro themes are listed but cannot be applied right now') : t('This theme needs a live plan'));
+        const why = (msg) => say('premium-note', t(msg));
+        if (offline) { why('Could not reach the themes service: the Pro themes are listed but cannot be applied right now'); return; }
+        if (!item.unlocked) {
+          if (!features.acctToken) { why('Not signed in: sign in from Settings > Themes, then tap the theme again'); return; }
+          const me = await call('/api/me');
+          if (me.status === 401) { why('Your session has ended: sign in again, then tap the theme'); return; }
+          if (me.status === 0) { why('No connection to the themes service: try again in a moment'); return; }
+          const e = me.body && me.body.entitlement;
+          if (me.status === 200 && e && !e.active) { why('Your plan is not active: activate it with a code or your account'); return; }
+          why('This theme needs a live plan');
           return;
         }
         const css = await call('/api/theme-css?id=' + encodeURIComponent(item.id));
-        if (css.status !== 200 || !css.css) { say('premium-note', t('Could not fetch it')); return; }
+        if (css.status === 403) { why('This theme needs a live plan'); return; }
+        if (css.status === 404) { why('This theme is not in the service any more'); return; }
+        if (css.status === 0) { why('No connection to the themes service: try again in a moment'); return; }
+        if (css.status !== 200 || !css.css) { why('Could not fetch the theme'); return; }
+        if (!/^\s*(\/\*[\s\S]*?\*\/\s*)*(\[data-theme=|body\[data-theme=)/.test(css.css)) {
+          why('The theme file was refused: the service sent a format this version does not recognise');
+          return;
+        }
         window.prefs.setFeatures({ userTheme: item.id, userThemeCss: css.css, theme: 'custom' });
         grid.querySelectorAll('.th-card').forEach((c) => c.setAttribute('aria-checked', String(c === b)));
-        say('premium-note', t('Theme applied'));
+        why('Theme applied');
       });
       grid.append(b);
     }
