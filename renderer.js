@@ -631,6 +631,18 @@ function selectTab(tab) {
     b.setAttribute('aria-selected', on);
   });
   $$('.view').forEach((v) => v.classList.toggle('active', v.id === `v-${tab}`));
+  // (3.3.52) with more tabs than fit, the one he picked is brought fully into the strip
+  const picked = $(`.tab[data-tab="${tab}"]`);
+  if (picked) {
+    const seg = picked.parentElement;
+    if (seg && seg.scrollWidth > seg.clientWidth + 2) {
+      const left = picked.offsetLeft - seg.offsetLeft;
+      const right = left + picked.offsetWidth;
+      if (left < seg.scrollLeft || right > seg.scrollLeft + seg.clientWidth) {
+        seg.scrollTo({ left: left - (seg.clientWidth - picked.offsetWidth) / 2, behavior: 'smooth' });
+      }
+    }
+  }
   // (3.3.39) the player needs the room: the panel grows while its tab is open
   document.body.classList.toggle('tab-media', tab === 'media');
   // (3.3.49) the Pro area asks the service who is signed in, every time it opens

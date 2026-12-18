@@ -74,8 +74,11 @@ pub fn list() -> Vec<Value> {
         let Ok(ctrl) = (unsafe { list.GetSession(i) }) else { continue };
         let Ok(c2) = ctrl.cast::<IAudioSessionControl2>() else { continue };
         let Ok(pid) = (unsafe { c2.GetProcessId() }) else { continue };
-        // the system sounds session has no window and no useful volume row
-        if unsafe { c2.IsSystemSoundsSession() }.is_ok() {
+        // (3.3.52) the system-sounds session is the one with no process behind it. It is NOT skipped
+        // with IsSystemSoundsSession(): that answers S_OK for the system session and S_FALSE for the
+        // rest, and this binding reports both as Ok, so filtering on it dropped every session there
+        // was - the reason the mixer found nothing while Windows listed Telegram.
+        if pid == 0 {
             continue;
         }
         if out.iter().any(|v| v["pid"].as_u64() == Some(pid as u64)) {

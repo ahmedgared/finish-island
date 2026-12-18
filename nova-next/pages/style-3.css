@@ -825,3 +825,9 @@ html[lang="ar"] .sub, html[lang="ar"] .l-toast .t-label { font-weight: 400; }
 }
 #v-notif .nf-acts .nf-open { background: #a9e8ff; border-color: #a9e8ff; color: #12222a; }
 #v-notif .nf-state { font-size: 12px; color: var(--th-soft, #a5a6b0); padding: 10px 4px; text-align: center; line-height: 1.7; }
+
+/* (3.3.52) the strip has more tabs than it has room: the row scrolls, a tab never shrinks into its
+   neighbour, and the active pill is scrolled into view instead of being covered. */
+.topbar .seg { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -ms-overflow-style: none; }
+.topbar .seg::-webkit-scrollbar { display: none; height: 0; }
+.topbar .seg .tab { flex: 0 0 auto; min-width: 34px; }
