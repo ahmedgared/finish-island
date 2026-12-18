@@ -249,6 +249,11 @@
             <!-- (3.3.38) the player's own shape: the title at the top, the waveform behind a centred
                  artwork, and the transport under it with the volume on its right -->
             <div class="m-wave" aria-hidden="true"></div>
+            <!-- (3.3.40) the island's own player: a folder picked in Settings, or why it can't play -->
+            <div id="own-bar" class="own-bar" hidden>
+              <button id="own-play" class="pill small" type="button"></button>
+              <small id="own-note" class="own-note" hidden></small>
+            </div>
             <div class="m-head">
               <div class="m-text">
                 <div id="m-title" class="title" dir="auto"></div>
@@ -273,6 +278,7 @@
               </div>
 
               <div class="controls">
+                <span id="m-count" class="m-count" hidden></span>
                 <div class="transport">
                   <button data-cmd="prev" class="ctl" aria-label="Previous">
                     <svg viewBox="0 0 24 24"><path d="M6.5 5.5h2v13h-2zM20 6.2v11.6a.8.8 0 0 1-1.2.7l-8.6-5.8a.85.85 0 0 1 0-1.4l8.6-5.8a.8.8 0 0 1 1.2.7Z"/></svg>

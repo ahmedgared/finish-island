@@ -66,6 +66,8 @@ pub fn defaults() -> Map<String, Value> {
         ("gameSlow", json!(true)),    // the clock and the slides update far less often
         ("gameStats", json!(true)),   // CPU and memory in the pill while playing
         ("gameOpacity", json!(92)),   // the island's opacity while playing, percent
+        // (3.3.40) the island's own player: a folder the user picked, remembered across updates
+        ("musicFolder", json!("")),
         ("glassFreeze", json!(false)), // capture the screen only while the island is open
         ("batterySaver", json!(false)),
         ("batterySaverAt", json!(20)), // percent

@@ -691,3 +691,14 @@ body.tab-media #v-media .media { gap: 4px; padding-bottom: 6px; }
 body.tab-media #v-media .media > .art-wrap { width: 104px; height: 104px; }
 body.tab-media #v-media .media .m-wave { top: 44%; height: 52%; }
 body.tab-media #v-media .media > .m-head .title { font-size: 14px; }
+
+/* (3.3.40) the island's own player: the counter is only there when the island is the one playing,
+   and the folder line explains itself instead of showing a player that cannot play. */
+#v-media .m-count {
+  flex: none; font-size: 11px; font-weight: 600; color: var(--text-2);
+  padding: 2px 7px; border-radius: 99px; background: rgba(255, 255, 255, .06);
+}
+#v-media .own-bar { display: flex; align-items: center; gap: 8px; width: 100%; justify-content: center; padding: 2px 0; }
+#v-media .own-bar[hidden] { display: none; }
+#v-media .own-note { font-size: 11.5px; color: var(--text-2); text-align: center; }
+#v-media .own .m-wave { opacity: .35; }

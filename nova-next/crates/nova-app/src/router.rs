@@ -142,6 +142,59 @@ fn support_link(key: &str) -> Option<&'static str> {
 }
 
 /// Runs `f` on a worker thread and answers invoke `id` with its result.
+/// (3.3.40) What the island's own player can play: the audio and video files in the folder the user
+/// picked, sorted by name, plus what state the folder is in so the page can say so plainly.
+const MEDIA_EXT: &[&str] = &["mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "mp4", "m4v", "webm", "mkv", "mov"];
+
+fn url_name(n: &str) -> String {
+    let mut out = String::new();
+    for b in n.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(b as char),
+            _ => out.push_str(&format!("%{b:02X}")),
+        }
+    }
+    out
+}
+
+pub fn music_list(app: &Rc<RefCell<App>>) -> Value {
+    let folder = app.borrow().core.features.get()["musicFolder"].as_str().unwrap_or("").to_string();
+    if folder.is_empty() {
+        if let Ok(mut g) = nova_web::MEDIA_DIR.lock() {
+            *g = None;
+        }
+        return json!({ "folder": "", "state": "none", "tracks": [] });
+    }
+    let dir = std::path::PathBuf::from(&folder);
+    if !dir.is_dir() {
+        if let Ok(mut g) = nova_web::MEDIA_DIR.lock() {
+            *g = None;
+        }
+        return json!({ "folder": folder, "state": "missing", "tracks": [] });
+    }
+    if let Ok(mut g) = nova_web::MEDIA_DIR.lock() {
+        *g = Some(dir.clone());
+    }
+    let mut names: Vec<String> = std::fs::read_dir(&dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().is_file())
+        .filter_map(|e| {
+            let p = e.path();
+            let ext = p.extension()?.to_str()?.to_ascii_lowercase();
+            if !MEDIA_EXT.contains(&ext.as_str()) {
+                return None;
+            }
+            Some(p.file_name()?.to_string_lossy().to_string())
+        })
+        .collect();
+    names.sort_by_key(|n| n.to_lowercase());
+    let tracks: Vec<Value> = names.iter().map(|n| json!({ "name": n, "url": format!("{}{}__media/{}", nova_web::ORIGIN, "", url_name(n)) })).collect();
+    let state = if tracks.is_empty() { "empty" } else { "ok" };
+    json!({ "folder": folder, "state": state, "tracks": tracks })
+}
+
 fn later(app: &Rc<RefCell<App>>, id: Option<u64>, f: impl FnOnce() -> Value + Send + 'static) {
     let bus = app.borrow().bus.clone();
     std::thread::spawn(move || {
@@ -200,6 +253,22 @@ fn prefs_channel(app: &Rc<RefCell<App>>, channel: &str, args: &[Value], id: Opti
         }
         // the system bridge lives inside the app now: it's running whenever the app is
         "bridge-status" => json!({ "state": "ok", "detail": "", "engine": "built-in" }),
+        // (3.3.40) the island's own player: pick the folder, forget it, or list it
+        "music-list" => music_list(app),
+        "music-pick" => {
+            match arg0.as_str() {
+                Some("pick") => {
+                    if let Some(p) = crate::files::pick(None, "Choose a folder to play", true, None) {
+                        app.borrow_mut().core.features.set("musicFolder", json!(p));
+                    }
+                }
+                Some("clear") => app.borrow_mut().core.features.set("musicFolder", json!("")),
+                _ => {}
+            }
+            let v = music_list(app);
+            (app.borrow().core.send)("music-list", v.clone());
+            v
+        }
         "open-log" => {
             if let Some(p) = nova_core::log::path().filter(|p| p.exists()) {
                 crate::files::open(&p.to_string_lossy());
@@ -390,6 +459,22 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
     let hwnd = app.borrow().core.win.hwnd;
     let mut handled = true;
     let reply: Value = match channel.as_str() {
+        // (3.3.40) the island's own player asks what it can play, and can pick a folder too
+        "music-list" => music_list(app),
+        "music-pick" => {
+            match arg0.as_str() {
+                Some("pick") => {
+                    if let Some(p) = crate::files::pick(Some(hwnd), "Choose a folder to play", true, None) {
+                        app.borrow_mut().core.features.set("musicFolder", json!(p));
+                    }
+                }
+                Some("clear") => app.borrow_mut().core.features.set("musicFolder", json!("")),
+                _ => {}
+            }
+            let v = music_list(app);
+            (app.borrow().core.send)("music-list", v.clone());
+            v
+        }
         "drag-start" => {
             if app.borrow_mut().core.drag_start() {
                 crate::drag_timer(hwnd, true);

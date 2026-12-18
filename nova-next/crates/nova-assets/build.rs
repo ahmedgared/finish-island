@@ -188,9 +188,9 @@ const PATCHES: &[(&str, &str, &str)] = &[
     (
         "prefs/preload.js",
         "  onWidgets: on('widgets'),\n",
-        "  onWidgets: on('widgets'),\n  updateState: () => ipcRenderer.invoke('update-state'),\n  updateNow: () => ipcRenderer.send('update-now'),\n  onUpdate: on('update'),\n  checkUpdates: () => ipcRenderer.send('update-check'),\n  onUpdateCheck: on('update-check'),\n  glassState: () => ipcRenderer.invoke('glass-state'),\n  openUrl: (u) => ipcRenderer.send('open-url', u),\n",
+        "  onWidgets: on('widgets'),\n  updateState: () => ipcRenderer.invoke('update-state'),\n  updateNow: () => ipcRenderer.send('update-now'),\n  onUpdate: on('update'),\n  checkUpdates: () => ipcRenderer.send('update-check'),\n  onUpdateCheck: on('update-check'),\n  glassState: () => ipcRenderer.invoke('glass-state'),\n  openUrl: (u) => ipcRenderer.send('open-url', u),\n  musicList: () => ipcRenderer.invoke('music-list', []),\n  musicPick: (what) => ipcRenderer.invoke('music-pick', [what || 'list']),\n",
     ),
-    ("preload.js", "  onUpdate: on('update'),\n", "  onUpdate: on('update'),\n  onUpdateNow: on('update-now'),\n  onGame: on('game'),\n"),
+    ("preload.js", "  onUpdate: on('update'),\n", "  onUpdate: on('update'),\n  onUpdateNow: on('update-now'),\n  onGame: on('game'),\n  musicList: () => invoke('music-list', []),\n  musicPick: (what) => invoke('music-pick', [what || 'list']),\n  onMusicList: on('music-list'),\n"),
     // Copy the reminder (1.8.6): a button beside the card's close one (pages/views/reminders-copy.js)
     (
         "index.html",

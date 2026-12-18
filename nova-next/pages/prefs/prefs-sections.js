@@ -31,6 +31,13 @@
     'CPU and memory': 'المعالج والذاكرة',
     'Keep them in the pill while playing': 'يفضلوا ظاهرين في الشريط وانت بتلعب',
     'Island opacity': 'شفافية الجزيرة',
+    'Music folder': 'مجلد الموسيقى',
+    'Choose': 'اختار',
+    'Clear': 'مسح',
+    'No folder yet. The island plays its own music from a folder you pick here.': 'مفيش مجلد لسه. الجزيرة بتشغّل موسيقاها من مجلد تختاره من هنا.',
+    'That folder is gone: pick another one.': 'المجلد مش موجود: اختار غيره.',
+    'no audio or video in it': 'مفيش فيه صوت ولا فيديو',
+    'files': 'ملف',
     'How solid the island is while playing': 'قد إيه الجزيرة مصمتة وانت بتلعب',
     'Version': 'الإصدار',
     'Pro': 'برو',
@@ -360,6 +367,53 @@
     relabel();
   }
 
+  // ---- the music folder (3.3.40) ---------------------------------------------------------------
+  // The island's own player needs one folder to play. This row picks it, shows it, and can forget
+  // it; the choice is a setting, so it survives updates, and a folder that vanished says so.
+  function folderRow() {
+    if (document.getElementById('music-folder-row')) return;
+    const island = document.getElementById('island');
+    const card = island?.querySelector('.group .card') || island?.querySelector('.card');
+    if (!card) return;
+    const r = document.createElement('div');
+    r.className = 'row';
+    r.id = 'music-folder-row';
+    const txt = document.createElement('div');
+    txt.className = 'txt';
+    const b = document.createElement('b');
+    put(b, 'Music folder');
+    const small = document.createElement('small');
+    small.id = 'music-folder-path';
+    txt.append(b, small);
+    const btns = document.createElement('div');
+    btns.className = 'seg';
+    const pick = document.createElement('button');
+    pick.type = 'button';
+    pick.id = 'music-folder-pick';
+    put(pick, 'Choose');
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    put(clear, 'Clear');
+    btns.append(pick, clear);
+    r.append(txt, btns);
+    card.append(r);
+
+    const show = (v) => {
+      small.textContent =
+        !v || !v.folder
+          ? t('No folder yet. The island plays its own music from a folder you pick here.')
+          : v.state === 'missing'
+            ? t('That folder is gone: pick another one.')
+            : v.state === 'empty'
+              ? `${v.folder} · ${t('no audio or video in it')}`
+              : `${v.folder} · ${v.tracks.length} ${t('files')}`;
+      clear.hidden = !v || !v.folder;
+    };
+    window.prefs?.musicList?.().then(show);
+    pick.addEventListener('click', () => window.prefs?.musicPick?.('pick').then(show));
+    clear.addEventListener('click', () => window.prefs?.musicPick?.('clear').then(show));
+  }
+  window.prefs?.features?.().then(folderRow);
   window.prefs?.features?.().then(gamesPage);
   about();
   strip();

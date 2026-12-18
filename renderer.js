@@ -184,6 +184,146 @@ window.addEventListener('island:mode', (e) => {
   wave.innerHTML = `<svg viewBox="0 0 ${w} 100" preserveAspectRatio="none" aria-hidden="true">${rects}</svg>`;
 })();
 
+// ---------------- the island's own player (3.3.40) ----------------
+// A folder picked in Settings, played by the island itself: its own next and previous walk the
+// folder, and the counter is the real position out of the real total. When another app is playing,
+// this stays out of the way and the transport goes back to that app.
+state.own = { tracks: [], at: 0, folder: '', state: 'none', active: false, el: null };
+
+function ownLabel(ar, en) {
+  return document.documentElement.lang === 'ar' ? ar : en;
+}
+
+function ownPaint() {
+  const bar = $('#own-bar');
+  const note = $('#own-note');
+  const play = $('#own-play');
+  if (!bar) return;
+  const has = state.own.state === 'ok' && state.own.tracks.length > 0;
+  bar.hidden = state.own.state === 'none' || state.own.active;
+  if (play) {
+    play.hidden = !has;
+    play.textContent = ownLabel('شغّل مجلد الموسيقى', 'Play the music folder');
+  }
+  if (note) {
+    note.hidden = has || state.own.state === 'none';
+    note.textContent =
+      state.own.state === 'missing'
+        ? ownLabel('المجلد اللي اخترته مش موجود. اختار مجلد تاني من الإعدادات › الجزيرة.', 'That folder is gone. Pick another one in Settings › Island.')
+        : state.own.state === 'empty'
+          ? ownLabel('المجلد فاضي من ملفات صوت أو فيديو.', 'That folder has no audio or video in it.')
+          : '';
+  }
+  const count = $('#m-count');
+  if (count) {
+    count.hidden = !state.own.active || state.own.tracks.length === 0;
+    count.textContent = state.own.active ? `${state.own.at + 1}/${state.own.tracks.length}` : '';
+  }
+}
+
+async function ownLoad() {
+  try {
+    const r = await bridge.musicList();
+    state.own.tracks = (r && r.tracks) || [];
+    state.own.folder = (r && r.folder) || '';
+    state.own.state = (r && r.state) || 'none';
+  } catch {
+    state.own.state = 'none';
+  }
+  ownPaint();
+}
+
+function ownShow() {
+  const tr = state.own.tracks[state.own.at];
+  if (!tr) return;
+  const name = tr.name.replace(/\.[^.]+$/, '');
+  $('#m-title').textContent = $('#p-title').textContent = name;
+  $('#m-artist').textContent = $('#p-artist').textContent = state.own.folder.split(/[\\/]/).filter(Boolean).pop() || '';
+  $('#v-media').classList.remove('none');
+  $('#v-media').classList.add('own');
+  $('#m-progress').classList.remove('hidden');
+  setPlayingUI(true);
+  ownPaint();
+}
+
+function ownStart(i = 0) {
+  if (!state.own.tracks.length) return;
+  state.own.at = Math.max(0, Math.min(i, state.own.tracks.length - 1));
+  if (!state.own.el) {
+    const el = new Audio();
+    el.preload = 'auto';
+    el.addEventListener('ended', () => ownStep(1));
+    el.addEventListener('timeupdate', () => {
+      if (!state.own.active) return;
+      const d = el.duration || 0;
+      $('#m-pos').textContent = fmt(el.currentTime || 0);
+      $('#m-dur').textContent = fmt(d);
+      const f = $('#m-bar .fill');
+      if (f && d > 0) f.style.width = `${Math.min(100, (el.currentTime / d) * 100)}%`;
+    });
+    state.own.el = el;
+  }
+  state.own.active = true;
+  state.own.el.src = state.own.tracks[state.own.at].url;
+  state.own.el.play().catch(() => {});
+  ownShow();
+  render();
+}
+
+function ownStop() {
+  if (state.own.el) state.own.el.pause();
+  state.own.active = false;
+  $('#v-media').classList.remove('own');
+  ownPaint();
+}
+
+function ownStep(d) {
+  if (!state.own.active) return;
+  const next = state.own.at + d;
+  if (next < 0) {
+    state.own.el.currentTime = 0;
+    return;
+  }
+  if (next >= state.own.tracks.length) {
+    state.own.el.pause();
+    ownStop();
+    return;
+  }
+  ownStart(next);
+}
+
+function ownToggle() {
+  if (!state.own.el) return;
+  if (state.own.el.paused) state.own.el.play().catch(() => {});
+  else state.own.el.pause();
+  setPlayingUI(!state.own.el.paused);
+  render();
+}
+
+// the transport buttons: ours while the island is playing, the other app's otherwise
+document.addEventListener(
+  'click',
+  (e) => {
+    const b = e.target.closest('[data-cmd]');
+    if (!b || !state.own.active) return;
+    const c = b.dataset.cmd;
+    if (c === 'toggle') { e.stopPropagation(); e.preventDefault(); ownToggle(); }
+    else if (c === 'next') { e.stopPropagation(); e.preventDefault(); ownStep(1); }
+    else if (c === 'prev') { e.stopPropagation(); e.preventDefault(); ownStep(-1); }
+  },
+  true,
+);
+
+$('#own-play')?.addEventListener('click', () => ownStart(0));
+ownLoad();
+bridge.onMusicList?.((r) => {
+  state.own.tracks = (r && r.tracks) || [];
+  state.own.folder = (r && r.folder) || '';
+  state.own.state = (r && r.state) || 'none';
+  if (state.own.active && !state.own.tracks.length) ownStop();
+  ownPaint();
+});
+
 // ---------------- game mode (3.3.38) ----------------
 // The main process watches the window in front (twice a second, fullscreen is the signal) and
 // says when a game is up. What the island does about it is decided here, from the settings:
@@ -695,6 +835,9 @@ bridge.onMedia((m) => {
   } else if (lock && m.playing === lock.value) {
     state.playLock = null;
   }
+  // (3.3.40) someone else is playing: the island stops being the player and the transport
+  // belongs to that app again, which is what the counter disappearing means
+  if (m.has && m.playing && state.own.active) ownStop();
   state.media = m;
   state.mediaAt = performance.now();
   state.mediaFront = isMediaInFront(m);

@@ -21,6 +21,59 @@ fn err<E: std::fmt::Debug>(e: E) -> String {
 
 pub const ORIGIN: &str = "https://nova.island/";
 
+/// (3.3.40) The island's own player: the folder the user picked in Settings. Files in it are served
+/// under `__media/` so the page can play them with an ordinary <audio>/<video> element. It is set by
+/// the app whenever the setting changes, and cleared the moment the folder is gone.
+pub static MEDIA_DIR: std::sync::Mutex<Option<std::path::PathBuf>> = std::sync::Mutex::new(None);
+
+/// "a%20b.mp3" -> "a b.mp3"
+fn pct_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out: Vec<u8> = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
+                out.push(v);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).to_string()
+}
+
+/// One file out of the music folder, or None when there is no folder, no file, or the path escapes it.
+fn media_response(env: &ICoreWebView2Environment, name: &str) -> Option<ICoreWebView2WebResourceResponse> {
+    let dir = MEDIA_DIR.lock().ok()?.clone()?;
+    let base = dir.canonicalize().ok()?;
+    let file = dir.join(name).canonicalize().ok()?;
+    if !file.starts_with(&base) || !file.is_file() {
+        return None;
+    }
+    let bytes = std::fs::read(&file).ok()?;
+    let ext = file.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    let mime = match ext.as_str() {
+        "mp3" => "audio/mpeg",
+        "m4a" | "aac" => "audio/mp4",
+        "wav" => "audio/wav",
+        "flac" => "audio/flac",
+        "ogg" | "opus" => "audio/ogg",
+        "mp4" | "m4v" => "video/mp4",
+        "webm" => "video/webm",
+        "mkv" => "video/x-matroska",
+        "mov" => "video/quicktime",
+        _ => "application/octet-stream",
+    };
+    unsafe {
+        let stream = SHCreateMemStream(Some(&bytes));
+        env.CreateWebResourceResponse(stream.as_ref(), 200, &HSTRING::from("OK"), &HSTRING::from(format!("Content-Type: {mime}\r\nCache-Control: no-store\r\nAccept-Ranges: none")))
+            .ok()
+    }
+}
+
 /// (1.8.7) The adhan the pages play at https://nova.island/adhan-audio (and the Fajr one at
 /// /adhan-fajr-audio): a file the user chose (nova-app adhan.rs), or Nova's own
 /// (sounds/adhan.mp3, sounds/adhan-fajr.mp3) when None. Fajr without either: the other adhan.
@@ -275,6 +328,15 @@ impl Page {
                         let uri = CoTaskMemPWSTR::from(uri).to_string();
                         let path = uri.strip_prefix(ORIGIN).unwrap_or("").split(['?', '#']).next().unwrap_or("");
                         let path = if path.is_empty() { "index.html" } else { path };
+                        // (3.3.40) the island's own player reads its files from the picked folder
+                        if let Some(name) = path.strip_prefix("__media/") {
+                            let response = match media_response(&env, &pct_decode(name)) {
+                                Some(r) => r,
+                                None => env.CreateWebResourceResponse(None, 404, &HSTRING::from("Not Found"), &HSTRING::new())?,
+                            };
+                            args.SetResponse(&response)?;
+                            return Ok(());
+                        }
                         let found = if path == "adhan-audio" || path == "adhan-fajr-audio" { adhan_audio(path == "adhan-fajr-audio") } else { nova_assets::get(path).map(|(b, m)| (std::borrow::Cow::Borrowed(b), m)) };
                         let response = match found {
                             Some((bytes, mime)) => {
