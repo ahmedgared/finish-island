@@ -17,6 +17,7 @@ mod btscan;
 mod bus;
 mod core;
 mod files;
+mod game;
 mod glass;
 mod idle_test;
 mod island;
@@ -97,6 +98,8 @@ fn restart_self(why: &str) {
 pub struct App {
     pub core: core::Core,
     pub glass: glass::Glass,
+    /// (3.3.38) game mode's watch on the window in front
+    pub game: game::Watch,
     pub env: Option<ICoreWebView2Environment>,
     pub page: Option<Rc<Page>>,
     pub sys: Sender<String>,
@@ -371,6 +374,16 @@ extern "system" fn wndproc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                         let mut s = a.borrow_mut();
                         let was = s.core.active();
                         s.core.poll_cursor();
+                        // (3.3.38) game mode: a fullscreen window in front, twice a second at most
+                        if s.game.poll().is_some() {
+                            // gameMode off: the watch keeps running so turning it on is instant,
+                            // but the island is told nothing and behaves as it always did
+                            let on = s.game.on;
+                            let wanted = s.core.features.get()["gameMode"].as_bool().unwrap_or(true);
+                            if wanted {
+                                (s.core.send)("game", serde_json::json!({ "on": on }));
+                            }
+                        }
                         let now = s.core.active();
                         let next = s.core.next_poll_ms();
                         drop(s);
@@ -852,7 +865,7 @@ fn run() -> Result<(), String> {
     let tasks = nova_services::tasks::Tasks::new(ctx.clone());
     let app_notify = nova_services::appnotify::AppNotify::new(ctx.clone());
     let shots = nova_services::screenshot::Screenshots::new(ctx.clone(), shelf.clone());
-    let app_rc = Rc::new(RefCell::new(App { core: core::Core::new(win, send, Store::new(dir.clone()), features), glass: glass::Glass::new(), env: None, page: None, sys, sys_lines: line_rx, bus, bus_rx, shared_features, system, prayer, network, privacy, apps, shelf, downloads, news, calendar, plugins, shots, updater, app_notify, prefs: None, radio: None, tasks_win: None, tasks, radio_now: serde_json::json!({}), clip_seq: None }));
+    let app_rc = Rc::new(RefCell::new(App { core: core::Core::new(win, send, Store::new(dir.clone()), features), game: game::Watch::new(), glass: glass::Glass::new(), env: None, page: None, sys, sys_lines: line_rx, bus, bus_rx, shared_features, system, prayer, network, privacy, apps, shelf, downloads, news, calendar, plugins, shots, updater, app_notify, prefs: None, radio: None, tasks_win: None, tasks, radio_now: serde_json::json!({}), clip_seq: None }));
     APP.with(|a| *a.borrow_mut() = Some(app_rc.clone()));
 
     // HardwareMediaKeyHandling off, like nova.js: the island's own audio (Quran Radio, the adhan)

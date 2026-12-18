@@ -18,6 +18,20 @@
     'About': 'حول',
     'Support': 'الدعم',
     'Credits': 'الحقوق',
+    'Games': 'الألعاب',
+    'Game mode': 'وضع الألعاب',
+    'A fullscreen window in front counts as a game': 'أي نافذة ملء الشاشة في المقدمة بتتحسب لعبة',
+    'While playing': 'أثناء اللعب',
+    'Shrink the island': 'تصغير الجزيرة',
+    'A dot only': 'نقطة بس',
+    'Mute the island': 'اسكت تنبيهات الجزيرة',
+    'No download, network or battery cards while a game is up': 'مفيش كروت تحميل أو شبكة أو بطارية وانت بتلعب',
+    'Update less often': 'قلّل التحديثات',
+    'The clock and the slides change far less while playing': 'الساعة والشرائح بتتغير أقل بكتير وانت بتلعب',
+    'CPU and memory': 'المعالج والذاكرة',
+    'Keep them in the pill while playing': 'يفضلوا ظاهرين في الشريط وانت بتلعب',
+    'Island opacity': 'شفافية الجزيرة',
+    'How solid the island is while playing': 'قد إيه الجزيرة مصمتة وانت بتلعب',
     'Version': 'الإصدار',
     'Pro': 'برو',
     'Nova Pro': 'Finish Island برو',
@@ -49,11 +63,12 @@
     alerts: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
     connections: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/>',
     plugins: '<path d="M19.4 13.6a2.4 2.4 0 1 0 0-3.2H18V7a1 1 0 0 0-1-1h-3.4V4.6a2.4 2.4 0 1 0-3.2 0V6H7a1 1 0 0 0-1 1v3.4H4.6a2.4 2.4 0 1 0 0 3.2H6V17a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3.4Z"/>',
+    games: '<path d="M7 12h4M9 10v4M15.5 12h.01M17.5 14h.01"/><rect x="2" y="6" width="20" height="12" rx="4"/>',
     about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
     support: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5C2 10.8 3.5 12.5 5 14l7 7Z"/>',
     credits: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   };
-  const ORDER = ['general', 'island', 'themes-page', 'faith', 'alerts', 'connections', 'plugins', 'about', 'support', 'credits'];
+  const ORDER = ['general', 'island', 'themes-page', 'faith', 'alerts', 'games', 'connections', 'plugins', 'about', 'support', 'credits'];
 
   const labelOf = (p) => (p.querySelector('h1')?.textContent || p.id).trim();
 
@@ -226,6 +241,122 @@
     });
   }
 
+  // ---- the Games page (3.3.38) ----------------------------------------------------------------
+  // Every row here changes what the island does while a game is up. Nothing is a placeholder: the
+  // detection is in nova-app/game.rs, the behaviour is in renderer.js, and each row is one of the
+  // six settings that drive it.
+  function gamesPage(features) {
+    if (document.getElementById('games')) return;
+    const page = document.createElement('section');
+    page.id = 'games';
+    page.className = 'page';
+    const h1 = document.createElement('h1');
+    put(h1, 'Games');
+    page.append(h1);
+
+    const sw = (key, title, note, on) => {
+      const r = document.createElement('label');
+      r.className = 'row';
+      const txt = document.createElement('div');
+      txt.className = 'txt';
+      const b = document.createElement('b');
+      put(b, title);
+      txt.append(b);
+      if (note) {
+        const small = document.createElement('small');
+        put(small, note);
+        txt.append(small);
+      }
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.className = 'sw';
+      input.checked = !!on;
+      input.addEventListener('change', () => window.prefs.setFeatures({ [key]: input.checked }));
+      r.append(txt, input);
+      return r;
+    };
+
+    const g1 = document.createElement('div');
+    g1.className = 'group';
+    const c1 = document.createElement('div');
+    c1.className = 'card';
+    c1.append(sw('gameMode', 'Game mode', 'A fullscreen window in front counts as a game', features.gameMode !== false));
+    // what it does about it
+    const actionRow = document.createElement('div');
+    actionRow.className = 'row';
+    const at = document.createElement('div');
+    at.className = 'txt';
+    const ab = document.createElement('b');
+    put(ab, 'While playing');
+    at.append(ab);
+    const seg = document.createElement('div');
+    seg.className = 'seg';
+    seg.setAttribute('role', 'radiogroup');
+    for (const [value, key] of [['compact', 'Shrink the island'], ['dot', 'A dot only']]) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('role', 'radio');
+      put(btn, key);
+      const on = (features.gameAction || 'compact') === value;
+      btn.setAttribute('aria-checked', String(on));
+      btn.addEventListener('click', () => {
+        window.prefs.setFeatures({ gameAction: value });
+        for (const b of seg.querySelectorAll('button')) b.setAttribute('aria-checked', String(b === btn));
+      });
+      seg.append(btn);
+    }
+    actionRow.append(at, seg);
+    c1.append(actionRow);
+    g1.append(c1);
+    page.append(g1);
+
+    const g2 = document.createElement('div');
+    g2.className = 'group';
+    const c2 = document.createElement('div');
+    c2.className = 'card';
+    c2.append(sw('gameQuiet', 'Mute the island', 'No download, network or battery cards while a game is up', features.gameQuiet !== false));
+    c2.append(sw('gameSlow', 'Update less often', 'The clock and the slides change far less while playing', features.gameSlow !== false));
+    c2.append(sw('gameStats', 'CPU and memory', 'Keep them in the pill while playing', features.gameStats !== false));
+    // opacity
+    const opRow = document.createElement('div');
+    opRow.className = 'row';
+    const ot = document.createElement('div');
+    ot.className = 'txt';
+    const ob = document.createElement('b');
+    put(ob, 'Island opacity');
+    const os = document.createElement('small');
+    put(os, 'How solid the island is while playing');
+    ot.append(ob, os);
+    const stepper = document.createElement('div');
+    stepper.className = 'stepper';
+    const minus = document.createElement('button');
+    minus.type = 'button';
+    minus.textContent = '−';
+    const out = document.createElement('output');
+    const plus = document.createElement('button');
+    plus.type = 'button';
+    plus.textContent = '+';
+    let value = Number(features.gameOpacity) || 92;
+    const show = () => { out.textContent = `${value}%`; };
+    const set = (v) => { value = Math.min(100, Math.max(40, v)); show(); window.prefs.setFeatures({ gameOpacity: value }); };
+    minus.addEventListener('click', () => set(value - 10));
+    plus.addEventListener('click', () => set(value + 10));
+    show();
+    stepper.append(minus, out, plus);
+    opRow.append(ot, stepper);
+    c2.append(opRow);
+    g2.append(c2);
+    page.append(g2);
+
+    // where the page goes: after Alerts, where the strip lists it
+    const alerts = document.getElementById('alerts');
+    if (alerts && alerts.parentElement) alerts.after(page);
+    else content.append(page);
+    strip(); // the page exists now, so the strip can list it
+    relabel();
+  }
+
+  window.prefs?.features?.().then(gamesPage);
   about();
   strip();
   // the pages write their own words when the language changes: the strip follows

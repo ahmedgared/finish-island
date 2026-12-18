@@ -166,6 +166,35 @@ window.addEventListener('island:mode', (e) => {
   if (e.detail.mode === 'compact') fitCompactTitle();
 });
 
+// ---------------- game mode (3.3.38) ----------------
+// The main process watches the window in front (twice a second, fullscreen is the signal) and
+// says when a game is up. What the island does about it is decided here, from the settings:
+// shrink, go quiet, update less, and keep the CPU and memory in view.
+state.game = { on: false };
+function gameOpacity() {
+  const v = Number(feat('gameOpacity'));
+  document.body.style.setProperty('--game-op', String((Number.isFinite(v) && v > 0 ? v : 92) / 100));
+}
+bridge.onGame?.((g) => {
+  const on = !!(g && g.on);
+  if (on === state.game.on) return;
+  state.game.on = on;
+  document.body.classList.toggle('gaming', on);
+  document.body.classList.toggle('game-dot', on && feat('gameAction') === 'dot');
+  if (on) {
+    gameOpacity();
+    if (feat('gameStats')) {
+      const stats = [...$$('.info-slide')].findIndex((s) => s.querySelector('#i-cpu'));
+      if (stats >= 0) showSlide(stats);
+    }
+    if (feat('gameSlow')) tickClock(true);
+  } else {
+    showSlide(0);
+    tickClock(true);
+  }
+  render();
+});
+
 // ---------------- hover (main process polls the cursor with hover intent) ----------------
 let hoverTimer = null;
 bridge.onHover((v) => {
@@ -457,12 +486,17 @@ function tickClock() {
   $('#v-day').textContent = d.toLocaleDateString([], { weekday: 'short', day: 'numeric' });
 }
 tickClock();
-setInterval(tickClock, 5000);
+setInterval(() => {
+  // (3.3.38) a game is up: the clock has no reason to be written twelve times a minute
+  if (state.game && state.game.on && feat('gameSlow')) return;
+  tickClock();
+}, 5000);
 
 // ---------------- idle pill: rotates clock/weather, CPU/RAM and the next prayer ----------------
 let infoSlide = 0;
 setInterval(() => {
   if (lastMode !== 'idle') return;
+  if (state.game && state.game.on) return;
   showSlide(infoSlide + 1);
 }, 6000);
 
@@ -824,6 +858,8 @@ function handleBrightness(m) {
 let toastTimer = null;
 // state.toastAction: what a click on the current toast does (set right after showToast)
 function showToast(kind, label, value, pct, ms = 3200) {
+  // (3.3.38) playing, and notifications are muted: the toast never appears
+  if (state.game && state.game.on && feat('gameQuiet')) return;
   state.toastAction = null;
   const t = $('.l-toast');
   t.className = `layer l-toast ${kind}`;

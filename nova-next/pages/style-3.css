@@ -629,3 +629,11 @@ html[data-mode="m3"] body .tm-actions .pill { height: 30px; font-size: 12.5px; }
 html[data-mode="m3"] body #tm-reset { width: 34px; }
 html[data-mode="m3"] body .focus-btn { grid-column: 1 / -1; }
 
+
+/* (3.3.38) Game mode: while a fullscreen game is in front the pill shrinks to what a player needs,
+   and goes quiet. The size comes from the same variables the idle pill uses, so the window itself
+   follows the island down. */
+body.gaming #island.idle, body.gaming #island.compact { --w: 176px; --h: 32px; --r: 16px; }
+body.gaming.game-dot #island.idle, body.gaming.game-dot #island.compact { --w: 44px; --h: 10px; --r: 5px; }
+body.gaming.game-dot #island .info-slide, body.gaming.game-dot #island .idle-wrap { opacity: 0; transition: opacity .2s; }
+body.gaming #island .clip { opacity: var(--game-op, .92); transition: opacity .3s; }

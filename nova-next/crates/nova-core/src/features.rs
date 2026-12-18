@@ -58,6 +58,14 @@ pub fn defaults() -> Map<String, Value> {
         // performance (the battery saver turns all three on while the battery is low)
         ("noBlur", json!(false)), // solid island, no screen capture at all
         ("noAnimations", json!(false)),
+        // (3.3.38) game mode: a fullscreen window in front is a game. "gameAction" is what the
+        // island does while it is on - "compact" (a small pill) or "dot" (as small as it goes).
+        ("gameMode", json!(true)),
+        ("gameAction", json!("compact")),
+        ("gameQuiet", json!(true)),   // no island notifications while playing
+        ("gameSlow", json!(true)),    // the clock and the slides update far less often
+        ("gameStats", json!(true)),   // CPU and memory in the pill while playing
+        ("gameOpacity", json!(92)),   // the island's opacity while playing, percent
         ("glassFreeze", json!(false)), // capture the screen only while the island is open
         ("batterySaver", json!(false)),
         ("batterySaverAt", json!(20)), // percent
