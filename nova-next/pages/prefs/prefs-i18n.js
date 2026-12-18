@@ -42,6 +42,8 @@
     'You have the latest version': 'لديك أحدث إصدار',
     'A new version is ready': 'إصدار جديد جاهز',
     "Couldn't check. Check your internet connection and try again": 'تعذّر البحث. تأكد من اتصالك بالإنترنت وحاول مرة أخرى',
+    '3 downloads': '٣ تنزيلات',
+    '2h 15m left': 'باقي ٢س ١٥د',
     "Couldn't reach the update server. Check your internet connection and try again": 'مش قادر أوصل لسيرفر التحديث. اتأكد من اتصالك بالإنترنت وحاول تاني',
     'The update server answered with an error': 'سيرفر التحديث رد بخطأ',
     'The download stopped before the whole file arrived, so nothing was installed': 'التنزيل وقف قبل ما الملف يكتمل، فمافيش حاجة اتثبتت',

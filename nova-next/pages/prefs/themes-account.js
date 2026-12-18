@@ -30,6 +30,8 @@
     'Password needs 8 characters and a number': 'كلمة السر لازم 8 حروف على الأقل وفيها رقم',
     'Could not reach the service': 'مش قادر أوصل للسيرفيس',
     'Paid themes': 'ثيمات مدفوعة',
+    '3 downloads': '٣ تنزيلات',
+    '2h 15m left': 'باقي ٢س ١٥د',
     'The service could not be reached': 'مفيش اتصال بالسيرفر',
     'No connection to the service: the Pro themes are listed but cannot be applied right now': 'مفيش اتصال بالسيرفر: الثيمات المدفوعة ظاهرة بس مش هتتطبق دلوقتي',
     'Test the connection': 'اختبر الاتصال',
@@ -385,7 +387,16 @@
       b.setAttribute('role', 'radio');
       b.dataset.premium = item.id;
       b.setAttribute('aria-checked', 'false');
-      b.innerHTML = `<span class="th-stage" data-theme="${item.id}"><span class="th-pill"><b>9:41</b><span>☀ 24°</span></span></span>
+      // (3.3.59) a card is a miniature of the island in that theme: the tab strip with its active
+      // tab in the theme's accent, the pill with a time (and the mascot, where the theme has one),
+      // and a line of sample text. A coloured pill alone made every theme look like every other.
+      b.innerHTML = `<span class="th-stage" data-theme="${item.id}">
+          <span class="th-mini">
+            <span class="th-bar"><i class="th-tab">↓</i><i class="th-tab">◷</i><i class="th-tab on">▤</i><i class="th-tab">✎</i><i class="th-tab">⚙</i></span>
+            <span class="th-pill"><b>9:41</b><span>☀ 24°</span></span>
+            <span class="th-txt">${t('3 downloads')} · ${t('2h 15m left')}</span>
+          </span>
+        </span>
         <span class="th-meta"><b>${item.name || item.id}</b><small>${item.unlocked ? t('Unlocked') : t('Locked')}</small></span>`;
       b.addEventListener('click', async () => {
         if (!item.unlocked || offline) {
