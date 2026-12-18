@@ -57,9 +57,8 @@ pub fn list() -> Vec<Value> {
     let Ok(list) = l.GetNotificationsAsync(NotificationKinds::Toast).and_then(block) else { return out };
     for n in list {
         // each item of the list is already the notification itself
-        let notif = n;
         let id = n.Id().unwrap_or(0);
-        let app_id = notif.AppInfo().and_then(|a| a.AppUserModelId()).map(|s| s.to_string()).unwrap_or_default();
+        let app_id = n.AppInfo().and_then(|a| a.AppUserModelId()).map(|s| s.to_string()).unwrap_or_default();
         let app_name = notif
             .AppInfo()
             .and_then(|a| a.DisplayInfo())
@@ -68,7 +67,7 @@ pub fn list() -> Vec<Value> {
             .unwrap_or_else(|_| app_id.clone());
         // the toast's own text lines: title first, then the body
         let mut lines: Vec<String> = Vec::new();
-        if let Ok(binding) = notif.Notification().and_then(|t| t.Visual()).and_then(|v| v.GetBinding(&HSTRING::from(KnownNotificationBindings::ToastGeneric()?))) {
+        if let Ok(binding) = n.Notification().and_then(|t| t.Visual()).and_then(|v| v.GetBinding(&HSTRING::from(KnownNotificationBindings::ToastGeneric()?))) {
             if let Ok(texts) = binding.GetTextElements() {
                 for t in texts {
                     if let Ok(s) = t.Text() {
