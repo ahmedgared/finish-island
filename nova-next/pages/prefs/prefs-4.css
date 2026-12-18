@@ -213,24 +213,27 @@ body:not(.searching) .page.on { display: block; }
 #un-open, #un-bar { white-space: nowrap; }
 
 /* ---- 3.3.37: a strip of sections, the way Nova's Settings does it ---- */
+/* (3.3.38) icons only, centred; the one that is open carries its name inside the pill */
 .sections {
-  flex: none; display: flex; gap: 4px; align-items: stretch;
+  flex: none; display: flex; gap: 6px; align-items: stretch; justify-content: center;
   padding: 8px 12px; background: var(--side); border-bottom: 1px solid var(--stroke);
   overflow-x: auto; scrollbar-width: none;
 }
 .sections::-webkit-scrollbar { display: none; }
 .sec {
-  flex: none; display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px;
-  border-radius: 9px; color: var(--text-2); font-size: 12.5px; font-weight: 600;
-  transition: background .15s, color .15s;
+  flex: none; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 11px;
+  border-radius: 10px; color: var(--text-2); font-size: 12.5px; font-weight: 600;
+  transition: background .15s, color .15s, padding .15s;
 }
-.sec svg { width: 16px; height: 16px; flex: none; }
+.sec svg { width: 17px; height: 17px; flex: none; }
+.sec .sec-name { display: none; white-space: nowrap; }
 .sec:hover { color: var(--text-1); background: rgba(255, 255, 255, .05); }
 .sec.on {
-  color: var(--text-1);
+  color: var(--text-1); padding: 0 14px;
   background: color-mix(in srgb, var(--accent) 24%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 42%, transparent);
 }
+.sec.on .sec-name { display: inline; }
 .topbar { padding-bottom: 8px; }
 
 /* the About page's own head: the app, and its version */

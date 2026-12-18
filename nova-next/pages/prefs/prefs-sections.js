@@ -93,8 +93,12 @@
       b.setAttribute('role', 'tab');
       b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id] || ICONS.general}</svg>`;
       const name = document.createElement('b');
+      name.className = 'sec-name';
       name.textContent = t(labelOf(page));
       b.append(name);
+      // (3.3.38) an icon on its own says nothing until you hover it
+      b.title = name.textContent;
+      b.setAttribute('aria-label', name.textContent);
       b.addEventListener('click', () => open(id));
       nav.append(b);
     }
