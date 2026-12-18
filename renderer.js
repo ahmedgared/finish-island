@@ -633,6 +633,67 @@ function selectTab(tab) {
   $$('.view').forEach((v) => v.classList.toggle('active', v.id === `v-${tab}`));
   // (3.3.39) the player needs the room: the panel grows while its tab is open
   document.body.classList.toggle('tab-media', tab === 'media');
+  // (3.3.49) the Pro area asks the service who is signed in, every time it opens
+  if (tab === 'pro') refreshPro();
+}
+
+// ---------------- pro ----------------
+// (3.3.49) its own area: the plan and the days left, or plainly that nobody is signed in. It reads
+// the account the Settings page signed in; it never guesses a plan and never shows a fake number.
+const PLAN_NAME = { '3m': '٣ شهور', year: 'سنة', trial: 'تجربة', lifetime: 'مدى الحياة', custom: 'مخصص' };
+
+function proLeft(expires) {
+  if (!expires) return 'مدى الحياة';
+  const ms = new Date(expires).getTime() - Date.now();
+  const days = Math.ceil(ms / 86400000);
+  if (days <= 0) return 'منتهي';
+  if (days === 1) return 'يوم واحد';
+  if (days === 2) return 'يومين';
+  if (days <= 10) return `${days} أيام`;
+  return `${days} يوم`;
+}
+
+async function refreshPro() {
+  const stateEl = $('#pro-state');
+  const planEl = $('#pro-plan');
+  const leftEl = $('#pro-left');
+  const mailEl = $('#pro-mail');
+  const hint = $('#pro-hint');
+  if (!stateEl) return;
+  const token = state.features?.acctToken || '';
+  const mail = state.features?.acctEmail || '';
+  if (!token) {
+    stateEl.textContent = 'مش مسجل دخول';
+    stateEl.dataset.on = '0';
+    planEl.textContent = '—';
+    leftEl.textContent = '—';
+    mailEl.textContent = '—';
+    if (hint) hint.textContent = 'سجّل من الإعدادات › المظاهر عشان تشوف خطتك والباقي لها';
+    return;
+  }
+  stateEl.textContent = 'جاري التحقق…';
+  let r = null;
+  try {
+    // a harness hook: the render scripts stand in for the account service, nothing else uses it
+    r = await (window.__acctCall || bridge.acctCall)({ path: '/api/me', body: null, token });
+  } catch { r = null; }
+  const e = r?.body?.entitlement;
+  if (!r || r.status !== 200 || !e) {
+    stateEl.textContent = r && r.status === 0 ? 'مفيش اتصال بالسيرفر' : 'مش قادر أقرأ الاشتراك';
+    stateEl.dataset.on = '0';
+    planEl.textContent = '—';
+    leftEl.textContent = '—';
+    mailEl.textContent = mail || '—';
+    if (hint) hint.textContent = r?.detail || 'جرّب تاني من الإعدادات › المظاهر › اختبر الاتصال';
+    return;
+  }
+  const live = !!e.active;
+  stateEl.textContent = live ? 'الاشتراك شغال' : (e.plan ? 'الاشتراك منتهي' : 'مفيش اشتراك');
+  stateEl.dataset.on = live ? '1' : '0';
+  planEl.textContent = e.plan ? (PLAN_NAME[e.plan] || e.plan) : 'مفيش';
+  leftEl.textContent = live ? proLeft(e.expires_at) : '—';
+  mailEl.textContent = mail || '—';
+  if (hint) hint.textContent = live ? 'الثيمات المدفوعة والأشكال الجديدة كلها مفتوحة' : 'فعّل من الإعدادات › المظاهر بكود أو بحسابك';
 }
 
 // ---------------- clock ----------------
@@ -1301,6 +1362,8 @@ bridge.onSaver((s) => showToast('saver', s.on ? 'Battery saver is on' : 'Battery
 bridge.onVisibility((v) => { state.visible = !!v; });
 bridge.features().then(applyFeatures);
 $('#open-settings').addEventListener('click', () => bridge.openSettings());
+// (3.3.49) the Pro area's button opens the page that manages the subscription
+$('#pro-open')?.addEventListener('click', () => bridge.openSettings());
 
 selectTab('media');
 drawTimer();

@@ -723,3 +723,29 @@ html[lang="ar"] textarea {
 /* body and values: Regular; names and titles: Medium; headings: Bold */
 html[lang="ar"] .title, html[lang="ar"] #i-time { font-weight: 500; }
 html[lang="ar"] .sub, html[lang="ar"] .l-toast .t-label { font-weight: 400; }
+
+/* (3.3.49) the island's own Pro area: the plan and the days left, in the panel's language */
+#v-pro .pro-view { display: flex; flex-direction: column; gap: 10px; padding: 2px 2px 0; direction: rtl; }
+#v-pro .pro-view-head { display: flex; align-items: center; gap: 9px; }
+#v-pro .pro-view-badge {
+  font-size: 11px; font-weight: 800; letter-spacing: .2px; padding: 3px 9px; border-radius: 99px;
+  color: #2a2213; background: linear-gradient(180deg, #f6dda4, #e8c274);
+}
+#v-pro #pro-state { font-size: 13.5px; font-weight: 700; color: var(--th-text, #f2f2f5); }
+#v-pro #pro-state[data-on="1"] { color: #9fe3c0; }
+#v-pro #pro-state[data-on="0"] { color: var(--th-soft, #a5a6b0); }
+#v-pro .pro-view-rows { display: flex; flex-direction: column; gap: 6px; }
+#v-pro .pro-view-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 7px 11px; border-radius: 11px;
+  background: color-mix(in srgb, var(--th-prev, #1b1c22) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--th-line, #ffffff) 22%, transparent);
+}
+#v-pro .pro-view-row span { font-size: 12px; color: var(--th-soft, #a5a6b0); font-weight: 500; }
+#v-pro .pro-view-row b { font-size: 13px; font-weight: 700; color: var(--th-text, #f2f2f5); }
+#v-pro .pro-view-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#v-pro .pro-view-btn {
+  padding: 6px 13px; border-radius: 10px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+  color: #12222a; background: #a9e8ff; border: 1px solid #a9e8ff;
+}
+#v-pro .pro-view-hint { font-size: 11.5px; color: var(--th-soft, #a5a6b0); }

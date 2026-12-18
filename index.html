@@ -222,6 +222,9 @@
             <button role="tab" data-tab="bt" class="tab" aria-label="Bluetooth">
               <svg class="s" viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg><span>Bluetooth</span>
             </button>
+            <button role="tab" data-tab="pro" class="tab" aria-label="Pro">
+              <svg class="s" viewBox="0 0 24 24"><path d="m12 3 2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.4l6.1-.8Z"/></svg><span>Pro</span>
+            </button>
             <button role="tab" data-tab="system" class="tab" aria-label="System">
               <svg class="s" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span>System</span>
             </button>
@@ -533,6 +536,24 @@
               <button class="pill small" id="bt-open">إعدادات البلوتوث</button></div>
             <div class="bt-list" id="bt-list"></div>
             <div class="bt-note" id="bt-note" hidden></div>
+          </div>
+        </section>
+        <!-- (3.3.49) a Pro area of its own: the plan, the days left, and nothing else -->
+        <section id="v-pro" class="view" role="tabpanel" dir="rtl" lang="ar">
+          <div class="pro-view">
+            <div class="pro-view-head">
+              <span class="pro-view-badge">★ برو</span>
+              <b id="pro-state">جاري التحقق…</b>
+            </div>
+            <div class="pro-view-rows">
+              <div class="pro-view-row"><span>الخطة</span><b id="pro-plan">—</b></div>
+              <div class="pro-view-row"><span>الباقي</span><b id="pro-left">—</b></div>
+              <div class="pro-view-row"><span>الحساب</span><b id="pro-mail" dir="ltr">—</b></div>
+            </div>
+            <div class="pro-view-foot">
+              <button id="pro-open" class="pro-view-btn">إدارة الاشتراك</button>
+              <span id="pro-hint" class="pro-view-hint">الثيمات المدفوعة والأشكال الجديدة كلها جوه الاشتراك</span>
+            </div>
           </div>
         </section>
         <section id="v-system" class="view" role="tabpanel">
