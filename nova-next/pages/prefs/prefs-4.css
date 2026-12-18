@@ -250,3 +250,34 @@ body:not(.searching) .page.on { display: block; }
   font-size: 10px; font-weight: 700; letter-spacing: .04em; vertical-align: 1px;
   color: #3a2a05; background: linear-gradient(180deg, #ffd479, #f0a93c);
 }
+
+/* (3.3.41) the themes page, laid out the way the reference page is: a tight four-column grid of
+   mini island previews, the name under each card, only the active one outlined, and nothing
+   between the cards but the gutters. Colours are untouched - this is layout only. */
+#themes-page .themes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+#themes-page .th-card {
+  display: flex; flex-direction: column; gap: 5px; padding: 0; border: 0; background: none;
+  border-radius: 0; box-shadow: none; transform: none; align-items: stretch; text-align: center;
+}
+#themes-page .th-card:hover { transform: none; border: 0; }
+#themes-page .th-stage {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  height: 62px; border-radius: 12px; border: 1px solid var(--stroke);
+  background: var(--surface); overflow: hidden;
+}
+#themes-page .th-card[aria-checked="true"] .th-stage {
+  border-color: transparent; box-shadow: 0 0 0 2px var(--accent);
+}
+#themes-page .th-stage .th-pill { transform: scale(.66); }
+#themes-page .th-stage .th-check { display: none; }
+#themes-page .th-meta { display: block; }
+#themes-page .th-meta b { font-size: 11.5px; font-weight: 600; }
+#themes-page .th-meta small, #themes-page .th-meta em { display: none; }
+#themes-page #premium-themes .th-card .th-stage::after {
+  content: '+ PRO'; position: absolute; top: 4px; inset-inline-start: 5px;
+  font-size: 9px; font-weight: 700; letter-spacing: .2px; padding: 2px 5px; border-radius: 6px;
+  background: var(--accent); color: #08101c;
+}
+/* one pill per card, the way the reference has it, a little larger now that it is alone */
+#themes-page .th-stage .th-pill.wide { display: none; }
+#themes-page .th-stage .th-pill { transform: scale(.92); }

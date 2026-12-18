@@ -415,6 +415,16 @@
   }
   window.prefs?.features?.().then(folderRow);
   window.prefs?.features?.().then(gamesPage);
+  // (3.3.41) the themes page opens with the grid, the way the reference page does; the account box,
+  // the import row and the Pro panel keep their place in the file but follow the grid
+  const tp = document.getElementById('themes-page');
+  const grid = tp?.querySelector('#themes')?.closest('.group');
+  if (tp && grid) {
+    const head = [tp.querySelector('h1'), tp.querySelector('.lead')].filter(Boolean);
+    const after = [...tp.children].filter((c) => !head.includes(c) && c !== grid);
+    tp.append(...after);
+  }
+
   about();
   strip();
   // the pages write their own words when the language changes: the strip follows
