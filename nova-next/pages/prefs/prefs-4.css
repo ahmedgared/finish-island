@@ -281,3 +281,48 @@ body:not(.searching) .page.on { display: block; }
 /* one pill per card, the way the reference has it, a little larger now that it is alone */
 #themes-page .th-stage .th-pill.wide { display: none; }
 #themes-page .th-stage .th-pill { transform: scale(.92); }
+
+/* (3.3.42) المظاهر, to his written spec: charcoal page, #22232B cards with a #30313A hairline,
+   a preview block taking most of the card with a fixed inner padding, the name right-aligned under
+   it, a gold PRO capsule top-right on paid themes, and selection shown by a sky #A9E8FF frame
+   standing a few pixels off the card - nothing else about the selected card changes. */
+#themes-page { --tp-bg: #191a20; --tp-card: #22232b; --tp-line: #30313a; --tp-text: #f2f2f5; --tp-dim: #a5a6b0; --tp-sel: #a9e8ff; }
+#themes-page .themes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+#themes-page .th-card {
+  display: flex; flex-direction: column; gap: 0; padding: 0; border: 0; background: none;
+  border-radius: 0; box-shadow: none; transform: none; align-items: stretch; text-align: start;
+}
+#themes-page .th-card:hover { transform: none; border: 0; }
+/* the preview block: most of the card, its own inner padding, the theme's own colours inside */
+#themes-page .th-stage {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  height: 58px; padding: 8px; border-radius: 12px; overflow: hidden;
+  background: var(--tp-card); border: 1px solid var(--tp-line);
+}
+#themes-page .th-card[aria-checked="true"] .th-stage {
+  border-color: var(--tp-line);
+  outline: 2px solid var(--tp-sel);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+#themes-page .th-stage .th-pill {
+  transform: scale(.92); border: 1px solid color-mix(in srgb, var(--th-accent, #fff) 45%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--th-accent, #fff) 22%, transparent);
+}
+#themes-page .th-stage .th-pill.wide { display: none; }
+#themes-page .th-stage .th-pill b { color: #fff; }
+#themes-page .th-stage .th-check { display: none; }
+/* the name: right-aligned under the preview, small, the page's own text colour */
+#themes-page .th-meta { display: block; padding: 6px 2px 2px; text-align: start; }
+#themes-page .th-meta b { color: var(--tp-text); font-size: 12px; font-weight: 600; }
+#themes-page .th-meta small, #themes-page .th-meta em { display: none; }
+/* the gold PRO capsule, top-right of the card in this right-to-left window */
+#themes-page #premium-themes .th-card .th-stage::after {
+  content: '★ PRO'; position: absolute; top: 5px; inset-inline-start: 5px;
+  font-size: 9px; font-weight: 700; letter-spacing: .2px; padding: 2px 6px; border-radius: 99px;
+  background: #f4d58a; color: #2a2213;
+}
+/* the intro line: right-aligned, small, quiet, with room before the grid */
+#themes-page .lead { text-align: start; color: var(--tp-dim); font-size: 12.5px; margin: 0 0 14px; }
+/* the preview capsule carries the dots and the clock, the way his spec describes it */
+#themes-page .th-stage .th-pill > span:not(.th-song) { display: none; }
