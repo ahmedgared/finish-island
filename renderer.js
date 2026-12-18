@@ -681,13 +681,14 @@ function nfCard(n) {
     ${n.body ? `<span class="nf-body">${n.body}</span>` : ''}
     <div class="nf-acts">
       <button class="nf-open">فتح</button>
-      <button class="nf-dismiss">إزالة</button>
+      <button class="nf-dismiss">إخفاء</button>
     </div>`;
   card.querySelector('.nf-open').addEventListener('click', async () => {
     await (window.__notifOpen || bridge.notifOpen)(n.appId);
   });
-  card.querySelector('.nf-dismiss').addEventListener('click', async () => {
-    await (window.__notifDismiss || bridge.notifDismiss)(n.id);
+  // Windows exposes no per-notification dismiss to another app: this hides the card here, and the
+  // head's "مسح الكل" is what empties the Action Center
+  card.querySelector('.nf-dismiss').addEventListener('click', () => {
     card.remove();
   });
   return card;

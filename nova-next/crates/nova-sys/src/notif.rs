@@ -5,6 +5,7 @@
 use serde_json::{json, Value};
 use windows::{
     core::{HSTRING, Result as WResult},
+    Foundation::{AsyncStatus, IAsyncOperation},
     UI::Notifications::Management::{UserNotificationListener, UserNotificationListenerAccessStatus},
     UI::Notifications::{KnownNotificationBindings, NotificationKinds},
 };
@@ -13,13 +14,27 @@ fn listener() -> WResult<UserNotificationListener> {
     UserNotificationListener::Current()
 }
 
+/// Wait for a WinRT operation on this thread and hand back its result. The operations here finish in
+/// milliseconds (a permission answer, a list of toasts), so a short spin is cheaper than a handler.
+fn block<T: windows::core::RuntimeType + 'static>(op: IAsyncOperation<T>) -> WResult<T> {
+    for _ in 0..600 {
+        match op.Status()? {
+            AsyncStatus::Started => std::thread::sleep(std::time::Duration::from_millis(10)),
+            AsyncStatus::Completed => return op.GetResults(),
+            AsyncStatus::Canceled => return Err(windows::core::Error::from(windows::Win32::Foundation::E_ABORT)),
+            _ => return Err(windows::core::Error::from(windows::Win32::Foundation::E_FAIL)),
+        }
+    }
+    Err(windows::core::Error::from(windows::Win32::Foundation::E_FAIL))
+}
+
 /// Has the user allowed this app to read notifications? Requests it the first time.
 pub fn access(ask: bool) -> Value {
     let go = || -> WResult<String> {
         let l = listener()?;
         let mut status = l.GetAccessStatus()?;
         if ask && status == UserNotificationListenerAccessStatus::Unspecified {
-            status = l.RequestAccessAsync()?.get()?;
+            status = block(l.RequestAccessAsync()?)?;
         }
         Ok(match status {
             UserNotificationListenerAccessStatus::Allowed => "allowed",
@@ -39,8 +54,7 @@ pub fn access(ask: bool) -> Value {
 pub fn list() -> Vec<Value> {
     let mut out: Vec<Value> = Vec::new();
     let Ok(l) = listener() else { return out };
-    let Ok(kind) = NotificationKinds::Toast else { return out };
-    let Ok(list) = l.GetNotificationsAsync(kind).and_then(|op| op.get()) else { return out };
+    let Ok(list) = l.GetNotificationsAsync(NotificationKinds::Toast).and_then(block) else { return out };
     for n in list {
         let Ok(notif) = n.UserNotification() else { continue };
         let id = n.Id().unwrap_or(0);
@@ -79,9 +93,10 @@ pub fn list() -> Vec<Value> {
     out
 }
 
-pub fn dismiss(id: u32) -> bool {
-    let Ok(l) = listener() else { return false };
-    l.DismissNotification(id).is_ok()
+/// A single notification cannot be dismissed through this API surface (only the whole list can), so
+/// the card's own button hides it in the island and clear_all() empties the Action Center.
+pub fn dismiss(_id: u32) -> bool {
+    false
 }
 
 pub fn clear_all() -> bool {
