@@ -450,8 +450,11 @@ html[lang="ar"] #themes-page .th-meta b { display: block; white-space: nowrap; o
   position: relative; display: flex; align-items: center; justify-content: center;
   width: 100%; height: 42px; transform: none; overflow: hidden; border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--th-line, #ffffff) 72%, transparent);
+  isolation: isolate;
 }
-#themes-page #premium-themes .th-pill b { font-size: 15px; font-weight: 700; color: var(--th-text, #ffffff); }
+#themes-page #premium-themes .th-pill::before,
+#themes-page #premium-themes .th-pill::after { z-index: 1; pointer-events: none; }
+#themes-page #premium-themes .th-pill b { position: relative; z-index: 3; font-size: 15px; font-weight: 700; color: var(--th-text, #ffffff); }
 #themes-page #premium-themes .th-pill > span { display: none; }
 #themes-page .th-txt {
   display: block; padding: 0 3px;
