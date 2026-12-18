@@ -9,8 +9,8 @@ use windows::{
         Foundation::CloseHandle,
         Media::Audio::{
             eMultimedia, eRender,
-            Endpoints::{IAudioEndpointVolume, ISimpleAudioVolume},
-            IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator, MMDeviceEnumerator,
+            Endpoints::IAudioEndpointVolume,
+            IAudioSessionControl2, IAudioSessionManager2, ISimpleAudioVolume, IMMDeviceEnumerator, MMDeviceEnumerator,
         },
         System::{
             Com::{CoCreateInstance, CLSCTX_ALL},
