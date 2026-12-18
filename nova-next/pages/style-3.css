@@ -853,3 +853,13 @@ html[lang="ar"] .sub, html[lang="ar"] .l-toast .t-label { font-weight: 400; }
 #island > .tint, #island > .sheen, #island > .glow,
 #island > .sc, #island > #bd, #island > .skin { border-radius: inherit; }
 #island > .tint, #island > .sheen { overflow: hidden; }
+
+/* 3.3.62 - the island's shadow belongs to the app, not to a theme and not to a state.
+   A blurred shadow under a short capsule pools into a grey slab that reads as a rectangle behind the
+   pill, and the animated themes drove it harder still (0 10px 28px -8px rgba(0,0,0,.8), pulsing).
+   These rules are !important on purpose: a theme stylesheet is injected after every link tag, so
+   without it a theme's own box-shadow wins and the slab comes back. */
+#island > .clip { box-shadow: 0 3px 8px -4px rgba(0, 0, 0, .5) !important; }
+#island.expanded > .clip,
+#island.peek > .clip,
+#island.reminder > .clip { box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .55), 0 0 0 .5px rgba(0, 0, 0, .4) !important; }
