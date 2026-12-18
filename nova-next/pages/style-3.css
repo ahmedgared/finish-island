@@ -844,3 +844,12 @@ html[lang="ar"] .sub, html[lang="ar"] .l-toast .t-label { font-weight: 400; }
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
   mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
 }
+
+/* (3.3.61) the island's outline is the only shape a theme may paint in. The island carries its own
+   radius, every layer inside it inherits that radius, and renderer.js rounds and clips any layer
+   that still ends up bigger than the island - so no layer can show as a sharp rectangle behind a
+   rounded pill, in any state, whatever a future theme does. */
+#island { border-radius: var(--r, 16px); }
+#island > .tint, #island > .sheen, #island > .glow,
+#island > .sc, #island > #bd, #island > .skin { border-radius: inherit; }
+#island > .tint, #island > .sheen { overflow: hidden; }

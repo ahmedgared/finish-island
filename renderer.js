@@ -107,6 +107,70 @@ function currentMode() {
   return 'idle';
 }
 
+// (3.3.61) The island's outline is the only shape a theme may paint in. The island carries its own
+// radius and the layers inherit it, but a layer that still ends up larger than the island - a
+// full-window layer in one state, which is how a theme showed a sharp rectangle behind a rounded
+// pill - is rounded to the island's radius and clipped to it here, whatever it is.
+function guardThemeLayers() {
+  if (!island) return;
+  const ir = island.getBoundingClientRect();
+  if (!ir.width || !ir.height) return;
+  const radius = getComputedStyle(island).borderRadius || '16px';
+  for (const el of island.children) {
+    const cs = getComputedStyle(el);
+    const painted = (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') || cs.backgroundImage !== 'none';
+    if (!painted) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width > ir.width + 2 || r.height > ir.height + 2) {
+      // an oversized layer is snapped onto the island itself: rounding its own corners would still
+      // leave a panel behind the pill, and a fixed or absolutely placed layer would keep its own box
+      if (!el.dataset.guardedShape) {
+        el.dataset.guardedShape = JSON.stringify({ position: el.style.position, inset: el.style.inset, width: el.style.width, height: el.style.height, borderRadius: el.style.borderRadius, overflow: el.style.overflow });
+      }
+      el.style.position = 'absolute';
+      el.style.inset = '0';
+      el.style.width = '';
+      el.style.height = '';
+      el.style.borderRadius = radius;
+      el.style.overflow = 'hidden';
+    } else if (el.dataset.guardedShape) {
+      const o = JSON.parse(el.dataset.guardedShape);
+      el.style.position = o.position;
+      el.style.inset = o.inset;
+      el.style.width = o.width;
+      el.style.height = o.height;
+      el.style.borderRadius = o.borderRadius;
+      el.style.overflow = o.overflow;
+      delete el.dataset.guardedShape;
+    }
+  }
+}
+
+// (3.3.61) the guard must not depend on a mode change: a theme's layer can appear, or grow, while the
+// island stays in the same state. Re-check whenever the island's box changes, whenever the theme
+// changes, and on every render after a size change.
+let lastGuardKey = '';
+function maybeGuardThemeLayers(force) {
+  if (!island) return;
+  const ir = island.getBoundingClientRect();
+  const key = `${Math.round(ir.width)}x${Math.round(ir.height)}`;
+  if (!force && key === lastGuardKey) return;
+  lastGuardKey = key;
+  guardThemeLayers();
+}
+function watchIslandShape() {
+  if (!island) return;
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => maybeGuardThemeLayers(true)).observe(island);
+  }
+  if (typeof MutationObserver === 'function') {
+    new MutationObserver(() => maybeGuardThemeLayers(true)).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+  }
+  maybeGuardThemeLayers(true);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchIslandShape, { once: true });
+else watchIslandShape();
+
 let lastMode = '';
 function render() {
   const mode = currentMode();
@@ -118,6 +182,7 @@ function render() {
     lastMode = mode;
     if (typeof positionIsland === 'function') positionIsland();
     if (typeof wake === 'function') wake();
+    maybeGuardThemeLayers(true);
     window.dispatchEvent(new CustomEvent('island:mode', { detail: { mode, prev } }));
   }
   island.classList.toggle('has-media', !!state.media.has);
