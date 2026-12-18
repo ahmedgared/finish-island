@@ -397,3 +397,23 @@ html[lang="ar"] #themes-page .th-meta b { display: block; white-space: nowrap; o
 }
 #themes-page .th-stage .th-pill b { color: var(--th-text, #fff); }
 #themes-page .th-stage .th-pill .th-ear { background: rgb(var(--th-accent, 255, 255, 255)); }
+
+/* (3.3.50) the taskbar row: the switch and the two limits, in the page's own language */
+#themes-page .tb-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  margin: 0 0 14px; padding: 12px 14px; border-radius: 14px;
+  background: var(--tp-card, #22232b); border: 1px solid var(--tp-line, #30313a);
+}
+#themes-page .tb-txt { min-width: 0; }
+#themes-page .tb-txt b { display: block; font-size: 13px; font-weight: 700; color: var(--tp-text, #f2f2f5); }
+#themes-page .tb-txt small { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 300; color: var(--tp-soft, #a5a6b0); line-height: 1.6; }
+#themes-page .tb-switch {
+  flex: 0 0 auto; width: 44px; height: 25px; padding: 0; border-radius: 99px; cursor: pointer;
+  background: #30313a; border: 1px solid #3a3b45; position: relative; transition: background .15s;
+}
+#themes-page .tb-switch i {
+  position: absolute; top: 2px; right: 2px; width: 19px; height: 19px; border-radius: 50%;
+  background: #f2f2f5; transition: transform .16s ease;
+}
+#themes-page .tb-switch.on { background: #a9e8ff; border-color: #a9e8ff; }
+#themes-page .tb-switch.on i { transform: translateX(-19px); background: #12222a; }

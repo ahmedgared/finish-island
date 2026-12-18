@@ -749,3 +749,42 @@ html[lang="ar"] .sub, html[lang="ar"] .l-toast .t-label { font-weight: 400; }
   color: #12222a; background: #a9e8ff; border: 1px solid #a9e8ff;
 }
 #v-pro .pro-view-hint { font-size: 11.5px; color: var(--th-soft, #a5a6b0); }
+
+/* (3.3.50) the mixer: the speaker on top, then one row per app that has a session */
+#v-mixer .mx { display: flex; flex-direction: column; gap: 8px; direction: rtl; }
+#v-mixer .mx-dev {
+  display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 13px;
+  background: color-mix(in srgb, var(--th-prev, #1b1c22) 78%, transparent);
+  border: 1px solid color-mix(in srgb, var(--th-line, #fff) 26%, transparent);
+}
+#v-mixer .mx-dev-name { font-size: 12.5px; font-weight: 700; color: var(--th-text, #f2f2f5); }
+#v-mixer .mx-apps { display: flex; flex-direction: column; gap: 6px; }
+#v-mixer .mx-app {
+  display: grid; grid-template-columns: 26px minmax(0, 1fr) auto 1fr auto; align-items: center; gap: 9px;
+  padding: 7px 10px; border-radius: 12px;
+  background: color-mix(in srgb, var(--th-prev, #1b1c22) 58%, transparent);
+  border: 1px solid color-mix(in srgb, var(--th-line, #fff) 18%, transparent);
+}
+#v-mixer .mx-ico { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; overflow: hidden;
+  background: rgba(255,255,255,.06); }
+#v-mixer .mx-ico img { width: 22px; height: 22px; object-fit: contain; }
+#v-mixer .mx-ico i { font-style: normal; font-size: 12px; font-weight: 800; color: var(--th-soft, #a5a6b0); }
+#v-mixer .mx-name { font-size: 12.5px; font-weight: 500; color: var(--th-text, #f2f2f5);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#v-mixer .mx-pct { font-size: 11.5px; font-weight: 700; color: var(--th-soft, #a5a6b0); min-width: 34px; text-align: left; direction: ltr; }
+#v-mixer .mx-slider {
+  -webkit-appearance: none; appearance: none; height: 4px; border-radius: 99px; width: 100%;
+  background: color-mix(in srgb, var(--th-line, #fff) 30%, transparent); outline: none;
+}
+#v-mixer .mx-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%;
+  background: #a9e8ff; border: 0; box-shadow: 0 0 8px rgba(169,232,255,.45); cursor: pointer;
+}
+#v-mixer .mx-mute {
+  width: 24px; height: 24px; padding: 0; margin: 0; border-radius: 8px; display: grid; place-items: center;
+  background: transparent; border: 1px solid transparent; color: var(--th-soft, #a5a6b0); cursor: pointer;
+}
+#v-mixer .mx-mute .s { width: 14px; height: 14px; }
+#v-mixer .mx-mute.on { color: #ff9aa8; border-color: rgba(255,130,150,.45); background: rgba(255,130,150,.10); }
+#v-mixer .mx-empty { font-size: 12px; color: var(--th-soft, #a5a6b0); padding: 14px 4px; text-align: center; }

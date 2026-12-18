@@ -635,6 +635,96 @@ function selectTab(tab) {
   document.body.classList.toggle('tab-media', tab === 'media');
   // (3.3.49) the Pro area asks the service who is signed in, every time it opens
   if (tab === 'pro') refreshPro();
+  // (3.3.50) the mixer is live while it is open, and quiet when it is not
+  if (tab === 'mixer') startMixer(); else stopMixer();
+}
+
+// ---------------- mixer ----------------
+// (3.3.50) every app with an audio session, its own volume and mute, and the speaker on top. A
+// slider acts at once; the list refreshes itself while the tab is open.
+let mxTimer = null;
+let mxBusy = false;
+
+function mxRow(a) {
+  const row = document.createElement('div');
+  row.className = 'mx-app';
+  row.dataset.pid = a.pid;
+  const pct = Math.round((a.volume ?? 1) * 100);
+  row.innerHTML = `
+    <span class="mx-ico">${a.icon ? `<img alt="" src="${a.icon}">` : `<i>${(a.name || '?').slice(0, 1).toUpperCase()}</i>`}</span>
+    <span class="mx-name" title="${a.path || a.name}">${a.name}</span>
+    <button class="mx-mute${a.muted ? ' on' : ''}" aria-label="كتم">
+      <svg class="s" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>
+    </button>
+    <input class="mx-slider" type="range" min="0" max="100" value="${pct}" aria-label="صوت ${a.name}">
+    <b class="mx-pct">${pct}%</b>`;
+  const slider = row.querySelector('.mx-slider');
+  const mute = row.querySelector('.mx-mute');
+  slider.addEventListener('input', () => {
+    row.querySelector('.mx-pct').textContent = `${slider.value}%`;
+  });
+  slider.addEventListener('change', async () => {
+    await (window.__mixerSet || bridge.mixerSet)({ pid: a.pid, volume: Number(slider.value) / 100 });
+  });
+  mute.addEventListener('click', async () => {
+    mute.classList.toggle('on');
+    await (window.__mixerSet || bridge.mixerSet)({ pid: a.pid, mute: mute.classList.contains('on') });
+  });
+  return row;
+}
+
+async function refreshMixer() {
+  if (mxBusy) return;
+  mxBusy = true;
+  try {
+    const r = await (window.__mixerList || bridge.mixerList)();
+    const box = $('#mx-apps');
+    if (!box) return;
+    const apps = (r && r.apps) || [];
+    const dev = (r && r.device) || {};
+    if (dev.ok) {
+      const s = $('#mx-dev-slider');
+      const p = $('#mx-dev-pct');
+      const m = $('#mx-dev-mute');
+      if (s && document.activeElement !== s) {
+        const pct = Math.round((dev.volume ?? 1) * 100);
+        s.value = pct;
+        if (p) p.textContent = `${pct}%`;
+      }
+      if (m) m.classList.toggle('on', !!dev.muted);
+    }
+    const keep = new Set(apps.map((a) => String(a.pid)));
+    [...box.children].forEach((el) => { if (!keep.has(el.dataset.pid)) el.remove(); });
+    apps.forEach((a, i) => {
+      const have = box.querySelector(`.mx-app[data-pid="${a.pid}"]`);
+      if (have) {
+        if (document.activeElement !== have.querySelector('.mx-slider')) {
+          const pct = Math.round((a.volume ?? 1) * 100);
+          have.querySelector('.mx-slider').value = pct;
+          have.querySelector('.mx-pct').textContent = `${pct}%`;
+        }
+        have.querySelector('.mx-mute').classList.toggle('on', !!a.muted);
+        if (box.children[i] !== have) box.insertBefore(have, box.children[i] || null);
+      } else {
+        box.insertBefore(mxRow(a), box.children[i] || null);
+      }
+    });
+    const empty = $('#mx-empty');
+    if (empty) empty.hidden = apps.length > 0;
+  } finally {
+    mxBusy = false;
+  }
+}
+
+function startMixer() {
+  refreshMixer();
+  stopMixer();
+  mxTimer = setInterval(refreshMixer, 1500);
+}
+
+function stopMixer() {
+  if (mxTimer) clearInterval(mxTimer);
+  mxTimer = null;
 }
 
 // ---------------- pro ----------------
@@ -1364,6 +1454,17 @@ bridge.features().then(applyFeatures);
 $('#open-settings').addEventListener('click', () => bridge.openSettings());
 // (3.3.49) the Pro area's button opens the page that manages the subscription
 $('#pro-open')?.addEventListener('click', () => bridge.openSettings());
+// (3.3.50) the speaker row: a slider that acts as it moves, and a mute that toggles
+$('#mx-dev-slider')?.addEventListener('input', (e) => {
+  const p = $('#mx-dev-pct');
+  if (p) p.textContent = `${e.target.value}%`;
+});
+$('#mx-dev-slider')?.addEventListener('change', (e) => bridge.mixerSet({ pid: 0, volume: Number(e.target.value) / 100 }));
+$('#mx-dev-mute')?.addEventListener('click', (e) => {
+  const b = e.currentTarget;
+  b.classList.toggle('on');
+  bridge.mixerSet({ pid: 0, mute: b.classList.contains('on') });
+});
 
 selectTab('media');
 drawTimer();

@@ -762,6 +762,44 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             });
             Value::Null
         }
+        // (3.3.50) the theme-tinted taskbar: read what Windows has, apply the theme's colour, or
+        // put everything back. The page decides the colour; this only writes it.
+        "taskbar-theme" => {
+            let action = arg0.get("action").and_then(|v| v.as_str()).unwrap_or("get");
+            match action {
+                "restore" => json!({ "ok": nova_sys::taskbar_theme::restore() }),
+                "set" => {
+                    let light = arg0.get("light").and_then(|v| v.as_bool()).unwrap_or(true);
+                    let transparency = arg0.get("transparency").and_then(|v| v.as_bool()).unwrap_or(true);
+                    let hex = arg0.get("color").and_then(|v| v.as_str()).unwrap_or("#22232b");
+                    let h = hex.trim_start_matches('#');
+                    let n = u32::from_str_radix(if h.len() >= 6 { &h[..6] } else { "22232b" }, 16).unwrap_or(0x22232b);
+                    let rgb = (((n >> 16) & 0xff) as u8, ((n >> 8) & 0xff) as u8, (n & 0xff) as u8);
+                    nova_sys::taskbar_theme::apply(light, transparency, rgb)
+                }
+                _ => nova_sys::taskbar_theme::current(),
+            }
+        }
+        // (3.3.50) the per-app mixer: the sessions on the default speaker, and the device's own
+        // volume. Setting is immediate - a slider is the action, there is no confirm step.
+        "mixer-list" => {
+            later(app, id, || {
+                let apps = nova_sys::mixer::list();
+                json!({ "device": nova_sys::mixer::device(), "apps": apps })
+            });
+            Value::Null
+        }
+        "mixer-set" => {
+            let pid = arg0.get("pid").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+            let volume = arg0.get("volume").and_then(|v| v.as_f64()).map(|v| v as f32);
+            let mute = arg0.get("mute").and_then(|v| v.as_bool());
+            let ok = if pid == 0 {
+                nova_sys::mixer::set_device(volume, mute)
+            } else {
+                nova_sys::mixer::set_app(pid, volume, mute)
+            };
+            json!({ "ok": ok })
+        }
         // (3.3.48) Settings > Themes: what actually happens on the network, as text he can copy
         "net-diag" => {
             later(app, id, nova_services::diag::run);

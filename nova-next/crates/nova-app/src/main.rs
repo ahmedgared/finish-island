@@ -475,6 +475,8 @@ extern "system" fn wndproc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             }
             WM_DESTROY => {
                 tray::remove(h);
+                // (3.3.50) never leave the taskbar tinted by an app that is gone
+                let _ = nova_sys::taskbar_theme::restore();
                 PostQuitMessage(0);
             }
             _ => {}

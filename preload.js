@@ -19,6 +19,8 @@ contextBridge.exposeInMainWorld('nova', {
   // (3.3.26) a theme the user wrote, from a file
   themeImport: () => ipcRenderer.invoke('theme-import'),
   acctCall: (req) => ipcRenderer.invoke('acct-call', req),
+  mixerList: () => ipcRenderer.invoke('mixer-list'),
+  mixerSet: (req) => ipcRenderer.invoke('mixer-set', req),
   themeClear: () => ipcRenderer.invoke('theme-clear'),
   btRadio: () => ipcRenderer.invoke('bt-radio'),
   btSet: (on) => ipcRenderer.invoke('bt-set', !!on),

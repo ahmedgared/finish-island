@@ -454,7 +454,63 @@
     const box = document.getElementById('premium-box');
     if (box) new MutationObserver(set).observe(box, { childList: true, subtree: true });
   }
-  window.prefs?.features?.().then(proHint);
+  // (3.3.50) the taskbar follows the theme, if he turns it on. The two limits are written on the
+  // row itself: no custom corner radius, and transparency is on or off rather than a strength.
+  function taskbarRow() {
+    const page = document.getElementById('themes-page');
+    const lead = page?.querySelector('.lead');
+    if (!page || !lead || document.getElementById('tb-row')) return;
+    const row = document.createElement('div');
+    row.id = 'tb-row';
+    row.className = 'tb-row';
+    row.innerHTML = '<div class="tb-txt"><b></b><small></small></div>' +
+      '<button type="button" class="tb-switch" role="switch" aria-checked="false"><i></i></button>';
+    lead.after(row);
+    const on = () => !!window.__tbOn;
+    const paint = () => {
+      row.querySelector('b').textContent = lang() === 'ar' ? 'تلوين شريط المهام مع الثيم' : 'Tint the taskbar with the theme';
+      row.querySelector('small').textContent = lang() === 'ar'
+        ? 'اللون والشفافية يتبعوا الثيم. الشفافية تشتغل أو لأ، ومفيش تحكم في درجة التمويه، والحواف المدورة هي بتاعة ويندوز ١١ ومش بتتغير.'
+        : 'Colour and transparency follow the theme. Transparency is on or off (no blur strength), and the rounded corners are Windows 11 own and cannot be changed.';
+      const sw = row.querySelector('.tb-switch');
+      sw.classList.toggle('on', on());
+      sw.setAttribute('aria-checked', on() ? 'true' : 'false');
+      sw.disabled = !!window.__tbBusy;
+    };
+    const themeColor = () => {
+      const v = getComputedStyle(document.body).getPropertyValue('--th-prev').trim()
+        || getComputedStyle(document.body).getPropertyValue('--th-bg').trim();
+      return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v) ? v : '#22232b';
+    };
+    const applyNow = async () => {
+      window.__tbBusy = true;
+      paint();
+      const dark = !document.body.classList.contains('th-light');
+      const r = await window.prefs.taskbarTheme({ action: 'set', light: !dark, transparency: true, color: themeColor() });
+      window.__tbBusy = false;
+      paint();
+      const small = row.querySelector('small');
+      if (r && r.tint === false && small) {
+        small.textContent = lang() === 'ar'
+          ? 'اللون اتطبق من إعدادات ويندوز، والتلوين المباشر مش متاح على النسخة دي من ويندوز.'
+          : 'The colour went in through Windows settings; the direct tint is not available on this Windows build.';
+      }
+      return r;
+    };
+    row.querySelector('.tb-switch').addEventListener('click', async () => {
+      window.__tbOn = !on();
+      window.prefs.setFeatures({ taskbarTheme: on() });
+      if (on()) await applyNow();
+      else { await window.prefs.taskbarTheme({ action: 'restore' }); paint(); }
+    });
+    paint();
+    document.addEventListener('theme:applied', () => { if (on()) applyNow(); });
+    window.__tbPaint = paint;
+  }
+  window.prefs?.features?.().then((f) => {
+    window.__tbOn = !!(f && f.taskbarTheme);
+    taskbarRow();
+  });
 
   about();
   strip();

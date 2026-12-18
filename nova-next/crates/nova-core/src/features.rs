@@ -80,6 +80,9 @@ pub fn defaults() -> Map<String, Value> {
         // (3.3.46) an address for the accounts service to try first, for a line that blocks the
         // default one. Empty means: use the built-in hosts.
         ("acctBase", json!("")),
+        // (3.3.50) tint the taskbar to match the island's theme
+        ("taskbarTheme", json!(false)),
+        ("taskbarTint", json!("")),
         ("acctEmail", json!("")),
         ("userThemeCss", json!("")),
         ("prefsLang", json!("en")),    // the Settings window in English or Arabic (1.8: "en" | "ar")

@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('prefs', {
   themeImport: () => ipcRenderer.invoke('theme-import'),
   acctCall: (req) => ipcRenderer.invoke('acct-call', req),
   netDiag: () => ipcRenderer.invoke('net-diag'),
+  taskbarTheme: (req) => ipcRenderer.invoke('taskbar-theme', req),
   themeClear: () => ipcRenderer.invoke('theme-clear'),
   general: () => ipcRenderer.invoke('general-get'),
   setGeneral: (key, value) => ipcRenderer.send('general-set', key, value),

@@ -222,6 +222,9 @@
             <button role="tab" data-tab="bt" class="tab" aria-label="Bluetooth">
               <svg class="s" viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg><span>Bluetooth</span>
             </button>
+            <button role="tab" data-tab="mixer" class="tab" aria-label="Volume">
+              <svg class="s" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><span>Volume</span>
+            </button>
             <button role="tab" data-tab="pro" class="tab" aria-label="Pro">
               <svg class="s" viewBox="0 0 24 24"><path d="m12 3 2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.4l6.1-.8Z"/></svg><span>Pro</span>
             </button>
@@ -536,6 +539,21 @@
               <button class="pill small" id="bt-open">إعدادات البلوتوث</button></div>
             <div class="bt-list" id="bt-list"></div>
             <div class="bt-note" id="bt-note" hidden></div>
+          </div>
+        </section>
+        <!-- (3.3.50) the mixer: the speaker, then every app with a session -->
+        <section id="v-mixer" class="view" role="tabpanel" dir="rtl" lang="ar">
+          <div class="mx">
+            <div class="mx-dev">
+              <span class="mx-dev-name">السماعة</span>
+              <button class="mx-mute" id="mx-dev-mute" aria-label="كتم السماعة">
+                <svg class="s" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>
+              </button>
+              <input class="mx-slider" id="mx-dev-slider" type="range" min="0" max="100" value="100" aria-label="صوت السماعة">
+              <b class="mx-pct" id="mx-dev-pct">100%</b>
+            </div>
+            <div class="mx-apps" id="mx-apps"></div>
+            <div class="mx-empty" id="mx-empty" hidden>مفيش تطبيق بيشغّل صوت دلوقتي</div>
           </div>
         </section>
         <!-- (3.3.49) a Pro area of its own: the plan, the days left, and nothing else -->
