@@ -32,6 +32,8 @@
     'Keep them in the pill while playing': 'يفضلوا ظاهرين في الشريط وانت بتلعب',
     'Island opacity': 'شفافية الجزيرة',
     'Music folder': 'مجلد الموسيقى',
+    'Could not reach the themes service: the Pro themes are listed but cannot be applied right now': 'مش قادر أوصل لخدمة الثيمات: الثيمات المدفوعة ظاهرة بس مش هتتطبق دلوقتي',
+    'Sign in, or enter an activation code, to apply one': 'سجّل دخول أو اكتب كود تفعيل عشان تطبّق واحد',
     'Choose': 'اختار',
     'Clear': 'مسح',
     'No folder yet. The island plays its own music from a folder you pick here.': 'مفيش مجلد لسه. الجزيرة بتشغّل موسيقاها من مجلد تختاره من هنا.',
@@ -424,6 +426,35 @@
     const after = [...tp.children].filter((c) => !head.includes(c) && c !== grid);
     tp.append(...after);
   }
+
+  // (3.3.44) a line at the top so the paid themes cannot be missed: it says how many there are and
+  // takes you to them. Signed out, the count is still real - the section lists all of them.
+  function proHint() {
+    const page = document.getElementById('themes-page');
+    const lead = page?.querySelector('.lead');
+    if (!page || !lead || document.getElementById('pro-hint')) return;
+    const line = document.createElement('button');
+    line.type = 'button';
+    line.id = 'pro-hint';
+    line.className = 'pro-hint';
+    line.innerHTML = '<span class="pro-chip">PRO</span><span class="pro-hint-text"></span>';
+    const set = () => {
+      const n = document.querySelectorAll('#premium-themes .th-card').length;
+      const ar = lang() === 'ar';
+      line.querySelector('.pro-hint-text').textContent = ar
+        ? `${n || 8} ثيمات مدفوعة تحت — اضغط تشوفها`
+        : `${n || 8} paid themes below — tap to see them`;
+    };
+    set();
+    line.addEventListener('click', () => {
+      document.getElementById('premium-box')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+    lead.after(line);
+    // the count arrives with the paid list
+    const box = document.getElementById('premium-box');
+    if (box) new MutationObserver(set).observe(box, { childList: true, subtree: true });
+  }
+  window.prefs?.features?.().then(proHint);
 
   about();
   strip();

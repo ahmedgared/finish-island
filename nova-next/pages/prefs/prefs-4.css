@@ -365,3 +365,14 @@ html[lang="ar"] .row b, html[lang="ar"] .txt b { line-height: 1.5; }
 /* a long name must not widen its column and push the grid off the window */
 html[lang="ar"] #themes-page .th-card { min-width: 0; }
 html[lang="ar"] #themes-page .th-meta b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* (3.3.44) the paid themes are unmissable: one line at the top of المظاهر, with a real count */
+#themes-page .pro-hint {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px;
+  padding: 5px 11px; border-radius: 99px; cursor: pointer;
+  background: color-mix(in srgb, #f4d58a 14%, transparent);
+  border: 1px solid color-mix(in srgb, #f4d58a 38%, transparent);
+  color: var(--tp-text, #f2f2f5); font-size: 12px; font-weight: 500;
+}
+#themes-page .pro-hint:hover { background: color-mix(in srgb, #f4d58a 22%, transparent); }
+#themes-page .pro-hint .pro-chip { position: static; background: #f4d58a; color: #2a2213; }

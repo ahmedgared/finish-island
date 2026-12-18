@@ -30,6 +30,13 @@
     'Password needs 8 characters and a number': 'كلمة السر لازم 8 حروف على الأقل وفيها رقم',
     'Could not reach the service': 'مش قادر أوصل للسيرفيس',
     'Paid themes': 'ثيمات مدفوعة',
+    // (3.3.44) the states a signed-out or offline user can land in
+    'Could not reach the themes service: the Pro themes are listed but cannot be applied right now': 'مش قادر أوصل لخدمة الثيمات: الثيمات المدفوعة ظاهرة بس مش هتتطبق دلوقتي',
+    'Sign in, or enter an activation code, to apply one': 'سجّل دخول أو اكتب كود تفعيل عشان تطبّق واحد',
+    'This theme needs a live plan': 'الثيم ده محتاج اشتراك ساري',
+    'Unlocked by your plan': 'مفتوح باشتراكك',
+    'Theme applied': 'الثيم اتطبق',
+    'Could not fetch it': 'مش قادر أجيبه',
     'Unlocked by your plan': 'بتتفتح باشتراكك',
     'Sign in to see what your plan unlocks': 'سجل دخول عشان تعرف اشتراكك',
     'Locked': 'مقفول',
@@ -199,13 +206,27 @@
     });
   }
 
+  // (3.3.44) The paid set is part of the page for everyone. It used to be hidden when the service
+  // answered with nothing - offline, a bad token, a slow network - and then a signed-out user saw
+  // no Pro at all. Now the names are always there, and only applying one is locked.
+  const PAID_NAMES = [['mirage', 'سراب'], ['lotus', 'لوتس'], ['carbon', 'كربون'], ['pharaoh', 'فرعون'], ['nujum', 'نجوم'], ['ward', 'ورد'], ['bahr', 'بحر'], ['yasmin', 'ياسمين']];
+
   async function paintPremium() {
-    const r = await call('/api/themes');
-    const list = r.body?.premium || [];
-    if (!list.length) { premium.hidden = true; return; }
+    let r = { status: 0 };
+    try { r = await call('/api/themes'); } catch { r = { status: 0 }; }
+    const fromServer = Array.isArray(r.body?.premium) ? r.body.premium : [];
+    const list = fromServer.length ? fromServer : PAID_NAMES.map(([id, name]) => ({ id, name, unlocked: false }));
     premium.hidden = false;
     const live = !!entitlement && entitlement.active;
-    premium.innerHTML = `<div class="txt"><b>${t('Paid themes')}</b><small id="premium-note">${live ? t('Unlocked by your plan') : (features.acctToken ? t('This theme needs a live plan') : t('Sign in to see what your plan unlocks'))}</small></div>
+    const offline = !fromServer.length;
+    const note = offline
+      ? t('Could not reach the themes service: the Pro themes are listed but cannot be applied right now')
+      : live
+        ? t('Unlocked by your plan')
+        : features.acctToken
+          ? t('This theme needs a live plan')
+          : t('Sign in, or enter an activation code, to apply one');
+    premium.innerHTML = `<div class="txt"><b>${t('Paid themes')}</b><small id="premium-note">${note}</small></div>
       <div class="themes" id="premium-themes" style="margin-top:10px"></div>`;
     const grid = $('premium-themes');
     for (const item of list) {
@@ -217,8 +238,8 @@
       b.innerHTML = `<span class="th-stage" data-theme="${item.id}"><span class="th-pill"><b>9:41</b><span>☀ 24°</span></span></span>
         <span class="th-meta"><b>${item.name || item.id}</b><small>${item.unlocked ? t('Unlocked') : t('Locked')}</small></span>`;
       b.addEventListener('click', async () => {
-        if (!item.unlocked) {
-          say('premium-note', t('This theme needs a live plan'));
+        if (!item.unlocked || offline) {
+          say('premium-note', offline ? t('Could not reach the themes service: the Pro themes are listed but cannot be applied right now') : t('This theme needs a live plan'));
           return;
         }
         const css = await call('/api/theme-css?id=' + encodeURIComponent(item.id));
