@@ -10,6 +10,12 @@ Your music, apps, files and alerts in one capsule at the top of your screen.
 
 </div>
 
+## Building it yourself
+
+Everything needed to build, change, release and extend this app - the stack, the folder layout, the
+commands, the accounts service, the settings and theme formats, and the traps - is in
+[README-DEV.md](README-DEV.md).
+
 ## About
 
 Finish Island is a modified build of **Nova Island**, the open source Windows island app by
