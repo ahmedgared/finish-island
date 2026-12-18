@@ -51,6 +51,7 @@
     'Activate': 'تفعيل',
     'Check for updates': 'البحث عن تحديثات',
     'A new version is ready': 'فيه إصدار جديد',
+    'Update downloaded - press Update now; the app closes and reopens on': 'التحديث اتنزل — اضغط «حدّث الآن»، والتطبيق هيقفل ويفتح على',
     'You have the latest version': 'عندك آخر إصدار',
     'Report a problem': 'الإبلاغ عن مشكلة',
     'Copies the error log and the app details': 'بينسخ سجل الأخطاء وبيانات التطبيق',

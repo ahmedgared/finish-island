@@ -38,7 +38,7 @@
   window.prefs.onUpdateCheck?.((r) => {
     if (r?.state === 'ready') {
       ready = r.version;
-      say('A new version is ready', r.version, 'new');
+      say('Update downloaded - press Update now; the app closes and reopens on', r.version, 'new');
     } else if (r?.state === 'latest') {
       say('You have the latest version', current || r.version, 'ok');
     } else {
@@ -52,7 +52,7 @@
   window.prefs.onUpdate?.((u) => {
     if (u?.version) {
       ready = u.version;
-      say('A new version is ready', u.version, 'new');
+      say('Update downloaded - press Update now; the app closes and reopens on', u.version, 'new');
       idle();
     }
   });
@@ -67,7 +67,7 @@
   window.prefs.updateState?.().then((s) => {
     if (s?.ready) {
       ready = s.ready;
-      say('A new version is ready', s.ready, 'new');
+      say('Update downloaded - press Update now; the app closes and reopens on', s.ready, 'new');
       idle();
     }
   });

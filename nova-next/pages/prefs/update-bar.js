@@ -16,7 +16,7 @@
   version.className = 'ver';
   version.setAttribute('data-no-i18n', '');
   const sub = document.createElement('small');
-  sub.textContent = 'A new version of Finish Island is ready to install';
+  sub.textContent = 'Update downloaded - press Update now; the app closes and reopens on';
   const head = document.createElement('div');
   head.append(title, version);
   title.textContent = 'Update ready';

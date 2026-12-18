@@ -33,6 +33,7 @@
     'Add': 'إضافة',
     'Update ready': 'التحديث جاهز',
     'A new version of Finish Island is ready to install': 'إصدار جديد من Finish Island جاهز للتثبيت',
+    'Update downloaded - press Update now; the app closes and reopens on': 'التحديث اتنزل — اضغط «حدّث الآن»، والتطبيق هيقفل ويفتح على',
     'Update now': 'حدّث الآن',
     'Check for updates': 'البحث عن تحديثات',
     'Check now': 'ابحث الآن',
