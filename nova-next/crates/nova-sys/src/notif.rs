@@ -3,9 +3,9 @@
 //! owns a notification, dismiss it, or clear it. An inline reply needs a text box the notification
 //! API does not hand to another app, so there is no reply box: opening the app is the honest action.
 use serde_json::{json, Value};
+use windows_future::{AsyncStatus, IAsyncOperation};
 use windows::{
     core::{HSTRING, Result as WResult},
-    Foundation::{AsyncStatus, IAsyncOperation},
     UI::Notifications::Management::{UserNotificationListener, UserNotificationListenerAccessStatus},
     UI::Notifications::{KnownNotificationBindings, NotificationKinds},
 };
