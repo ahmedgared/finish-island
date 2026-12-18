@@ -259,10 +259,12 @@ fn prefs_channel(app: &Rc<RefCell<App>>, channel: &str, args: &[Value], id: Opti
             match arg0.as_str() {
                 Some("pick") => {
                     if let Some(p) = crate::files::pick(None, "Choose a folder to play", true, None) {
-                        app.borrow_mut().core.features.set("musicFolder", json!(p));
+                        app.borrow_mut().core.features.set(&json!({ "musicFolder": p }));
                     }
                 }
-                Some("clear") => app.borrow_mut().core.features.set("musicFolder", json!("")),
+                Some("clear") => {
+                    app.borrow_mut().core.features.set(&json!({ "musicFolder": "" }));
+                }
                 _ => {}
             }
             let v = music_list(app);
@@ -465,10 +467,12 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             match arg0.as_str() {
                 Some("pick") => {
                     if let Some(p) = crate::files::pick(Some(hwnd), "Choose a folder to play", true, None) {
-                        app.borrow_mut().core.features.set("musicFolder", json!(p));
+                        app.borrow_mut().core.features.set(&json!({ "musicFolder": p }));
                     }
                 }
-                Some("clear") => app.borrow_mut().core.features.set("musicFolder", json!("")),
+                Some("clear") => {
+                    app.borrow_mut().core.features.set(&json!({ "musicFolder": "" }));
+                }
                 _ => {}
             }
             let v = music_list(app);
