@@ -1081,7 +1081,15 @@ function placeholderArt(seed) {
 }
 
 function setArt(url) {
-  ['#c-art', '#vc-art', '#p-art', '#m-art', '#m-art-glow'].forEach((s) => ($(s).src = url));
+  // (3.3.53) with nothing playing there is no artwork, and an <img> left with an empty src paints a
+  // broken-image glyph and its alt text over the player. Take the src off entirely instead.
+  ['#c-art', '#vc-art', '#p-art', '#m-art', '#m-art-glow'].forEach((sel) => {
+    const el = $(sel);
+    if (!el) return;
+    if (url) { el.src = url; if (sel === '#m-art') el.alt = 'Artwork'; }
+    else { el.removeAttribute('src'); if (sel === '#m-art') el.alt = ''; }
+  });
+  if (!url) return;
   const img = new Image();
   img.onload = () => setAccentFromImage(img);
   img.src = url;
