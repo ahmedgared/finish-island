@@ -328,7 +328,7 @@
   // (3.3.44) The paid set is part of the page for everyone. It used to be hidden when the service
   // answered with nothing - offline, a bad token, a slow network - and then a signed-out user saw
   // no Pro at all. Now the names are always there, and only applying one is locked.
-  const PAID_NAMES = [['mirage', 'سراب'], ['lotus', 'لوتس'], ['carbon', 'كربون'], ['pharaoh', 'فرعون'], ['nujum', 'نجوم'], ['ward', 'ورد'], ['bahr', 'بحر'], ['yasmin', 'ياسمين']];
+  const PAID_NAMES = [['mirage', 'سراب'], ['lotus', 'لوتس'], ['carbon', 'كربون'], ['pharaoh', 'فرعون'], ['nujum', 'نجوم'], ['ward', 'ورد'], ['bahr', 'بحر'], ['yasmin', 'ياسمين'], ['jamal', 'جمل'], ['qitta', 'قطة'], ['mawj', 'موج']];
 
   async function paintPremium() {
     let r = { status: 0 };
