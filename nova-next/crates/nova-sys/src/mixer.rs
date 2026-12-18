@@ -4,13 +4,13 @@
 //! are followed without extra work.
 use serde_json::{json, Value};
 use windows::{
-    core::{GUID, HSTRING},
+    core::{GUID, HSTRING, Interface},
     Win32::{
         Foundation::CloseHandle,
         Media::Audio::{
             eMultimedia, eRender,
-            Endpoints::{IAudioEndpointVolume, IAudioSessionControl2, IAudioSessionManager2, ISimpleAudioVolume},
-            IMMDeviceEnumerator, MMDeviceEnumerator,
+            Endpoints::{IAudioEndpointVolume, ISimpleAudioVolume},
+            IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator, MMDeviceEnumerator,
         },
         System::{
             Com::{CoCreateInstance, CLSCTX_ALL},
