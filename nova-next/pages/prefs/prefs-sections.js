@@ -1,0 +1,263 @@
+// (3.3.37) Settings reads as a strip of sections, the way Nova's does: every section is a tab with
+// an icon and a name, and each tab is its own page of rows. The pages themselves are the ones the
+// app already had - nothing here invents a setting - and this file adds the two things the strip
+// needs: the bar itself, and the About page (version, Pro, an activation code, the update check,
+// a problem report, and the links).
+(() => {
+  const content = document.getElementById('content');
+  if (!content) return;
+
+  const AR = {
+    'General': 'عام',
+    'Island': 'الجزيرة',
+    'Themes': 'المظاهر',
+    'Prayer & Dhikr': 'الصلاة والأذكار',
+    'Alerts & Privacy': 'التنبيهات',
+    'Connections': 'الاتصالات',
+    'Plugins': 'الإضافات',
+    'About': 'حول',
+    'Support': 'الدعم',
+    'Credits': 'الحقوق',
+    'Version': 'الإصدار',
+    'Pro': 'برو',
+    'Nova Pro': 'Finish Island برو',
+    'The paid themes, three saved themes of your own, and the new card shapes': 'الثيمات المدفوعة، و3 ثيمات من صنعك، وأشكال الكارت الجديدة',
+    'Get Pro': 'احصل على برو',
+    'Have an activation code?': 'لديك كود تفعيل؟',
+    'Enter the email you subscribed with and the code': 'أدخل الإيميل اللي اشتركت بيه والكود',
+    'Activate': 'تفعيل',
+    'Check for updates': 'البحث عن تحديثات',
+    'A new version is ready': 'فيه إصدار جديد',
+    'You have the latest version': 'عندك آخر إصدار',
+    'Report a problem': 'الإبلاغ عن مشكلة',
+    'Copies the error log and the app details': 'بينسخ سجل الأخطاء وبيانات التطبيق',
+    'Copy': 'نسخ',
+    'Follow us': 'تابعنا',
+    'GitHub': 'GitHub',
+    'The original project': 'المشروع الأصلي',
+    'This build is free, with no ads': 'النسخة دي مجانية ومن غير إعلانات',
+  };
+  const lang = () => (document.documentElement.lang === 'ar' ? 'ar' : 'en');
+  const t = (s) => (lang() === 'ar' ? AR[s] || s : s);
+
+  // ---- the strip ------------------------------------------------------------------------------
+  const ICONS = {
+    general: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 8L4.5 8a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4.6V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11h.1a2 2 0 1 1 0 4H21Z"/>',
+    island: '<rect x="2" y="7" width="20" height="10" rx="5"/>',
+    'themes-page': '<path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4.5 4H15a2 2 0 0 0-1.5 3.3A1.6 1.6 0 0 1 12 22Z"/><circle cx="7.5" cy="10.5" r="1.2"/><circle cx="12" cy="7" r="1.2"/><circle cx="16.5" cy="10.5" r="1.2"/>',
+    faith: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    alerts: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    connections: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/>',
+    plugins: '<path d="M19.4 13.6a2.4 2.4 0 1 0 0-3.2H18V7a1 1 0 0 0-1-1h-3.4V4.6a2.4 2.4 0 1 0-3.2 0V6H7a1 1 0 0 0-1 1v3.4H4.6a2.4 2.4 0 1 0 0 3.2H6V17a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3.4Z"/>',
+    about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    support: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5C2 10.8 3.5 12.5 5 14l7 7Z"/>',
+    credits: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  };
+  const ORDER = ['general', 'island', 'themes-page', 'faith', 'alerts', 'connections', 'plugins', 'about', 'support', 'credits'];
+
+  const labelOf = (p) => (p.querySelector('h1')?.textContent || p.id).trim();
+
+  function strip() {
+    let nav = document.getElementById('sections');
+    if (!nav) {
+      nav = document.createElement('div');
+      nav.id = 'sections';
+      nav.className = 'sections';
+      nav.setAttribute('role', 'tablist');
+      const bar = document.querySelector('.topbar');
+      bar ? bar.after(nav) : content.before(nav);
+    }
+    nav.textContent = '';
+    for (const id of ORDER) {
+      const page = document.getElementById(id);
+      if (!page) continue;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sec';
+      b.dataset.section = id;
+      b.setAttribute('role', 'tab');
+      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id] || ICONS.general}</svg>`;
+      const name = document.createElement('b');
+      name.textContent = t(labelOf(page));
+      b.append(name);
+      b.addEventListener('click', () => open(id));
+      nav.append(b);
+    }
+    paint();
+  }
+
+  function paint() {
+    const on = document.querySelector('.page.on')?.id;
+    for (const b of document.querySelectorAll('#sections .sec')) {
+      const on_ = b.dataset.section === on;
+      b.classList.toggle('on', on_);
+      b.setAttribute('aria-selected', String(on_));
+    }
+  }
+
+  function open(id) {
+    const page = document.getElementById(id);
+    if (!page) return;
+    const find = document.getElementById('find');
+    if (find && find.value) { find.value = ''; find.dispatchEvent(new Event('input')); }
+    document.body.classList.remove('searching');
+    for (const p of document.querySelectorAll('.page')) p.classList.toggle('on', p === page);
+    try { localStorage.setItem('prefs-page', id); } catch {}
+    content.scrollTop = 0;
+    paint();
+  }
+
+  // ---- the About page -------------------------------------------------------------------------
+  function row(html) {
+    const d = document.createElement('div');
+    d.className = 'row';
+    d.innerHTML = html;
+    return d;
+  }
+
+  // the words this file writes, kept so a language switch can re-letter them where they stand
+  function put(el, key) {
+    el.dataset.key = key;
+    el.textContent = t(key);
+    return el;
+  }
+  function relabel() {
+    for (const el of document.querySelectorAll('#about [data-key]')) el.textContent = t(el.dataset.key);
+  }
+
+  function about() {
+    if (document.getElementById('about')) return;
+    const page = document.createElement('section');
+    page.id = 'about';
+    page.className = 'page';
+    page.innerHTML = '<h1></h1>';
+    put(page.querySelector('h1'), 'About');
+    const g1 = document.createElement('div');
+    g1.className = 'group';
+    const head = document.createElement('div');
+    head.className = 'about-head';
+    head.innerHTML = '<span class="logo" aria-hidden="true"><i></i></span>';
+    const ht = document.createElement('div');
+    ht.className = 'txt';
+    const name = document.createElement('b');
+    name.textContent = 'Finish Island';
+    const ver = document.createElement('small');
+    ver.id = 'about-ver';
+    ver.textContent = (lang() === 'ar' ? 'الإصدار' : 'Version') + ' …';
+    ht.append(name, ver);
+    head.append(ht);
+    g1.append(head);
+
+    // Pro: the panel itself lives on the Themes page; this row says what it is and goes there
+    const proRow = row(`<div class="txt"><b>${t('Nova Pro')}<span class="pro-chip">PRO</span></b><small data-key="The paid themes, three saved themes of your own, and the new card shapes"></small></div>`);
+    put(proRow.querySelector('b'), 'Nova Pro');
+    proRow.querySelector('b').append(Object.assign(document.createElement('span'), { className: 'pro-chip', textContent: 'PRO' }));
+    const proBtn = document.createElement('button');
+    proBtn.className = 'btn accent';
+    put(proBtn, 'Get Pro');
+    proBtn.addEventListener('click', () => {
+      const box = document.getElementById('pro-box');
+      if (box) { open('themes-page'); setTimeout(() => box.scrollIntoView({ block: 'center' }), 60); }
+    });
+    proRow.append(proBtn);
+    g1.append(proRow);
+
+    const codeRow = row(`<div class="txt"><b data-key="Have an activation code?"></b><small data-key="Enter the email you subscribed with and the code"></small></div>`);
+    const codeBtn = document.createElement('button');
+    codeBtn.className = 'btn';
+    put(codeBtn, 'Activate');
+    codeBtn.addEventListener('click', () => {
+      const box = document.getElementById('pro-box');
+      if (!box) return;
+      open('themes-page');
+      setTimeout(() => {
+        box.scrollIntoView({ block: 'center' });
+        box.querySelector('#pro-email')?.focus();
+      }, 60);
+    });
+    codeRow.append(codeBtn);
+    g1.append(codeRow);
+    page.append(g1);
+
+    const g2 = document.createElement('div');
+    g2.className = 'group';
+    const upd = document.getElementById('update-check-row');
+    if (upd) g2.append(upd);
+    const report = row(`<div class="txt"><b data-key="Report a problem"></b><small data-key="Copies the error log and the app details"></small></div>`);
+    const copy = document.createElement('button');
+    copy.className = 'btn';
+    put(copy, 'Copy');
+    copy.addEventListener('click', () => document.getElementById('copy-report')?.click());
+    report.append(copy);
+    g2.append(report);
+    page.append(g2);
+
+    const g3 = document.createElement('div');
+    g3.className = 'group';
+    const h = document.createElement('h2');
+    put(h, 'Follow us');
+    g3.append(h);
+    const links = document.createElement('div');
+    links.className = 'card';
+    for (const [key, label] of [['github', 'GitHub'], ['upstream', t('The original project')]]) {
+      const r = row(`<div class="txt"><b></b></div>`);
+      put(r.querySelector('b'), label);
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.dataset.support = key;
+      b.textContent = 'Open';
+      b.addEventListener('click', () => window.prefs?.openSupport?.(key));
+      r.append(b);
+      links.append(r);
+    }
+    g3.append(links);
+    page.append(g3);
+
+    // the update-notes panel belongs under the update row it was written for
+    const panel = document.getElementById('un-panel');
+    if (panel && panel.parentElement === document.getElementById('update-check-row')?.parentElement) {
+      // it is already a sibling of the row, and both moved together
+    }
+    content.append(page);
+    relabel();
+    window.prefs?.general?.().then((g) => {
+      const v = document.getElementById('about-ver');
+      if (v && g?.version) v.textContent = `${t('Version')} ${g.version} · Finish`;
+    });
+  }
+
+  about();
+  strip();
+  // the pages write their own words when the language changes: the strip follows
+  for (const b of document.querySelectorAll('[data-lang]')) {
+    b.addEventListener('click', () => setTimeout(() => { relabel(); strip(); }, 0));
+  }
+  // (3.3.37) the paid themes really are paid: they carry the chip, on the heading that says so
+  const chipPremium = () => {
+    const box = document.getElementById('premium-box');
+    const head = box?.querySelector('.txt b');
+    if (!head || head.querySelector('.pro-chip')) return;
+    const chip = document.createElement('span');
+    chip.className = 'pro-chip';
+    chip.textContent = 'PRO';
+    head.append(chip);
+  };
+  chipPremium();
+  setTimeout(chipPremium, 800);
+
+  // the search box shows matching rows from every page: the strip follows what is on screen
+  document.getElementById('find')?.addEventListener('input', () => paint());
+
+  // the old column of pages is still in the file (patches add a link to it) but never shown
+  const side = document.querySelector('.side');
+  if (side) side.style.display = 'none';
+
+  // the line at the end that says nothing needs saving by hand
+  if (!document.getElementById('autosave')) {
+    const foot = document.createElement('p');
+    foot.className = 'autosave';
+    foot.id = 'autosave';
+    foot.textContent = lang() === 'ar' ? 'التغييرات بتتحفظ أول ما تعملها' : 'Changes are saved as you make them';
+    content.append(foot);
+  }
+})();

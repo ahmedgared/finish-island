@@ -190,12 +190,9 @@ body[data-theme] .side-foot, body[data-theme] .side-foot kbd { color: var(--th-s
 .langseg button[aria-checked="true"] { background: var(--accent); color: #08101c; }
 .topbar .ver { color: var(--text-3); font-size: 11.5px; white-space: nowrap; }
 
-/* one tab at a time, each page a section of it; search still shows every match */
+/* one section at a time; search still shows every match */
 body:not(.searching) .page { display: none; }
-body:not(.searching) .page.tab-on { display: block; }
-body:not(.searching) .page.tab-on + .page.tab-on {
-  margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--stroke);
-}
+body:not(.searching) .page.on { display: block; }
 .page h1 { font-size: 16px; margin-bottom: 12px; color: var(--text-2); }
 .page:first-of-type h1 { font-size: 22px; margin-bottom: 16px; color: var(--text-1); }
 .autosave { margin: 26px 2px 4px; color: var(--text-3); font-size: 12px; text-align: center; }
@@ -214,3 +211,39 @@ body:not(.searching) .page.tab-on + .page.tab-on {
 .un-body ul, .un-body ol { margin: 0 0 8px; padding-inline-start: 20px; }
 .un-body li { margin: 3px 0; }
 #un-open, #un-bar { white-space: nowrap; }
+
+/* ---- 3.3.37: a strip of sections, the way Nova's Settings does it ---- */
+.sections {
+  flex: none; display: flex; gap: 4px; align-items: stretch;
+  padding: 8px 12px; background: var(--side); border-bottom: 1px solid var(--stroke);
+  overflow-x: auto; scrollbar-width: none;
+}
+.sections::-webkit-scrollbar { display: none; }
+.sec {
+  flex: none; display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px;
+  border-radius: 9px; color: var(--text-2); font-size: 12.5px; font-weight: 600;
+  transition: background .15s, color .15s;
+}
+.sec svg { width: 16px; height: 16px; flex: none; }
+.sec:hover { color: var(--text-1); background: rgba(255, 255, 255, .05); }
+.sec.on {
+  color: var(--text-1);
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+.topbar { padding-bottom: 8px; }
+
+/* the About page's own head: the app, and its version */
+.about-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.about-head .logo { width: 40px; height: 40px; border-radius: 12px; }
+.about-head .logo i { width: 22px; height: 9px; border-radius: 5px; }
+.about-head .txt { display: flex; flex-direction: column; gap: 3px; }
+.about-head b { font-size: 16px; }
+.about-head small { color: var(--text-2); }
+
+/* a PRO chip on a row that really is paid */
+.pro-chip {
+  display: inline-block; margin-inline-start: 8px; padding: 1px 7px; border-radius: 999px;
+  font-size: 10px; font-weight: 700; letter-spacing: .04em; vertical-align: 1px;
+  color: #3a2a05; background: linear-gradient(180deg, #ffd479, #f0a93c);
+}
