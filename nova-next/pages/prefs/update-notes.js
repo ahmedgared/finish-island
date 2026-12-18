@@ -168,6 +168,8 @@
     btn.addEventListener('click', () => show(last.notes, last.url, last.version));
     b.append(btn);
   };
-  new MutationObserver(bar).observe(document.body, { childList: true, subtree: true });
+  // (3.3.36) the bar is filled in asynchronously by pages/prefs/update-bar.js; asking again a
+  // moment later is enough, and cheaper than watching every change in the window
   window.prefs?.updateState?.().then(() => setTimeout(bar, 400));
+  window.prefs?.onUpdate?.(() => setTimeout(bar, 200));
 })();

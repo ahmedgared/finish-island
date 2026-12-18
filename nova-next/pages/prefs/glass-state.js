@@ -11,7 +11,6 @@
     'Blur is off (Remove blur, or the battery saver), so nothing is captured': 'البلور مقفول (شيل البلور أو موفر البطارية) فمفيش تصوير',
     'A screen recorder is running, so the capture is paused': 'فيه برنامج تسجيل شغال، فالتصوير متوقف',
     'Glass is frozen while the island is closed': 'الزجاج متجمّد والجزيرة مقفولة',
-    'ago': '',
     'seconds': 'ثانية',
     'minutes': 'دقيقة',
     'Check again': 'افحص تاني',
@@ -61,7 +60,13 @@
     else if (!s.blur) text = t('Blur is off (Remove blur, or the battery saver), so nothing is captured');
     else if (s.recording) text = t('A screen recorder is running, so the capture is paused');
     else if (!s.hasFrame) text = t('Nothing captured yet');
-    else text = `${t('Live - the last capture was')} ${human(s.captureAgeMs)} ${t('ago')}`.trim();
+    else {
+      // the sentence is built for the language it is written in: Arabic puts the age after "من",
+      // English needs its "ago" at the end
+      const age = human(s.captureAgeMs);
+      const head = t('Live - the last capture was');
+      text = lang() === 'ar' ? `${head} ${age}` : `${head} ${age} ago`;
+    }
     // the observer below watches the card's children: writing the same words again would wake it
     // for nothing, and that is a loop
     if (el.textContent !== text) el.textContent = text;
@@ -69,14 +74,10 @@
 
   build();
   window.prefs?.glassState?.().then(paint);
-  // the row is rebuilt when the language changes: put it back with the new words
-  let busy = false;
-  new MutationObserver(() => {
-    if (busy) return;
-    busy = true;
-    build();
-    paint(window.__glassLast);
-    busy = false;
-  }).observe(document.body, { childList: true, subtree: true });
+  // (3.3.36) no observer on the whole document: the words are written again when the language
+  // switch is used, and that is the only thing that can change them
+  for (const b of document.querySelectorAll('[data-lang]')) {
+    b.addEventListener('click', () => setTimeout(() => { build(); paint(window.__glassLast); }, 0));
+  }
   window.prefs?.glassState?.().then((s) => { window.__glassLast = s; paint(s); });
 })();

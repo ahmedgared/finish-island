@@ -301,8 +301,16 @@ impl Updater {
         }
         // (3.3.33) the release's own notes, so the app can explain the update without GitHub.
         // Best effort: an old release without notes.md just has nothing to show.
-        let notes = match nova_core::http::get(&format!("{}{}", self.feed, NOTES), 15000) {
-            Ok(r) if r.ok() => r.text(),
+        // (3.3.36) capped: a release note is a page of text, and a slow answer must never hold the
+        // updater up for long (it runs on its own thread, but a stuck check delays the offer)
+        let notes = match nova_core::http::get(&format!("{}{}", self.feed, NOTES), 8000) {
+            Ok(r) if r.ok() => {
+                let mut s = r.text();
+                if s.len() > 20000 {
+                    s.truncate(20000);
+                }
+                s
+            }
             _ => String::new(),
         };
         nova_core::log::info(&format!("update {} ready ({} bytes of notes)", rel.version, notes.len()));
