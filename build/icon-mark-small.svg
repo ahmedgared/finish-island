@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-26 -26 718.0 295.0" width="718.0" height="295.0" role="img" aria-label="Finish Island">
+  <defs>
+    <filter id="glow" x="-30%" y="-60%" width="160%" height="220%">
+      <feGaussianBlur stdDeviation="9" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="7.0" y="7.0" width="652.0" height="229.0" rx="114.5" fill="none" stroke="#a9e8ff" stroke-width="14.0" filter="url(#glow)"/>
+  <circle cx="135.0" cy="121.5" r="62.5" fill="#a9e8ff"/>
+  <rect x="396.0" y="79.5" width="46.0" height="84.0" rx="23.0" fill="#6edcaa"/>
+  <rect x="469.0" y="55.5" width="46.0" height="132.0" rx="23.0" fill="#6edcaa"/>
+  <rect x="542.0" y="69.5" width="46.0" height="104.0" rx="23.0" fill="#6edcaa"/>
+</svg>
