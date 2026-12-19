@@ -1261,6 +1261,51 @@ function placeholderArt(seed) {
   return c.toDataURL('image/png');
 }
 
+// (3.3.73) A frame from a video file, drawn in the page: the island shows it as the artwork when
+// the player published none and the file carries no cover. Bounded and quiet: a file that will not
+// decode, a network path or a slow disk answers null after a few seconds and the placeholder stays.
+const frames = new Map();
+function frameFor(file) {
+  if (frames.has(file)) return Promise.resolve(frames.get(file));
+  const p = new Promise((resolve) => {
+    let done = false;
+    const finish = (v) => {
+      if (done) return;
+      done = true;
+      clearTimeout(to);
+      try { v && frames.set(file, v); } catch {}
+      if (frames.size > 24) frames.delete(frames.keys().next().value);
+      resolve(v);
+    };
+    const to = setTimeout(() => finish(null), 6000);
+    const v = document.createElement('video');
+    v.muted = true;
+    v.preload = 'auto';
+    v.crossOrigin = 'anonymous';
+    v.addEventListener('error', () => finish(null), { once: true });
+    v.addEventListener('loadeddata', () => {
+      const t = Number.isFinite(v.duration) && v.duration > 0 ? Math.min(Math.max(v.duration * 0.1, 1), 10) : 1;
+      v.addEventListener('seeked', () => {
+        try {
+          const size = 256;
+          const c = document.createElement('canvas');
+          c.width = c.height = size;
+          const side = Math.min(v.videoWidth, v.videoHeight) || 1;
+          c.getContext('2d').drawImage(v, (v.videoWidth - side) / 2, (v.videoHeight - side) / 2, side, side, 0, 0, size, size);
+          finish(c.toDataURL('image/jpeg', 0.86));
+        } catch {
+          finish(null);
+        }
+      }, { once: true });
+      try { v.currentTime = t; } catch { finish(null); }
+    }, { once: true });
+    try { v.src = 'file:///' + String(file).replace(/\\/g, '/').replace(/^\/+/, ''); } catch { finish(null); }
+  });
+  frames.set(file, null);
+  p.then((v) => { if (v) frames.set(file, v); });
+  return p;
+}
+
 function setArt(url) {
   // (3.3.53) with nothing playing there is no artwork, and an <img> left with an empty src paints a
   // broken-image glyph and its alt text over the player. Take the src off entirely instead.
@@ -1329,7 +1374,15 @@ bridge.onMedia((m) => {
   }
   if (m.thumb) {
     hasRealArt = true;
-    setArt(`data:image/png;base64,${m.thumb}`);
+    setArt(`data:${m.thumbMime || 'image/png'};base64,${m.thumb}`);
+  } else if (m.file) {
+    // (3.3.73) no cover from the player: take one frame from the file itself, a little into it
+    // rather than frame zero, and keep it for that file so switching back does not grab it again
+    frameFor(m.file).then((url) => {
+      if (!url || !state.media || state.media.file !== m.file) return;
+      hasRealArt = true;
+      setArt(url);
+    });
   }
 
   if (m.has) {

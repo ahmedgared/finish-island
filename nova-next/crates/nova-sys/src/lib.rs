@@ -6,6 +6,7 @@
 //!   | pauseapp <appId> | playapp <appId> | seekapp <appId> <sec>
 //! A line goes out right after a command, so the island sees the effect at once.
 pub mod apps;
+pub mod art;
 pub mod appwin;
 pub mod audio;
 pub mod clip;
@@ -182,6 +183,8 @@ pub fn start_every(emit: impl Fn(String) + Send + 'static, tick_ms: u64) -> Send
 
                 let mut o = Line::new();
                 let session = media::current(st.mgr.as_ref());
+                // (3.3.73) the file behind the title, when the player lets us find it
+                let mut file_now: Option<std::path::PathBuf> = None;
                 // VLC (no media session): shown while it plays and the session isn't playing,
                 // or paused with no session at all
                 // (1.8.3) a player that was shown and is now paused stays shown until something
@@ -210,6 +213,7 @@ pub fn start_every(emit: impl Fn(String) + Send + 'static, tick_ms: u64) -> Send
                 }
                 if let (true, Some(p)) = (st.player_shown, player.as_ref()) {
                     o = o.bool("has", true).str("title", &p.title).str("artist", &p.artist).str("album", "").str("app", p.app).bool("playing", p.playing).num("pos", json::round(p.pos, 2)).num("dur", json::round(p.dur, 2));
+                    file_now = art::path_for(&p.app, &p.title);
                     let key = format!("{}|{}|{}", p.title, p.artist, p.app);
                     if last_key.as_deref() != Some(key.as_str()) {
                         last_key = Some(key);
@@ -218,6 +222,7 @@ pub fn start_every(emit: impl Fn(String) + Send + 'static, tick_ms: u64) -> Send
                     thumb_ok = true;
                 } else if st.vlc_shown {
                     o = o.bool("has", true).str("title", &st.vlc.title).str("artist", "").str("album", "").str("app", "vlc.exe").bool("playing", vlc_playing).int("pos", 0).int("dur", 0);
+                    file_now = art::path_for("vlc.exe", &st.vlc.title);
                     let key = format!("{}||vlc.exe", st.vlc.title);
                     if last_key.as_deref() != Some(key.as_str()) {
                         last_key = Some(key);
@@ -227,6 +232,7 @@ pub fn start_every(emit: impl Fn(String) + Send + 'static, tick_ms: u64) -> Send
                 } else if let Some(s) = session.as_ref() {
                     let i = media::info(s);
                     o = o.bool("has", true).str("title", &i.title).str("artist", &i.artist).str("album", &i.album).str("app", &i.app).bool("playing", i.playing).num("pos", json::round(i.pos, 2)).num("dur", json::round(i.dur, 2));
+                    file_now = art::path_for(&i.app, &i.title);
                     // browsers publish the thumbnail after the title, so keep retrying for ~10 s
                     let key = format!("{}|{}|{}", i.title, i.artist, i.app);
                     if last_key.as_deref() != Some(key.as_str()) {
@@ -248,6 +254,20 @@ pub fn start_every(emit: impl Fn(String) + Send + 'static, tick_ms: u64) -> Send
                 } else {
                     o = o.bool("has", false);
                     last_key = None;
+                }
+
+                // (3.3.73) the file behind what is playing, and its own cover when the player
+                // published no thumbnail: VLC playing an mp4 publishes nothing, so the island used
+                // to show a music note for a video that has a cover, or a frame, right there.
+                if let Some(path) = file_now {
+                    o = o.str("file", &path.display().to_string());
+                    let key = format!("{}", path.display());
+                    if last_key.as_deref() != Some(key.as_str()) && !thumb_ok {
+                        if let Some((mime, bytes)) = art::cover(&path) {
+                            o = o.str("thumb", &media::base64(&bytes)).str("thumbMime", &mime);
+                            thumb_ok = true;
+                        }
+                    }
                 }
 
                 if let (Ok(v), Ok(m)) = (audio::volume(), audio::muted()) {
