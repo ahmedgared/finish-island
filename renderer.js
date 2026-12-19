@@ -547,11 +547,21 @@ function endMove() {
 let clickFrom = null;
 island.addEventListener('pointerdown', (e) => {
   clickFrom = e.button === 0 ? { x: e.screenX, y: e.screenY } : null;
+  // (3.3.71) an open panel closes on the press, anywhere on the island that is not a control.
+  // Waiting for the release made closing unreliable: the release can be taken by the panel, by a
+  // capture, or by the window becoming active, and then the panel never closed at all.
+  if (e.button === 0 && state.pinned && !e.target.closest(NO_DRAG)) {
+    state.pinned = false;
+    state.hover = false;
+    clickFrom = null;
+    bridge.setPinned(false);
+    render();
+  }
 });
 island.addEventListener('pointerup', (e) => {
   const from = clickFrom;
   clickFrom = null;
-  if (!from || state.moving || justMoved) return;
+  if (!from || justMoved) return;
   if (Math.hypot(e.screenX - from.x, e.screenY - from.y) > 5) return;
   if (e.target.closest(NO_DRAG)) return; // a button, a slider or a card does its own thing
   state.pinned = !state.pinned;

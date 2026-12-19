@@ -469,6 +469,26 @@ impl Core {
             && self.features.bool("hideFullscreen")
             && !self.features.bool("fullscreenKeep");
         let show = !self.user_hidden && !hide_for_fullscreen;
+        // (3.3.71) one line per change, with everything the decision was made from: the next report
+        // can then say whether the island hid for a fullscreen window or for another reason.
+        {
+            use std::sync::atomic::{AtomicU8, Ordering};
+            static LAST: AtomicU8 = AtomicU8::new(255);
+            let key = (show as u8)
+                | ((self.user_hidden as u8) << 1)
+                | ((self.fullscreen_hidden as u8) << 2)
+                | ((self.features.bool("hideFullscreen") as u8) << 3)
+                | ((self.features.bool("fullscreenKeep") as u8) << 4);
+            if LAST.swap(key, Ordering::Relaxed) != key {
+                nova_core::log::info(&format!(
+                    "visibility: show={show} user_hidden={} fullscreen={} hideFullscreen={} fullscreenKeep={}",
+                    self.user_hidden,
+                    self.fullscreen_hidden,
+                    self.features.bool("hideFullscreen"),
+                    self.features.bool("fullscreenKeep")
+                ));
+            }
+        }
         if show && !self.win.visible() {
             self.win.show_inactive();
         }

@@ -570,6 +570,16 @@ fn drain_bus(a: &Rc<RefCell<App>>) {
 /// After any change of features: the copy the services read, and what follows in nova.js
 /// features.onChange (stats pace, prayer recalculation, clipboard history).
 pub fn features_changed(a: &Rc<RefCell<App>>, before: &Value) {
+    // (3.3.71) "stay over fullscreen" and "hide in fullscreen" decide whether the island is on
+    // screen right now: apply a change at once instead of waiting for the next window in front.
+    {
+        let mut app = a.borrow_mut();
+        let now_keep = app.core.features.bool("fullscreenKeep");
+        let now_hide = app.core.features.bool("hideFullscreen");
+        if Some(now_keep) != before["fullscreenKeep"].as_bool() || Some(now_hide) != before["hideFullscreen"].as_bool() {
+            app.core.update_visibility();
+        }
+    }
     let s = a.borrow();
     let now = s.core.features.get();
     *s.shared_features.lock().unwrap() = now.clone();
