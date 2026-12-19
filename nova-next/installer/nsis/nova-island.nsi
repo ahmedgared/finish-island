@@ -19,7 +19,7 @@ SetCompressor /SOLID lzma
 !include "LogicLib.nsh"
 
 !define APP "Finish Island"
-!define PUBLISHER "Finish"
+!define PUBLISHER "Ahmed Rabie"
 ; electron-builder's UUID v5 of the appId com.dynamicnova.app: keeps one entry in Installed apps
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\a9c08701-fc32-5535-8c18-9dda7436a24c"
 !define RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"

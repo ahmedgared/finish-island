@@ -180,11 +180,13 @@
     put(b, 'Finish Island is built on Nova Island');
     const l1 = document.createElement('small');
     put(l1, 'GNU General Public License v3. The original copyright notices stay in the source.');
+    const pubLine = document.createElement('small');
+    put(pubLine, 'Published and developed by Ahmed Rabie, built on Nova Island.');
     const l2 = document.createElement('small');
     l2.textContent = 'github.com/NOVA-TECH-KIT/nova-island · GPL v3';
     const l3 = document.createElement('small');
     l3.textContent = 'github.com/ahmedgared/finish-island';
-    box.append(b, l1, l2, l3);
+    box.append(b, pubLine, l1, l2, l3);
     card.append(box);
     g.append(h, card);
     page.append(g);
@@ -264,10 +266,14 @@
     ht.className = 'txt';
     const name = document.createElement('b');
     name.textContent = 'Finish Island';
+    // (3.3.75) the publisher of this build, under the app's own name
+    const pub = document.createElement('small');
+    pub.id = 'about-pub';
+    pub.textContent = 'Ahmed Rabie';
     const ver = document.createElement('small');
     ver.id = 'about-ver';
     ver.textContent = (lang() === 'ar' ? 'الإصدار' : 'Version') + ' …';
-    ht.append(name, ver);
+    ht.append(name, pub, ver);
     head.append(ht);
     g1.append(head);
 

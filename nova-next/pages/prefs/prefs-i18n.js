@@ -197,6 +197,7 @@
     'The island no longer opens when the mouse passes over it; a click still opens it': 'الجزيرة ما تتفتحش لما الماوس يعدي عليها، والضغط عليها بيفتحها زي ما هو',
     'Pro': 'برو',
     'Licence and source': 'الترخيص والمصدر',
+    'Published and developed by Ahmed Rabie, built on Nova Island.': 'الناشر والمطوّر: أحمد رابي. مبني على Nova Island.',
     'Finish Island is built on Nova Island': 'Finish Island مبني على Nova Island',
     'GNU General Public License v3. The original copyright notices stay in the source.': 'رخصة GNU العامة الإصدار الثالث. حقوق النشر الأصلية محفوظة في الكود.',
     'Admin': 'إدارة',
