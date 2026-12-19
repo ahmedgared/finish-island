@@ -6,7 +6,7 @@
 //! selector, a brace inside a value) is refused, and the reason is returned to the page.
 
 // (3.3.54) an imported theme can carry its own artwork, same budget as the premium ones
-const MAX_BYTES: usize = 524_288;
+const MAX_BYTES: usize = 10 * 1024 * 1024;
 /// the non --th- values the light themes set (fills, cards, segmented controls)
 const ALLOWED: &[&str] = &["--card", "--card-stroke", "--seg-bg", "--seg-thumb", "--tab-off", "--dot-soft"];
 

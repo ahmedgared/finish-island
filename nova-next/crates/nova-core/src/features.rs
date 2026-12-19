@@ -4,6 +4,10 @@ use serde_json::{json, Map, Value};
 
 use crate::{json::js_round, settings::Store};
 
+/// (3.3.89) the largest theme stylesheet the settings store keeps. The shop page and the importer
+/// are told the same number so a bigger pack is refused out loud, not dropped in silence.
+pub const MAX_THEME_CSS: usize = 10 * 1024 * 1024;
+
 /// (key, default), in features.js order: the order features.json is written in.
 pub fn defaults() -> Map<String, Value> {
     let list: &[(&str, Value)] = &[
@@ -220,7 +224,11 @@ pub fn pick(obj: &Value, defaults: &Map<String, Value>) -> Map<String, Value> {
                     || trimmed.starts_with("[data-theme=\"")
                     || trimmed.starts_with("body[data-theme=")
                     || s.contains("[data-theme=");
-                if s.len() <= 524_288 && looks_like_theme {
+                // (3.3.89) 512 KB was the ceiling a theme with two full-size pictures walked into
+                // (the CR7 pack is 6.5 MB). The store takes 10 MB now; anything larger is still
+                // refused here, and the pages say so in Arabic instead of applying it and painting
+                // nothing.
+                if s.len() <= MAX_THEME_CSS && looks_like_theme {
                     out.insert(k.clone(), v.clone());
                 }
             }

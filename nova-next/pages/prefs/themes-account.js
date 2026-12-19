@@ -433,11 +433,18 @@
           why('This theme needs a live plan');
           return;
         }
-        const css = await call('/api/theme-css?id=' + encodeURIComponent(item.id));
+        // (3.3.89) the version goes with the request: the service answers a pack too big for an
+        // older build with the lighter sheet instead of one that build would drop in silence
+        let ver = '';
+        try { ver = ((await window.prefs.general()) || {}).version || ''; } catch {}
+        const css = await call('/api/theme-css?id=' + encodeURIComponent(item.id) + (ver ? '&v=' + encodeURIComponent(ver) : ''));
         if (css.status === 403) { why('This theme needs a live plan'); return; }
         if (css.status === 404) { why('This theme is not in the service any more'); return; }
         if (css.status === 0) { why('No connection to the themes service: try again in a moment'); return; }
         if (css.status !== 200 || !css.css) { why('Could not fetch the theme'); return; }
+        // (3.3.89) 10 MB is what the settings store keeps; say it out loud rather than apply a
+        // stylesheet that would be dropped and leave the island painted as nothing
+        if (css.css.length > 10 * 1024 * 1024) { why('الثيم ده أكبر من الحد المسموح (١٠ ميجا): مش هيتطبق'); return; }
         if (!/^\s*(\/\*[\s\S]*?\*\/\s*)*(\[data-theme=|body\[data-theme=)/.test(css.css)) {
           why('The theme file was refused: the service sent a format this version does not recognise');
           return;
