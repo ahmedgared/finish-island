@@ -339,26 +339,9 @@
     g2.append(report);
     page.append(g2);
 
-    const g3 = document.createElement('div');
-    g3.className = 'group';
-    const h = document.createElement('h2');
-    put(h, 'Follow us');
-    g3.append(h);
-    const links = document.createElement('div');
-    links.className = 'card';
-    for (const [key, label] of [['github', 'GitHub'], ['upstream', t('The original project')]]) {
-      const r = row(`<div class="txt"><b></b></div>`);
-      put(r.querySelector('b'), label);
-      const b = document.createElement('button');
-      b.className = 'btn';
-      b.dataset.support = key;
-      b.textContent = 'Open';
-      b.addEventListener('click', () => window.prefs?.openSupport?.(key));
-      r.append(b);
-      links.append(r);
-    }
-    g3.append(links);
-    page.append(g3);
+    // (3.3.76) the follow-us block is gone from the About screen: no GitHub button, no
+    // original-project button, nothing around the notice.
+
 
     // the update-notes panel belongs under the update row it was written for
     const panel = document.getElementById('un-panel');
@@ -369,7 +352,7 @@
     relabel();
     window.prefs?.general?.().then((g) => {
       const v = document.getElementById('about-ver');
-      if (v && g?.version) v.textContent = `${t('Version')} ${g.version} · Finish`;
+      if (v && g?.version) v.textContent = `${t('Version')} ${g.version}`;
     });
   }
 
