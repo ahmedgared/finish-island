@@ -12,7 +12,7 @@ fn path() -> Option<std::path::PathBuf> {
 
 /// What Theme Studio last asked for: the island theme id, and the accent as "#RRGGBB".
 pub fn wanted() -> Option<(String, String)> {
-    let text = std::fs::read_to_string(path().ok()?).ok()?;
+    let text = std::fs::read_to_string(path()?).ok()?;
     let v: Value = serde_json::from_str(&text).ok()?;
     let theme = v.get("islandTheme").and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
     if theme.is_empty() {
