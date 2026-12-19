@@ -16,7 +16,7 @@ use windows::{
         },
         UI::{
             Input::KeyboardAndMouse::{GetKeyState, GetKeyboardLayout, GetLastInputInfo, LASTINPUTINFO},
-            WindowsAndMessaging::{GetClassNameW, GetForegroundWindow, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId},
+            WindowsAndMessaging::{GetClassNameW, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, GWL_STYLE, WS_MAXIMIZE},
         },
     },
 };
@@ -80,13 +80,25 @@ pub fn is_fullscreen() -> bool {
         if GetWindowRect(h, &mut r).is_err() {
             return false;
         }
+        let maximized = GetWindowLongPtrW(h, GWL_STYLE) as u32 & WS_MAXIMIZE.0 != 0;
         let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
         if !GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mut mi).as_bool() {
             return false;
         }
-        let m = mi.rcMonitor;
-        r.left == m.left && r.top == m.top && r.right == m.right && r.bottom == m.bottom
+        covers_monitor(r, mi.rcMonitor, maximized)
     }
+}
+
+/// (3.3.70) Whether a window is a genuine fullscreen one on its monitor.
+///
+/// A maximized window is not: with the taskbar on auto-hide the work area is the whole monitor, so
+/// every maximized window measured exactly like a fullscreen app, and the island hid inside every
+/// program. That was the bug behind "the island disappears inside any program".
+pub fn covers_monitor(rect: RECT, monitor: RECT, maximized: bool) -> bool {
+    if maximized {
+        return false;
+    }
+    rect.left == monitor.left && rect.top == monitor.top && rect.right == monitor.right && rect.bottom == monitor.bottom
 }
 
 /// Whether a window covering the whole screen counts as "full screen" (Hide in full screen). Not
@@ -257,7 +269,7 @@ pub fn browser_json(proc: &str, fullscreen: bool) -> String {
 
 #[cfg(test)]
 mod fullscreen_tests {
-    use super::may_hide_island;
+    use super::{covers_monitor, may_hide_island};
 
     // each case is a bug users met: these must keep the island on screen
     #[test]
@@ -267,6 +279,21 @@ mod fullscreen_tests {
         assert!(!may_hide_island("ApplicationFrameWindow", "ScreenClippingHost"), "screen snip (Windows 10)");
         assert!(!may_hide_island("Progman", "explorer"), "the desktop");
         assert!(!may_hide_island("Shell_TrayWnd", "explorer"), "the taskbar");
+    }
+
+    // (3.3.70) the island disappeared inside every program: with the taskbar on auto-hide a
+    // maximized window covers the monitor, which is exactly what a fullscreen window looks like
+    #[test]
+    fn a_maximized_window_is_not_full_screen() {
+        use windows::Win32::Foundation::RECT;
+        let monitor = RECT { left: 0, top: 0, right: 1920, bottom: 1080 };
+        let same = RECT { left: 0, top: 0, right: 1920, bottom: 1080 };
+        assert!(!covers_monitor(same, monitor, true), "maximized with the taskbar auto-hidden");
+        assert!(covers_monitor(same, monitor, false), "a real fullscreen window");
+        let work = RECT { left: 0, top: 0, right: 1920, bottom: 1040 };
+        assert!(!covers_monitor(work, monitor, false), "maximized with the taskbar showing");
+        let small = RECT { left: 100, top: 100, right: 900, bottom: 700 };
+        assert!(!covers_monitor(small, monitor, false), "an ordinary window");
     }
 
     #[test]

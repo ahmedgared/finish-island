@@ -541,6 +541,24 @@ function endMove() {
   }
   press = null;
 }
+// (3.3.70) A real click opens the island and a real click closes it. Until now the only way in
+// was hover, so "open on click only" left no way to open the island at all: the click had nothing
+// to do. A press that did not move is a click; the drag path above has already taken the moves.
+let clickFrom = null;
+island.addEventListener('pointerdown', (e) => {
+  clickFrom = e.button === 0 ? { x: e.screenX, y: e.screenY } : null;
+});
+island.addEventListener('pointerup', (e) => {
+  const from = clickFrom;
+  clickFrom = null;
+  if (!from || state.moving || justMoved) return;
+  if (Math.hypot(e.screenX - from.x, e.screenY - from.y) > 5) return;
+  if (e.target.closest(NO_DRAG)) return; // a button, a slider or a card does its own thing
+  state.pinned = !state.pinned;
+  if (!state.pinned) state.hover = false;
+  bridge.setPinned(state.pinned);
+  render();
+});
 window.addEventListener('pointerup', endMove);
 island.addEventListener('lostpointercapture', endMove);
 
