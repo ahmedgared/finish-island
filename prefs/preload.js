@@ -30,6 +30,8 @@ contextBridge.exposeInMainWorld('prefs', {
   setCalendar: (url) => ipcRenderer.invoke('cal-set', url),
   onCalendar: on('calendar'),
   openSupport: (key) => ipcRenderer.send('open-support', key),
+  // (3.3.83) the subscription page, opened from the Pro screen
+  openUrl: (u) => ipcRenderer.send('open-url', u),
   downloadFolders: () => ipcRenderer.invoke('dl-folders'),
   addDownloadFolder: () => ipcRenderer.invoke('dl-folder-add'),
   removeDownloadFolder: (p) => ipcRenderer.invoke('dl-folder-remove', p),

@@ -48,6 +48,18 @@
     'That code was already used.': 'الكود ده اتستخدم قبل كده.',
     'That code was made for another account. Ask the owner for a code for your address.': 'الكود ده متعمل لإيميل تاني — الكود مربوط بحساب واحد، اطلب من المالك كود لإيميلك.',
     'Could not reach the service.': 'مش قادر أوصل للسيرفيس.',
+    'How to subscribe': 'إزاي تشترك',
+    'Step 1 - transfer on Vodafone Cash': '١ — حوّل على فودافون كاش',
+    'Step 2 - send the receipt from the subscription page': '٢ — ابعت الوصل من صفحة الاشتراك',
+    'Step 3 - type the code and activate': '٣ — اكتب الكود وفعّله',
+    'Copy the number': 'انسخ الرقم',
+    'Copied': 'اتنسخ',
+    'Open the subscription page': 'افتح صفحة الاشتراك',
+    'Transfer the price of the plan you picked to this number, then send the receipt on the page - the owner checks it and sends you a code.':
+      'حوّل سعر الخطة اللي اخترتها على الرقم ده، وبعدها ابعت الوصل من الصفحة — المالك يراجعه ويبعتلك كود.',
+    'On the page: pick the plan, write the number you sent from and the amount, and upload the receipt.':
+      'في الصفحة: اختار الخطة، اكتب الرقم اللي حوّلت منه والمبلغ، وارفع صورة الوصل.',
+    'When the code arrives, type it here and it opens Pro on this device.': 'لما الكود يوصلك، اكتبه هنا ويفتح برو على الجهاز ده.',
   };
   let lang = 'ar';
   const t = (s) => (lang === 'ar' ? (AR[s] || s) : s);
@@ -99,8 +111,19 @@
             <small>${p.note || ''}</small>
           </button>`).join('')}
       </div>
-      <button class="btn accent pro-cta" id="pro-cta">${t('Subscribe')}${plans.find((p) => p.id === chosen)?.price ? ' · ' + plans.find((p) => p.id === chosen).price : ''}</button>
-      <div class="pro-note">${t('Payment happens outside the app, and the code arrives by email.')}</div>
+      <div class="pro-note" style="margin-top:14px;font-weight:600">${t('How to subscribe')}</div>
+      <div style="margin:6px 0 4px"><b>${t('Step 1 - transfer on Vodafone Cash')}</b></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 6px">
+        <code dir="ltr" style="font-size:17px;letter-spacing:.06em;padding:8px 12px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14)">01065480738</code>
+        <button class="btn" id="pro-copy">${t('Copy the number')}</button>
+        <small id="pro-copy-msg" class="acct-msg" style="margin:0"></small>
+      </div>
+      <div class="pro-note">${t('Transfer the price of the plan you picked to this number, then send the receipt on the page - the owner checks it and sends you a code.')}</div>
+      <div style="margin:12px 0 4px"><b>${t('Step 2 - send the receipt from the subscription page')}</b></div>
+      <div class="acct-btns"><button class="btn accent" id="pro-site">${t('Open the subscription page')}</button></div>
+      <div class="pro-note">${t('On the page: pick the plan, write the number you sent from and the amount, and upload the receipt.')}</div>
+      <div style="margin:12px 0 4px"><b>${t('Step 3 - type the code and activate')}</b></div>
+      <div class="pro-note">${t('When the code arrives, type it here and it opens Pro on this device.')}</div>
       <div class="pro-redeem">
         <b>${t('Already subscribed?')}</b>
         <div class="acct">
@@ -118,8 +141,18 @@
       chosen = b.dataset.plan;
       render();
     }));
-    $('pro-cta')?.addEventListener('click', () => {
-      say(t('Ask the owner to activate it'));
+    $('pro-copy')?.addEventListener('click', async () => {
+      const el = $('pro-copy-msg');
+      try {
+        await navigator.clipboard.writeText('01065480738');
+        if (el) el.textContent = t('Copied');
+      } catch {
+        if (el) el.textContent = '01065480738';
+      }
+    });
+    // (3.3.83) the page where the receipt is sent, straight from here: the whole flow on one screen
+    $('pro-site')?.addEventListener('click', () => {
+      try { window.prefs.openUrl?.('https://finish-island-accounts.finish-island.workers.dev/#sub'); } catch {}
     });
     $('pro-redeem')?.addEventListener('click', async () => {
       const email = ($('pro-email').value || '').trim();

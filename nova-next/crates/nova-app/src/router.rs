@@ -327,7 +327,11 @@ fn prefs_channel(app: &Rc<RefCell<App>>, channel: &str, args: &[Value], id: Opti
         // so a note can never send the window anywhere else
         "open-url" => {
             if let Some(u) = args.first().and_then(|v| v.as_str()) {
-                if u.starts_with("https://github.com/ahmedgared/finish-island/") {
+                // (3.3.83) the subscription page is the one other address Settings may open: it is
+                // where the receipt is sent, and the Pro screen links to it
+                if u.starts_with("https://github.com/ahmedgared/finish-island/")
+                    || u.starts_with("https://finish-island-accounts.finish-island.workers.dev/")
+                {
                     crate::files::open(u);
                 }
             }
