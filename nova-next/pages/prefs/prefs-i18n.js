@@ -193,6 +193,9 @@
     'Show media': 'إظهار الوسائط',
     'Title': 'العنوان',
     'New track card': 'بطاقة المقطع الجديد',
+    'Open on click only': 'الفتح بالضغط بس',
+    'The island no longer opens when the mouse passes over it; a click still opens it': 'الجزيرة ما تتفتحش لما الماوس يعدي عليها، والضغط عليها بيفتحها زي ما هو',
+    'Pro': 'برو',
     'Open apps first': 'التطبيقات المفتوحة أولًا',
     'Apps with a window open come first in the Apps tab': 'تظهر التطبيقات التي لها نافذة مفتوحة أولًا في تبويب التطبيقات',
     // Themes

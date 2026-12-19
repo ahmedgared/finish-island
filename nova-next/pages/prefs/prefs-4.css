@@ -466,3 +466,11 @@ html[lang="ar"] #themes-page .th-meta b { display: block; white-space: nowrap; o
 }
 #themes-page .th-txt > span { unicode-bidi: isolate; }
 #themes-page .th-txt-b { overflow: hidden; text-overflow: ellipsis; }
+
+/* (3.3.68) a Pro badge on a settings row: small, gold, and it never changes the row's height */
+.pro-badge {
+  font-style: normal; font-size: 10px; font-weight: 700; line-height: 1;
+  padding: 2px 6px; margin-inline-start: 6px; border-radius: 99px;
+  background: linear-gradient(135deg, #f5cd6b, #c58d28); color: #171004;
+  vertical-align: 1px;
+}

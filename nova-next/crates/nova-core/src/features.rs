@@ -24,6 +24,8 @@ pub fn defaults() -> Map<String, Value> {
         ("mediaPill", json!(true)),
         ("mediaTitle", json!(true)),
         ("trackPeek", json!(true)),
+        // (3.3.68) Pro: the island opens on a click only, never on hover
+        ("clickOnly", json!(false)),
         // notifications
         ("kbdToast", json!(true)),
         ("capsToast", json!(true)),

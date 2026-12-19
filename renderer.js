@@ -100,7 +100,10 @@ function currentMode() {
   if (state.reminderUntil > now && !state.pinned && !state.dragging) {
     return state.toast && now < state.toastUntil ? 'toast' : 'reminder';
   }
-  if (!state.moving && (state.hover || state.pinned || state.dragging)) return 'expanded';
+  // (3.3.68) Pro: open on a click only. The hover still drives the island's other hover work
+  // (the eyes, the cards), it just no longer opens the panel; the click, the reminder and the
+  // notification states are untouched.
+  if (!state.moving && ((state.hover && !feat('clickOnly')) || state.pinned || state.dragging)) return 'expanded';
   if (state.toast && now < state.toastUntil) return 'toast';
   if (now < state.peekUntil && !state.mediaFront) return 'peek';
   if (compactKind()) return 'compact';
@@ -234,22 +237,40 @@ window.addEventListener('island:mode', (e) => {
 // ---------------- the player's waveform (3.3.38) ----------------
 // Decoration, not a meter: 56 bars on a fixed pattern, so it looks the same every time the panel
 // opens, and it breathes slowly. Nothing here claims to follow the sound.
-(() => {
+// (3.3.68) The bars stop at the artwork and start again after it: the artwork's own rect stays
+// clear, and the two runs keep the same spacing and the same pattern, so they still read as one
+// waveform with a hole where the art is.
+function buildWave() {
   const wave = $('.m-wave');
-  if (!wave || wave.dataset.built) return;
-  wave.dataset.built = '1';
-  // one svg, drawn once: 56 bars on a fixed pattern, a slow breath while the panel is open
-  // (3.3.67) the bars run the panel's whole width, so the wave is not bunched at one end and the
-  // panel has no dead half: 56 bars spread from edge to edge whatever the panel's width is.
+  if (!wave) return;
   const n = 56, w = 548, bw = 4, gap = (w - 8 - bw) / (n - 1);
+  let skipL = Infinity, skipR = -Infinity;
+  const art = document.querySelector('#v-media .art-wrap');
+  const wr = wave.getBoundingClientRect();
+  if (art && wr.width > 0) {
+    const ar = art.getBoundingClientRect();
+    if (ar.width > 0) {
+      const scale = w / wr.width;
+      skipL = (ar.left - wr.left) * scale - 3;
+      skipR = (ar.right - wr.left) * scale + 3;
+    }
+  }
   let rects = '';
   for (let i = 0; i < n; i++) {
     const h = 10 + Math.abs(Math.sin(i * 0.71) * Math.cos(i * 0.23)) * 46;
     const x = 4 + i * gap;
+    // the artwork's rect is left completely clear: a bar that would touch it is not drawn
+    if (x + bw > skipL && x < skipR) continue;
     rects += `<rect x="${x.toFixed(1)}" y="${(50 - h / 2).toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="2"><animate attributeName="height" values="${h.toFixed(1)};${(h * 1.35).toFixed(1)};${h.toFixed(1)}" dur="${(2.2 + (i % 7) * 0.22).toFixed(2)}s" begin="${((i % 11) * 0.12).toFixed(2)}s" repeatCount="indefinite"/><animate attributeName="y" values="${(50 - h / 2).toFixed(1)};${(50 - (h * 1.35) / 2).toFixed(1)};${(50 - h / 2).toFixed(1)}" dur="${(2.2 + (i % 7) * 0.22).toFixed(2)}s" begin="${((i % 11) * 0.12).toFixed(2)}s" repeatCount="indefinite"/></rect>`;
   }
   wave.innerHTML = `<svg viewBox="0 0 ${w} 100" preserveAspectRatio="none" aria-hidden="true">${rects}</svg>`;
-})();
+  wave.dataset.built = '1';
+}
+buildWave();
+// the art is a different size in the taller media panel, and the island changes width between
+// states: both move the hole, so the wave is rebuilt when either happens
+window.addEventListener('resize', () => { clearTimeout(window.__waveT); window.__waveT = setTimeout(buildWave, 60); });
+window.addEventListener('island:mode', () => setTimeout(buildWave, 80));
 
 // ---------------- the island's own player (3.3.40) ----------------
 // A folder picked in Settings, played by the island itself: its own next and previous walk the
