@@ -281,6 +281,10 @@ Section "Install"
     CreateShortcut "$DESKTOP\${APP}.lnk" "$INSTDIR\${APP}.exe" "" "$INSTDIR\${APP}.exe" 0
   ${EndIf}
 
+  ; (3.3.87) tell the shell the app's icon changed, so an existing shortcut or a pinned taskbar
+  ; entry redraws with the new one instead of keeping the cached picture
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, i 0, i 0)'
+
   ; Start with Windows, if it was on: the new path (1.7's could point at a folder that moved)
   ReadRegStr $0 HKCU "${RUN_KEY}" "${RUN_VALUE}"
   ${If} $0 != ""
