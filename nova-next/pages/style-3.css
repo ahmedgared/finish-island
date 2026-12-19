@@ -240,6 +240,10 @@ html[dir="rtl"] .dock { flex-direction: row-reverse; }
 html[dir="rtl"] .l-compact { direction: rtl; }
 html[dir="rtl"] #v-media .media { direction: rtl; }
 html[dir="rtl"] #v-media .m-head { direction: rtl; }
+/* (3.3.68) in RTL the title block reads from the right: the file name first, the artist under it.
+   Each line carries dir="auto" for its own script, so without this a Latin file name sits at the
+   left and an Arabic artist at the right, and the two look like they belong to different panels. */
+html[dir="rtl"] #v-media .m-text { text-align: right; }
 html[dir="rtl"] .clock-time { align-items: flex-start; }
 html[dir="rtl"] .topbar .chip { justify-self: end; }
 html[dir="rtl"] .topbar .clock { justify-self: start; }
