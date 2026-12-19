@@ -145,11 +145,14 @@
   //     is the only place the licence and the source live.
   // the nav entry and the Credits page are marked here, at runtime, so the build's own page
   // patches (which rewrite that markup) are left alone
+  // (3.3.75) the Credits page and its nav entry are gone: the notice lives on About, with no links
+  // and no follow-us block around it. Removed here, at runtime, so the build's own page patches
+  // (which rewrite that markup) keep matching.
   function markSource() {
     const nav = document.querySelector('a[data-page="credits"]');
-    if (nav) nav.classList.add('src-only');
+    if (nav) nav.remove();
     const sec = document.getElementById('credits');
-    if (sec) sec.classList.add('src-only');
+    if (sec) sec.remove();
   }
   function applySource(f) {
     markSource();
@@ -195,7 +198,7 @@
     l2.textContent = 'github.com/NOVA-TECH-KIT/nova-island · GPL v3';
     const l3 = document.createElement('small');
     l3.textContent = 'github.com/ahmedgared/finish-island';
-    box.append(b, n1, n2, n3, n4, n5, l2);
+    box.append(b, n1, n2, n3, n4, n5);
     card.append(box);
     g.append(h, card);
     page.append(g);
