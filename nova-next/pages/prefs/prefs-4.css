@@ -482,3 +482,9 @@ body.no-source .src-only { display: none !important; }
 .about-legal { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; }
 .about-legal b { font-size: 13px; }
 .about-legal small { color: var(--text-3); font-size: 12px; line-height: 1.5; }
+
+/* (3.3.80) a Pro switch that the account does not open: the row stays, dimmed, and pressing it
+   says why in a line under the text, with the way to the Pro section. */
+.pro-locked .sw { opacity: .55; }
+.pro-why { display: block; margin-top: 6px; color: #ffd479; font-size: 12px; line-height: 1.6; }
+.pro-why .btn { margin-inline-start: 8px; padding: 4px 10px; font-size: 12px; }

@@ -93,6 +93,9 @@ pub fn defaults() -> Map<String, Value> {
         ("notifMirror", json!(false)),
         ("notifApps", json!("telegram,whatsapp")),
         ("acctEmail", json!("")),
+        // (3.3.80) what the account is: written by the settings page from /api/me, the service's
+        // answer. A Pro feature is only honoured while this is true.
+        ("entitled", json!(false)),
         ("userThemeCss", json!("")),
         ("prefsLang", json!("en")),    // the Settings window in English or Arabic (1.8: "en" | "ar")
         ("clock24", json!(false)),     // times in 24 hours on the island and the widgets (1.8; off: 12 hours)
@@ -170,6 +173,12 @@ pub const PRAYER_METHODS: &[&str] = &["auto", "EGYPT", "MAKKAH", "MWL", "KARACHI
 pub const HIJRI_CALENDARS: &[&str] = &["islamic-umalqura", "islamic-civil"];
 /// Themes without glass: no screen capture behind them.
 pub const SOLID_THEMES: &[&str] = &["bakka", "midnight", "forest", "cat", "galaxy", "aurora", "ocean", "nody", "lava", "retro", "madar", "graphite", "porcelain", "ink", "ember", "mint", "nile", "papyrus", "turquoise", "onyx", "sand", "hibiscus", "royal", "matcha", "neon", "steel"];
+
+/// (3.3.80) the features Pro actually sells. A switch here is kept as the user set it, but it is
+/// only honoured while the account is entitled: `get()` hands out the default for it otherwise, so
+/// a Pro feature cannot work on a free account and comes back by itself the moment the plan does.
+/// Add a key here when a feature becomes Pro; the settings page marks the same rows.
+pub const PRO_KEYS: &[&str] = &["clickOnly"];
 
 /// Keeps only known keys with values of the right type (numbers rounded and clamped to their range).
 pub fn pick(obj: &Value, defaults: &Map<String, Value>) -> Map<String, Value> {
@@ -326,11 +335,29 @@ impl Features {
         Features { store, defaults, values }
     }
 
+    /// The account's plan, as the service last answered. False until it says otherwise.
+    pub fn entitled(&self) -> bool {
+        self.values.get("entitled").and_then(Value::as_bool).unwrap_or(false)
+    }
+
+    /// (3.3.80) everything the island reads goes through here, so this is where Pro is enforced:
+    /// while the account is not entitled a Pro switch reports its default, whatever was saved.
     pub fn get(&self) -> Value {
-        Value::Object(self.values.clone())
+        let mut out = self.values.clone();
+        if !self.entitled() {
+            for k in PRO_KEYS {
+                if let Some(d) = self.defaults.get(*k) {
+                    out.insert((*k).to_string(), d.clone());
+                }
+            }
+        }
+        Value::Object(out)
     }
 
     pub fn bool(&self, key: &str) -> bool {
+        if PRO_KEYS.contains(&key) && !self.entitled() {
+            return self.defaults.get(key).and_then(Value::as_bool).unwrap_or(false);
+        }
         self.values.get(key).and_then(Value::as_bool).unwrap_or(false)
     }
 

@@ -81,7 +81,7 @@
     credits: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   };
   // (3.3.77) About is the last tab: Support and Credits are gone, so they are not built at all
-  const ORDER = ['general', 'island', 'themes-page', 'faith', 'alerts', 'games', 'connections', 'plugins', 'pro-page', 'about'];
+  const ORDER = ['general', 'island', 'themes-page', 'faith', 'alerts', 'games', 'connections', 'pro-page', 'about'];
 
   const labelOf = (p) => (p.querySelector('h1')?.textContent || p.id).trim();
 
@@ -168,6 +168,15 @@
     if (ssec) ssec.remove();
     const stab = document.querySelector('.tabs [data-tab="support"]');
     if (stab) stab.remove();
+    // (3.3.80) the Plugins section goes the same way: its nav entry, its page and its tab are
+    // removed from the document rather than hidden, so no tab or language switch brings it back.
+    // Nothing else lives there: the theme import row is on the Themes page and stays.
+    const pnav = document.querySelector('a[data-page="plugins"]');
+    if (pnav) pnav.remove();
+    const psec = document.getElementById('plugins');
+    if (psec) psec.remove();
+    const ptab = document.querySelector('.tabs [data-tab="plugins"]');
+    if (ptab) ptab.remove();
   }
   function applySource(f) {
     markSource();
@@ -303,11 +312,16 @@
     if (proParked && page && !document.getElementById('pro-box')) { page.append(proParked); proParked = null; }
     proHint();
   };
+  // (3.3.80) the app enforces this too: features.rs keeps a Pro switch as it was set but hands out
+  // its default unless the account is entitled, so a Pro feature cannot work on a free account.
+  const pushEntitled = (on) => { try { window.prefs?.setFeatures?.({ entitled: on }); } catch {} };
   function setProState(next) {
     if (next === proState) return;
     proState = next;
+    pushEntitled(next === 'entitled');
     for (const f of proListeners) { try { f(next === 'entitled'); } catch {} }
     proPaint();
+    gatePro();
   }
   async function readPro() {
     let f = null;
@@ -321,6 +335,48 @@
       setProState(e && e.active ? 'entitled' : 'free');
     } catch { /* keep the last known state */ }
   }
+  // ---- (3.3.80) the Pro switches -----------------------------------------------------------------
+  // A Pro row keeps its badge and stays visible. Pressing it while the account is not entitled
+  // says in Arabic why, and offers the way there: never a switch that flips and does nothing.
+  const PRO_FEATURES = ['clickOnly'];
+  function proWhy(row) {
+    let why = row.querySelector('.pro-why');
+    if (!why) {
+      why = document.createElement('small');
+      why.className = 'pro-why';
+      row.append(why);
+    }
+    why.textContent = lang() === 'ar'
+      ? 'دي ميزة برو — سجّل دخول بحساب مشترك، أو فعّل كود، من قسم برو.'
+      : 'This is a Pro feature - sign in on a subscribed account, or enter a code, in the Pro section.';
+    if (!why.querySelector('button')) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn';
+      b.textContent = lang() === 'ar' ? 'افتح قسم برو' : 'Open Pro';
+      b.addEventListener('click', () => open('pro-page'));
+      why.append(' ', b);
+    }
+  }
+  function gatePro() {
+    const locked = proState !== 'entitled';
+    for (const input of document.querySelectorAll('[data-feature]')) {
+      if (!PRO_FEATURES.includes(input.dataset.feature)) continue;
+      const row = input.closest('.row');
+      if (!row) continue;
+      row.classList.toggle('pro-locked', locked);
+      if (input.dataset.proHooked) continue;
+      input.dataset.proHooked = '1';
+      input.addEventListener('click', (e) => {
+        if (proState === 'entitled') return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        input.checked = !input.checked;
+        proWhy(row);
+      }, true);
+    }
+  }
+
   // the panel is built later by its own file: catch it when it lands
   const proWatch = new MutationObserver(() => { if (proState === 'entitled') proPaint(); });
 
@@ -708,7 +764,8 @@
     paint();
   }
   readPro();
-  window.prefs?.onFeatures?.(() => readPro());
+  gatePro();
+  window.prefs?.onFeatures?.(() => { gatePro(); readPro(); });
   proWatch.observe(document.body, { childList: true, subtree: true });
 
   window.prefs?.features?.().then((f) => {
