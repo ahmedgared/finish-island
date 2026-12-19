@@ -1,6 +1,6 @@
 [package]
 name = "nova-app"
-version = "3.3.87"
+version = "3.3.88"
 edition = "2021"
 publish = false
 description = "Finish Island"
