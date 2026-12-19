@@ -50,7 +50,8 @@ pub fn defaults() -> Map<String, Value> {
         // window
         ("hideFullscreen", json!(true)),
         // (3.3.69) keep the island visible over a fullscreen app, in its small form only
-        ("fullscreenKeep", json!(false)),
+        ("fullscreenKeep", json!(true)),  // (3.3.84) he asked for it to show over a fullscreen app
+        ("fsShown", json!(false)),        // (3.3.84) the one-time flip below has run
         // (3.3.74) show the source name and its link in the interface; the About screen always has them
         ("showSource", json!(true)),
         ("autoUpdate", json!(true)), // (3.1.0) the feed is this fork's own releases, so checking is safe again
@@ -313,6 +314,14 @@ fn settle(values: &mut Map<String, Value>) {
     // (3.3.15) the news cards were read from the upstream app's repository, and some of them
     // linked to its releases page. There is no source now, so a saved "true" changes nothing.
     values.insert("news".into(), json!(false));
+    // (3.3.84) he asked for the island over a fullscreen window. Every install before this one
+    // saved the old pair - hide in fullscreen, stay-over off - so flip it once, then leave the
+    // switches alone for good.
+    if values.get("fsShown") != Some(&json!(true)) {
+        values.insert("hideFullscreen".into(), json!(false));
+        values.insert("fullscreenKeep".into(), json!(true));
+        values.insert("fsShown".into(), json!(true));
+    }
     // the taskbar strip: off until it is turned on in Settings › General
     if values.get("addrIsland") == Some(&json!(true)) {
         values.insert("addrIsland".into(), json!(false));

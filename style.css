@@ -83,6 +83,10 @@ svg.s { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: rou
 
 #island.moving { cursor: grabbing; }
 #island.moving .clip { transform: scale(1.05); box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .55); }
+/* (3.3.84) over a fullscreen app: the capsule shows, its shadow does not. On someone else's
+   screen a soft desktop shadow reads as a dark band, and with the glass paused it was the only
+   thing painting at all. */
+body.fs #island .clip, body.fs #island { box-shadow: none !important; }
 
 .clip {
   position: absolute; inset: 0; overflow: hidden; isolation: isolate;

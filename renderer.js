@@ -454,6 +454,10 @@ let hoverTimer = null;
 if (bridge.onFullscreen) {
   bridge.onFullscreen((v) => {
     state.fullscreen = !!v;
+    // (3.3.84) over a fullscreen window the capsule sits on someone else's content: the soft
+    // shadow that reads well on the desktop turns into a dark band there, and when the capsule's
+    // own background is a paused glass capture the shadow was all that painted. No shadow there.
+    document.body.classList.toggle('fs', !!v);
     render();
   });
 }
