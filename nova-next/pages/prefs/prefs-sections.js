@@ -78,7 +78,8 @@
     support: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5C2 10.8 3.5 12.5 5 14l7 7Z"/>',
     credits: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   };
-  const ORDER = ['general', 'island', 'themes-page', 'faith', 'alerts', 'games', 'connections', 'plugins', 'about', 'support', 'credits'];
+  // (3.3.77) About is the last tab: Support and Credits are gone, so they are not built at all
+  const ORDER = ['general', 'island', 'themes-page', 'faith', 'alerts', 'games', 'connections', 'plugins', 'about'];
 
   const labelOf = (p) => (p.querySelector('h1')?.textContent || p.id).trim();
 
@@ -149,10 +150,22 @@
   // and no follow-us block around it. Removed here, at runtime, so the build's own page patches
   // (which rewrite that markup) keep matching.
   function markSource() {
+    // (3.3.77) the Credits page, its nav entry and its tab are gone
     const nav = document.querySelector('a[data-page="credits"]');
     if (nav) nav.remove();
     const sec = document.getElementById('credits');
     if (sec) sec.remove();
+    const tab = document.querySelector('.tabs [data-tab="credits"]');
+    if (tab) tab.remove();
+    // (3.3.77) and the Support section goes the same way: the section, its nav entry and its tab
+    // icon, removed from the page rather than hidden, so nothing brings it back on a tab or a
+    // language switch. The licence lives in NOTICE and LICENSE in the repository.
+    const snav = document.querySelector('a[data-page="support"]');
+    if (snav) snav.remove();
+    const ssec = document.getElementById('support');
+    if (ssec) ssec.remove();
+    const stab = document.querySelector('.tabs [data-tab="support"]');
+    if (stab) stab.remove();
   }
   function applySource(f) {
     markSource();
@@ -268,6 +281,37 @@
     for (const el of document.querySelectorAll('#about [data-key]')) el.textContent = t(el.dataset.key);
   }
 
+  // ---- (3.3.77) Pro, read from the account ----------------------------------------------
+  // One answer, shared by everything that mentions subscribing: 'entitled', 'free', or 'unknown'
+  // until the service has spoken. Unknown behaves like free, so nothing is hidden on a guess.
+  let proState = 'free';
+  const proListeners = new Set();
+  const proPaint = () => {
+    // the subscribe panel and its hint line on the Themes page go the same way
+    if (proState !== 'entitled') return;
+    for (const el of document.querySelectorAll('#pro-box, #pro-hint')) el.remove();
+  };
+  function setProState(next) {
+    if (next === proState) return;
+    proState = next;
+    for (const f of proListeners) { try { f(next === 'entitled'); } catch {} }
+    proPaint();
+  }
+  async function readPro() {
+    let f = null;
+    try { f = await window.prefs?.features?.(); } catch {}
+    if (!f || !f.acctToken) { setProState('free'); return; }
+    try {
+      const r = await window.prefs.acctCall({ path: '/api/me', body: null, token: f.acctToken });
+      // an unreachable service keeps what we last knew: no wording flips on a network blip
+      if (!r || r.status !== 200) return;
+      const e = r.body && r.body.entitlement;
+      setProState(e && e.active ? 'entitled' : 'free');
+    } catch { /* keep the last known state */ }
+  }
+  // the panel is built later by its own file: catch it when it lands
+  const proWatch = new MutationObserver(() => { if (proState === 'entitled') proPaint(); });
+
   function about() {
     if (document.getElementById('about')) return;
     const page = document.createElement('section');
@@ -325,6 +369,18 @@
     codeRow.append(codeBtn);
     g1.append(codeRow);
     page.append(g1);
+
+    // (3.3.77) Pro is the account's own state, never a local flag: /api/me answers, and an
+    // entitled account sees no way to subscribe anywhere. Signed in free or signed out, the
+    // rows stay. The answer is re-read when the account changes (sign in, sign out, activation),
+    // and an unreachable service keeps the last known state rather than guessing.
+    const placePro = (entitled) => {
+      if (entitled) { proRow.remove(); codeRow.remove(); return; }
+      if (!proRow.isConnected) head.after(proRow);
+      if (!codeRow.isConnected) proRow.after(codeRow);
+    };
+    proListeners.add(placePro);
+    placePro(proState === 'entitled');
 
     const g2 = document.createElement('div');
     g2.className = 'group';
@@ -645,6 +701,10 @@
     });
     paint();
   }
+  readPro();
+  window.prefs?.onFeatures?.(() => readPro());
+  proWatch.observe(document.body, { childList: true, subtree: true });
+
   window.prefs?.features?.().then((f) => {
     window.__tbOn = !!(f && f.taskbarTheme);
     window.__nfOn = !!(f && f.notifMirror);
