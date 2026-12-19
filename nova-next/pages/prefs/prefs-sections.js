@@ -236,12 +236,18 @@
     g.append(h, card);
     page.append(g);
   }
-  const sourceTimer = setInterval(() => {
-    if (!document.getElementById('about')) return;
-    clearInterval(sourceTimer);
-    legal();
-    adminRow();
-  }, 400);
+  // (3.3.75) the interface carries no legal block for now: he is designing where it goes. The
+  // notice itself lives in NOTICE and LICENSE in the repository, which is what covers the build.
+  // One line to bring it back, on the About screen, exactly as it was.
+  const SHOW_LEGAL = false;
+  if (SHOW_LEGAL) {
+    const sourceTimer = setInterval(() => {
+      if (!document.getElementById('about')) return;
+      clearInterval(sourceTimer);
+      legal();
+      adminRow();
+    }, 400);
+  }
   window.prefs.general().then(applySource).catch(() => applySource({}));
 
   // ---- the About page -------------------------------------------------------------------------
