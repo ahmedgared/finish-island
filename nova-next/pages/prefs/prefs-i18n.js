@@ -198,6 +198,7 @@
     'Pro': 'برو',
     'Licence and source': 'الترخيص والمصدر',
     'Published and developed by Ahmed Rabie, built on Nova Island.': 'الناشر والمطوّر: أحمد رابي. مبني على Nova Island.',
+    'The base is Nova Island, with its own copyright and licence. The additions and modifications are (c) 2026 Ahmed Rabie.': 'الأساس هو Nova Island، وحقوقه ورخصته بتاعته. الإضافات والتعديلات © 2026 أحمد رابي.',
     'Finish Island is built on Nova Island': 'Finish Island مبني على Nova Island',
     'GNU General Public License v3. The original copyright notices stay in the source.': 'رخصة GNU العامة الإصدار الثالث. حقوق النشر الأصلية محفوظة في الكود.',
     'Admin': 'إدارة',

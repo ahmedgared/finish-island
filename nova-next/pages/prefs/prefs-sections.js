@@ -182,11 +182,13 @@
     put(l1, 'GNU General Public License v3. The original copyright notices stay in the source.');
     const pubLine = document.createElement('small');
     put(pubLine, 'Published and developed by Ahmed Rabie, built on Nova Island.');
+    const split = document.createElement('small');
+    put(split, 'The base is Nova Island, with its own copyright and licence. The additions and modifications are (c) 2026 Ahmed Rabie.');
     const l2 = document.createElement('small');
     l2.textContent = 'github.com/NOVA-TECH-KIT/nova-island · GPL v3';
     const l3 = document.createElement('small');
     l3.textContent = 'github.com/ahmedgared/finish-island';
-    box.append(b, pubLine, l1, l2, l3);
+    box.append(b, pubLine, split, l1, l2, l3);
     card.append(box);
     g.append(h, card);
     page.append(g);
