@@ -75,11 +75,13 @@
     plugins: '<path d="M19.4 13.6a2.4 2.4 0 1 0 0-3.2H18V7a1 1 0 0 0-1-1h-3.4V4.6a2.4 2.4 0 1 0-3.2 0V6H7a1 1 0 0 0-1 1v3.4H4.6a2.4 2.4 0 1 0 0 3.2H6V17a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3.4Z"/>',
     games: '<path d="M7 12h4M9 10v4M15.5 12h.01M17.5 14h.01"/><rect x="2" y="6" width="20" height="12" rx="4"/>',
     about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    // (3.3.78) Pro: a four-point sparkle, the shape a paid tier usually wears
+    'pro-page': '<path d="M12 2.6l2.3 6.4 6.4 2.3-6.4 2.3L12 21.4l-2.3-7.8-6.4-2.3 6.4-2.3z"/>',
     support: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5C2 10.8 3.5 12.5 5 14l7 7Z"/>',
     credits: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   };
   // (3.3.77) About is the last tab: Support and Credits are gone, so they are not built at all
-  const ORDER = ['general', 'island', 'themes-page', 'faith', 'alerts', 'games', 'connections', 'plugins', 'about'];
+  const ORDER = ['general', 'island', 'themes-page', 'faith', 'alerts', 'games', 'connections', 'plugins', 'pro-page', 'about'];
 
   const labelOf = (p) => (p.querySelector('h1')?.textContent || p.id).trim();
 
@@ -286,10 +288,20 @@
   // until the service has spoken. Unknown behaves like free, so nothing is hidden on a guess.
   let proState = 'free';
   const proListeners = new Set();
+  let proParked = null;
   const proPaint = () => {
-    // the subscribe panel and its hint line on the Themes page go the same way
-    if (proState !== 'entitled') return;
-    for (const el of document.querySelectorAll('#pro-box, #pro-hint')) el.remove();
+    if (proState === 'entitled') {
+      // the subscribe panel goes, and so does the hint line that counts the paid themes
+      for (const el of document.querySelectorAll('#pro-box, #pro-hint')) {
+        if (el.id === 'pro-box') proParked = el;
+        el.remove();
+      }
+      return;
+    }
+    // signed out or free: the panel comes back, in the Pro section
+    const page = document.getElementById('pro-page');
+    if (proParked && page && !document.getElementById('pro-box')) { page.append(proParked); proParked = null; }
+    proHint();
   };
   function setProState(next) {
     if (next === proState) return;
@@ -311,6 +323,39 @@
   }
   // the panel is built later by its own file: catch it when it lands
   const proWatch = new MutationObserver(() => { if (proState === 'entitled') proPaint(); });
+
+  // ---- (3.3.78) the Pro section --------------------------------------------------------------
+  // One place for everything about the account: who is signed in, the sign-in and the sign-out,
+  // the activation code and the plan. Support used to own a tab like this; this one takes it.
+  // The two cards are built by their own files on the Themes page, so they are moved here rather
+  // than written again: one implementation, one entry point.
+  function proPage() {
+    if (document.getElementById('pro-page')) return;
+    const page = document.createElement('section');
+    page.id = 'pro-page';
+    page.className = 'page';
+    const h1 = document.createElement('h1');
+    put(h1, 'Pro');
+    page.append(h1);
+    const lead = document.createElement('p');
+    lead.className = 'lead';
+    lead.textContent = lang() === 'ar'
+      ? 'حسابك واشتراكك في مكان واحد: الدخول، الكود، والخطة.'
+      : 'Your account and your plan in one place: the sign-in, the code, and the plan.';
+    page.append(lead);
+    const aboutPage = document.getElementById('about');
+    aboutPage ? aboutPage.before(page) : content.append(page);
+
+    const move = () => {
+      for (const id of ['acct-box', 'pro-box']) {
+        if (id === 'pro-box' && proState === 'entitled') continue;
+        const el = document.getElementById(id);
+        if (el && el.parentElement !== page) page.append(el);
+      }
+    };
+    move();
+    new MutationObserver(move).observe(document.body, { childList: true, subtree: true });
+  }
 
   function about() {
     if (document.getElementById('about')) return;
@@ -339,48 +384,9 @@
     head.append(ht);
     g1.append(head);
 
-    // Pro: the panel itself lives on the Themes page; this row says what it is and goes there
-    const proRow = row(`<div class="txt"><b>${t('Nova Pro')}<span class="pro-chip">PRO</span></b><small data-key="The paid themes, three saved themes of your own, and the new card shapes"></small></div>`);
-    put(proRow.querySelector('b'), 'Nova Pro');
-    proRow.querySelector('b').append(Object.assign(document.createElement('span'), { className: 'pro-chip', textContent: 'PRO' }));
-    const proBtn = document.createElement('button');
-    proBtn.className = 'btn accent';
-    put(proBtn, 'Get Pro');
-    proBtn.addEventListener('click', () => {
-      const box = document.getElementById('pro-box');
-      if (box) { open('themes-page'); setTimeout(() => box.scrollIntoView({ block: 'center' }), 60); }
-    });
-    proRow.append(proBtn);
-    g1.append(proRow);
-
-    const codeRow = row(`<div class="txt"><b data-key="Have an activation code?"></b><small data-key="Enter the email you subscribed with and the code"></small></div>`);
-    const codeBtn = document.createElement('button');
-    codeBtn.className = 'btn';
-    put(codeBtn, 'Activate');
-    codeBtn.addEventListener('click', () => {
-      const box = document.getElementById('pro-box');
-      if (!box) return;
-      open('themes-page');
-      setTimeout(() => {
-        box.scrollIntoView({ block: 'center' });
-        box.querySelector('#pro-email')?.focus();
-      }, 60);
-    });
-    codeRow.append(codeBtn);
-    g1.append(codeRow);
+    // (3.3.78) the Pro row and the activation row are not here any more: the account, the
+    // sign-in, the code and the plan live in the Pro section and nowhere else.
     page.append(g1);
-
-    // (3.3.77) Pro is the account's own state, never a local flag: /api/me answers, and an
-    // entitled account sees no way to subscribe anywhere. Signed in free or signed out, the
-    // rows stay. The answer is re-read when the account changes (sign in, sign out, activation),
-    // and an unreachable service keeps the last known state rather than guessing.
-    const placePro = (entitled) => {
-      if (entitled) { proRow.remove(); codeRow.remove(); return; }
-      if (!proRow.isConnected) head.after(proRow);
-      if (!codeRow.isConnected) proRow.after(codeRow);
-    };
-    proListeners.add(placePro);
-    placePro(proState === 'entitled');
 
     const g2 = document.createElement('div');
     g2.className = 'group';
@@ -713,6 +719,7 @@
   });
 
   about();
+  proPage();
   strip();
   // the pages write their own words when the language changes: the strip follows
   for (const b of document.querySelectorAll('[data-lang]')) {
