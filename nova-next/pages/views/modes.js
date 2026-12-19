@@ -67,16 +67,8 @@
   const ar = () => state.features && state.features.prefsLang === 'ar';
   const label = ([, a, e]) => (ar() ? a : e);
 
-  // ---- the button in the header, and the panel it opens ----
-  const btn = document.createElement('button');
-  btn.className = 'mode-btn';
-  btn.id = 'mode-btn';
-  btn.setAttribute('aria-label', 'شكل البطاقة');
-  btn.title = 'شكل البطاقة';
-  btn.innerHTML = '<svg class="s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">' +
-    '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/>' +
-    '<rect x="14" y="14" width="7" height="6" rx="2"/></svg>';
-
+  // (3.3.82) the header no longer carries a shape button: the shapes live in Settings › Themes,
+  // and the card's own panel stays for the one place that still opens it.
   const panel = document.createElement('div');
   panel.className = 'mp';
   panel.hidden = true;
@@ -95,18 +87,11 @@
   }
 
   function mount() {
-    const clock = document.querySelector('.topbar .clock');
-    if (clock && !clock.querySelector('#mode-btn')) clock.prepend(btn);
     const island = document.getElementById('island');
     if (island && !panel.isConnected) island.append(panel);
     paint();
   }
 
-  btn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    panel.hidden = !panel.hidden;
-    if (!panel.hidden) paint();
-  });
   panel.addEventListener('click', (e) => {
     const x = e.target.closest('.mp-x');
     if (x) {
