@@ -60,6 +60,22 @@ pub fn device_id() -> String {
     .clone()
 }
 
+/// (3.3.84) The computer's own name, cleaned to letters, digits, dot, dash and underscore so a
+/// header can never be broken by it. None when Windows has no name to give.
+pub fn device_name() -> Option<String> {
+    let raw = std::env::var("COMPUTERNAME")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| std::env::var("HOSTNAME").ok())?;
+    let clean: String = raw
+        .trim()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+        .take(40)
+        .collect();
+    if clean.is_empty() { None } else { Some(clean) }
+}
+
 /// Every host worth trying, the user's own override first when there is one.
 fn hosts(override_base: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -102,6 +118,11 @@ pub fn call_via(override_base: &str, path: &str, body: Option<Value>, token: &st
     let mut headers = String::from("content-type: application/json\r\n");
     // (3.3.83) which machine is asking: the service binds a subscription to the first one
     headers.push_str(&format!("x-device: {}\r\n", device_id()));
+    // (3.3.84) and its name, so the owner can tell one PC from another in the panel. Never shown
+    // in the app itself; it only travels with the call.
+    if let Some(n) = device_name() {
+        headers.push_str(&format!("x-device-name: {n}\r\n"));
+    }
     if !token.is_empty() && token.len() <= 200 && token.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
         headers.push_str(&format!("cookie: sid={token}\r\n"));
     }
