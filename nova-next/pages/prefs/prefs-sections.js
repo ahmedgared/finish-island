@@ -180,15 +180,22 @@
     put(b, 'Finish Island is built on Nova Island');
     const l1 = document.createElement('small');
     put(l1, 'GNU General Public License v3. The original copyright notices stay in the source.');
-    const pubLine = document.createElement('small');
-    put(pubLine, 'Published and developed by Ahmed Rabie, built on Nova Island.');
-    const split = document.createElement('small');
-    put(split, 'The base is Nova Island, with its own copyright and licence. The additions and modifications are (c) 2026 Ahmed Rabie.');
+    // the notice, in his own words, the same text as NOTICE in the repository
+    const n1 = document.createElement('small');
+    n1.textContent = 'Original Project:';
+    const n2 = document.createElement('small');
+    n2.textContent = 'Copyright © 2026 Nova Island by AmerTech.';
+    const n3 = document.createElement('small');
+    n3.textContent = 'Redesign and Original Contributions:';
+    const n4 = document.createElement('small');
+    n4.textContent = 'Copyright © 2026 Ahmed Rabie.';
+    const n5 = document.createElement('small');
+    n5.textContent = 'Licensed under GNU GPL v3.0.';
     const l2 = document.createElement('small');
     l2.textContent = 'github.com/NOVA-TECH-KIT/nova-island · GPL v3';
     const l3 = document.createElement('small');
     l3.textContent = 'github.com/ahmedgared/finish-island';
-    box.append(b, pubLine, split, l1, l2, l3);
+    box.append(b, n1, n2, n3, n4, n5, l2);
     card.append(box);
     g.append(h, card);
     page.append(g);

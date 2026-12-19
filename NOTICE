@@ -1,32 +1,9 @@
-Finish Island
-=============
+Original Project:
+Copyright © 2026 Nova Island by AmerTech.
 
-Finish Island is a modified build of Nova Island, an open source Windows app by
-NOVA-TECH-KIT, used and redistributed under the GNU General Public License v3.
+Redesign and Original Contributions:
+Copyright © 2026 Ahmed Rabie.
 
-  Base:        Nova Island, https://github.com/NOVA-TECH-KIT/nova-island
-  Licence:     GNU General Public License v3 (see LICENSE)
-  This build:  https://github.com/ahmedgared/finish-island
+Licensed under GNU GPL v3.0.
 
-What belongs to whom
---------------------
-
-  Base code:  copyright the Nova Island authors, GNU General Public License v3.
-              Its copyright notices and licence texts are kept untouched, byte for
-              byte, in the source and in LICENSES.
-
-  Additions and modifications: (c) 2026 Ahmed Rabie.
-              The themes, the settings, the island shapes, the About screen and the
-              Theme Studio application written for this build are his work.
-
-Publisher and developer of this build: Ahmed Rabie.
-
-Nothing here claims the base code, and nothing here changes an original notice.
-
-Written permission
-------------------
-
-No written permission or copyright transfer from the original author is held beyond
-the GNU General Public License v3. If one is ever obtained it is recorded here, with
-its date and what it covers, and nowhere else. A chat message, an email or any other
-informal statement is not a licence and is not recorded here.
+https://github.com/NOVA-TECH-KIT/nova-island
