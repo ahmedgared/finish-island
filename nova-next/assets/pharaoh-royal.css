@@ -1,0 +1,100 @@
+/* Finish Island Full Theme: pharaoh */
+
+[data-theme="pharaoh-royal"] {
+  --th-solid: linear-gradient(180deg, #211d17, #130f08);
+  --th-tint: rgba(19,15,8,.52);
+  --th-tint-strong: rgba(19,15,8,.72);
+  --th-radius: 22px;
+
+--th-bg: linear-gradient(165deg, #1b1407 0%, #101524 52%, #080603 100%);
+  --th-deco:
+    radial-gradient(62% 110% at 50% -26%, rgba(242, 193, 90, .28), transparent 68%),
+    radial-gradient(58% 85% at 50% 118%, rgba(45, 212, 191, .16), transparent 66%),
+    repeating-linear-gradient(90deg, rgba(242, 193, 90, .14) 0 6px, transparent 6px 14px, rgba(45, 212, 191, .10) 14px 18px, transparent 18px 28px);
+  --th-line: rgba(232, 184, 92, .72);
+  --th-line-w: 1.25px;
+  --th-text: #fdf2d4;
+  --th-soft: rgba(253, 242, 212, .74);
+  --th-text-3: rgba(253, 242, 212, .48);
+  --th-hi: #f2c15a;
+  --th-accent: 242, 193, 90;
+  --th-r: 22px;
+  --th-r-lg: 28px;
+  --th-prev: #130f08;
+  --fill-1: rgba(242, 193, 90, .09);
+  --fill-2: rgba(242, 193, 90, .15);
+  --fill-3: rgba(242, 193, 90, .24);
+  --card: rgba(242, 193, 90, .06);
+  --card-stroke: rgba(232, 184, 92, .24);
+  --seg-bg: rgba(242, 193, 90, .10);
+  --seg-thumb: linear-gradient(135deg, #f5cd6b, #c58d28);
+  --tab-off: rgba(253, 242, 212, .56);
+  --dot-soft: rgba(242, 193, 90, .35);
+}
+
+body[data-theme="pharaoh-royal"] .clip {
+background:
+    radial-gradient(62% 110% at 50% -24%, rgba(242, 193, 90, .22), transparent 65%),
+    radial-gradient(55% 90% at 50% 118%, rgba(45, 212, 191, .13), transparent 64%),
+    linear-gradient(165deg, #1b1407 0%, #0f1523 54%, #080603 100%);
+  box-shadow:
+    0 12px 34px -8px rgba(0, 0, 0, .86),
+    0 0 24px -6px rgba(242, 193, 90, .32),
+    inset 0 1px 0 rgba(255, 230, 160, .28);
+}
+
+body[data-theme="pharaoh-royal"] .clip::before {
+content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    linear-gradient(90deg, transparent 8%, rgba(242, 193, 90, .42) 50%, transparent 92%) top / 100% 1.5px no-repeat,
+    linear-gradient(90deg, transparent 14%, rgba(45, 212, 191, .35) 50%, transparent 86%) bottom / 100% 1.5px no-repeat;
+  opacity: .9;
+}
+
+body[data-theme="pharaoh-royal"] .clip::after {
+content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .34;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='44' viewBox='0 0 220 44'%3E%3Cg fill='none' stroke='%23f2c15a' stroke-width='1.1'%3E%3Cpath d='M0 4h220M0 40h220' stroke-opacity='.25'/%3E%3Cpath d='M110 8l6 10-6 10-6-10z' fill='%232dd4bf' fill-opacity='.35'/%3E%3Cpath d='M92 18c8-7 28-7 36 0M86 20c11 6 37 6 48 0'/%3E%3Cpath d='M62 18h20M138 18h20M70 14l4 4-4 4M150 14l-4 4 4 4'/%3E%3C/g%3E%3C/svg%3E");
+  background-position: center 4px;
+  background-repeat: no-repeat;
+  background-size: 200px 36px;
+}
+
+body[data-theme="pharaoh-royal"] #island.expanded .clip::after {
+opacity: .12;
+  background-position: center 8px;
+}
+
+body[data-theme="pharaoh-royal"] .tab.active {
+color: #171004;
+  font-weight: 700;
+}
+
+body[data-theme="pharaoh-royal"] .ctl.play {
+background: linear-gradient(135deg, #f6cf6e, #c8912c);
+  color: #181104;
+  box-shadow: 0 4px 16px rgba(242, 193, 90, .36);
+}
+
+body[data-theme="pharaoh-royal"] .ctl.play:hover {
+filter: brightness(1.08);
+}
+
+body[data-theme="pharaoh-royal"] .eq i {
+background: linear-gradient(180deg, #2dd4bf, #f2c15a);
+  box-shadow: 0 0 8px rgba(242, 193, 90, .4);
+}
+
+body[data-theme="pharaoh-royal"] .dl-line b,
+body[data-theme="pharaoh-royal"] .bar > b,
+body[data-theme="pharaoh-royal"] .slider .fill {
+background: linear-gradient(90deg, #2dd4bf, #f2c15a);
+}
+

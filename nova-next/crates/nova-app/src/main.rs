@@ -894,6 +894,20 @@ fn run() -> Result<(), String> {
     nova_core::log::info("startup: page");
     // the island's page at the screen's scale only (see Page::pin_scale)
     page.pin_scale(unsafe { GetDpiForWindow(hwnd) } as f64 / 96.0);
+    // (3.3.66) Theme Studio's preset names the island theme too: bar, accent and island together
+    if let Some((theme, _accent)) = nova_sys::studio::wanted() {
+        let cur = app_rc.borrow().core.features.get();
+        let have = cur.get("userTheme").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        if have != theme {
+            match nova_sys::studio::css_for(&theme) {
+                Some(css) => {
+                    nova_core::log::info(&format!("theme studio: island theme {theme}"));
+                    router::set_features(&app_rc, &json!({ "userTheme": theme, "userThemeCss": css, "theme": "custom" }));
+                }
+                None => nova_core::log::info(&format!("theme studio: {theme} is not a theme this build carries")),
+            }
+        }
+    }
     // tests: --test-text-scale 1.25 draws the island as a 125% Windows Text size made WebView2
     // do before 1.8.6; with --test-no-pin it stays so (the bug), without it the pin undoes it
     if let Some(t) = arg("--test-text-scale").and_then(|v| v.parse::<f64>().ok()) {

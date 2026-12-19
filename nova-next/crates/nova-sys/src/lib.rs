@@ -21,6 +21,7 @@ pub mod players;
 pub mod tabs;
 pub mod taskbar;
 pub mod taskbar_theme;
+pub mod studio;
 pub mod sysinfo;
 pub mod vlc;
 pub mod win;
