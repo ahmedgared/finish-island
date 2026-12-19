@@ -143,7 +143,16 @@
   //   · an admin switch that hides the source name and its link from the rest of the interface.
   //     Off means the Credits page and the row that points at it are hidden, and the About screen
   //     is the only place the licence and the source live.
+  // the nav entry and the Credits page are marked here, at runtime, so the build's own page
+  // patches (which rewrite that markup) are left alone
+  function markSource() {
+    const nav = document.querySelector('a[data-page="credits"]');
+    if (nav) nav.classList.add('src-only');
+    const sec = document.getElementById('credits');
+    if (sec) sec.classList.add('src-only');
+  }
   function applySource(f) {
+    markSource();
     const on = !f || f.showSource !== false;
     document.body.classList.toggle('no-source', !on);
   }
