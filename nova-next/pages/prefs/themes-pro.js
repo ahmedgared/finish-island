@@ -46,6 +46,7 @@
     'No account with that address. Create one first, then activate.': 'مفيش حساب بالإيميل ده. اعمل حساب الأول وبعدين فعّل.',
     'That code is unknown.': 'الكود مش معروف.',
     'That code was already used.': 'الكود ده اتستخدم قبل كده.',
+    'That code was made for another account. Ask the owner for a code for your address.': 'الكود ده متعمل لإيميل تاني — الكود مربوط بحساب واحد، اطلب من المالك كود لإيميلك.',
     'Could not reach the service.': 'مش قادر أوصل للسيرفيس.',
   };
   let lang = 'ar';
@@ -131,6 +132,7 @@
         const msg = (r && r.body && r.body.error) || t('Could not reach the service.');
         say(msg === 'الكود مش معروف' ? t('That code is unknown.')
           : msg.includes('اتستخدم') ? t('That code was already used.')
+          : msg.includes('متعمل لإيميل') ? t('That code was made for another account. Ask the owner for a code for your address.')
           : msg.includes('مفيش حساب') ? t('No account with that address. Create one first, then activate.')
           : msg);
       }

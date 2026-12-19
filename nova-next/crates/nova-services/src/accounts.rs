@@ -5,6 +5,7 @@
 //! here decides what a plan allows: the service does, on every request, so a tampered app cannot
 //! grant itself anything.
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 
 /// The service the app talks to. The first host is the one the service was deployed on; the rest are
 /// tried in order when it cannot be reached, because a single host is a single point of failure on
@@ -14,6 +15,50 @@ pub const BASE: &str = "https://finish-island-accounts.finish-island.workers.dev
 pub const SPARE: &[&str] = &[];
 /// The longest answer worth reading (the biggest is a premium theme's css).
 const MAX: usize = 64 * 1024;
+
+/// (3.3.83) The machine's own id. Windows keeps MachineGuid in the registry for the life of the
+/// install, so the value survives restarts, updates and a reinstall - which is what makes one
+/// subscription one device. It is hashed here: the service never holds the raw id.
+fn machine_guid() -> String {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        if let Ok(out) = std::process::Command::new("reg")
+            .args(["query", r"HKLM\SOFTWARE\Microsoft\Cryptography", "/v", "MachineGuid"])
+            .creation_flags(0x0800_0000) // CREATE_NO_WINDOW: no console window flashes up
+            .output()
+        {
+            let text = String::from_utf8_lossy(&out.stdout);
+            if let Some(line) = text.lines().find(|l| l.contains("MachineGuid")) {
+                if let Some(v) = line.split_whitespace().last() {
+                    let v = v.trim();
+                    if v.len() >= 8 {
+                        return v.to_string();
+                    }
+                }
+            }
+        }
+    }
+    // a machine without that key: the name and the user are still this machine tomorrow
+    format!(
+        "{}-{}-finish-island",
+        std::env::var("COMPUTERNAME").unwrap_or_default(),
+        std::env::var("USERNAME").unwrap_or_default()
+    )
+}
+
+/// The id sent to the service with every call, computed once per run.
+pub fn device_id() -> String {
+    use std::sync::OnceLock;
+    static ID: OnceLock<String> = OnceLock::new();
+    ID.get_or_init(|| {
+        let mut h = Sha256::new();
+        h.update(b"finish-island-device-v1|");
+        h.update(machine_guid().as_bytes());
+        format!("{:x}", h.finalize())
+    })
+    .clone()
+}
 
 /// Every host worth trying, the user's own override first when there is one.
 fn hosts(override_base: &str) -> Vec<String> {
@@ -55,6 +100,8 @@ pub fn call_via(override_base: &str, path: &str, body: Option<Value>, token: &st
         return json!({ "status": 0, "error": "bad path" });
     }
     let mut headers = String::from("content-type: application/json\r\n");
+    // (3.3.83) which machine is asking: the service binds a subscription to the first one
+    headers.push_str(&format!("x-device: {}\r\n", device_id()));
     if !token.is_empty() && token.len() <= 200 && token.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
         headers.push_str(&format!("cookie: sid={token}\r\n"));
     }

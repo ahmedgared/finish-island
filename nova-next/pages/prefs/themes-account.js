@@ -114,6 +114,8 @@
   const $ = (id) => document.getElementById(id);
   let features = {};
   let entitlement = null;
+  // (3.3.83) the service's own words when this machine is not the one the plan is bound to
+  let deviceNote = '';
 
   function render() {
     const signed = !!features.acctToken;
@@ -123,7 +125,7 @@
         ? t('Lifetime')
         : entitlement.active ? t('3 months') : t('3 months, ended');
     const state = signed
-      ? `${features.acctEmail} · ${plan}${entitlement && entitlement.expires_at ? ' · ' + t('until') + ' ' + entitlement.expires_at.slice(0, 10) : ''}`
+      ? `${features.acctEmail} · ${plan}${entitlement && entitlement.expires_at ? ' · ' + t('until') + ' ' + entitlement.expires_at.slice(0, 10) : ''}${deviceNote ? `<br><span style="color:#ff8296">${deviceNote}</span>` : ''}`
       : t('Not signed in. Sign in to see what your plan unlocks.');
     box.innerHTML = `
       <div class="row"><div class="txt"><b>${t('Your account')}</b><small id="acct-state">${state}</small></div>
@@ -424,6 +426,7 @@
           if (me.status === 401) { why('Your session has ended: sign in again, then tap the theme'); return; }
           if (me.status === 0) { why('No connection to the themes service: try again in a moment'); return; }
           const e = me.body && me.body.entitlement;
+          if (me.status === 200 && me.body && me.body.device && me.body.device.message) { why(me.body.device.message); return; }
           if (me.status === 200 && e && !e.active) { why('Your plan is not active: activate it with a code or your account'); return; }
           why('This theme needs a live plan');
           return;
@@ -454,6 +457,7 @@
         entitlement = null;
       } else if (me.body) {
         entitlement = me.body.entitlement;
+        deviceNote = (me.body.device && me.body.device.message) || '';
       }
     }
     render();

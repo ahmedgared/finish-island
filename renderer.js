@@ -1093,13 +1093,15 @@ async function refreshPro() {
     if (hint) hint.textContent = r?.detail || 'جرّب تاني من الإعدادات › المظاهر › اختبر الاتصال';
     return;
   }
+  // (3.3.83) one device per subscription: the service says which machine it is on
+  const devMsg = r?.body?.device?.message || '';
   const live = !!e.active;
-  stateEl.textContent = live ? 'الاشتراك شغال' : (e.plan ? 'الاشتراك منتهي' : 'مفيش اشتراك');
+  stateEl.textContent = devMsg ? 'الاشتراك على جهاز تاني' : (live ? 'الاشتراك شغال' : (e.plan ? 'الاشتراك منتهي' : 'مفيش اشتراك'));
   stateEl.dataset.on = live ? '1' : '0';
   planEl.textContent = e.plan ? (PLAN_NAME[e.plan] || e.plan) : 'مفيش';
   leftEl.textContent = live ? proLeft(e.expires_at) : '—';
   mailEl.textContent = mail || '—';
-  if (hint) hint.textContent = live ? 'الثيمات المدفوعة والأشكال الجديدة كلها مفتوحة' : 'فعّل من الإعدادات › المظاهر بكود أو بحسابك';
+  if (hint) hint.textContent = devMsg ? devMsg : (live ? 'الثيمات المدفوعة والأشكال الجديدة كلها مفتوحة' : 'فعّل من الإعدادات › المظاهر بكود أو بحسابك');
 }
 
 // ---------------- clock ----------------
