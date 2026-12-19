@@ -124,8 +124,10 @@
       : entitlement.plan === 'lifetime'
         ? t('Lifetime')
         : entitlement.active ? t('3 months') : t('3 months, ended');
+    // (3.3.85) a lifetime plan reads as a gold chip with no date beside it: there is no end to show
+    const life = !!(entitlement && entitlement.active && entitlement.plan === 'lifetime');
     const state = signed
-      ? `${features.acctEmail} · ${plan}${entitlement && entitlement.expires_at ? ' · ' + t('until') + ' ' + entitlement.expires_at.slice(0, 10) : ''}${deviceNote ? `<br><span style="color:#ff8296">${deviceNote}</span>` : ''}`
+      ? `${features.acctEmail} · ${life ? `<span class="life-chip">${t('Lifetime')}</span>` : plan}${!life && entitlement && entitlement.expires_at ? ' · ' + t('until') + ' ' + entitlement.expires_at.slice(0, 10) : ''}${deviceNote ? `<br><span style="color:#ff8296">${deviceNote}</span>` : ''}`
       : t('Not signed in. Sign in to see what your plan unlocks.');
     box.innerHTML = `
       <div class="row"><div class="txt"><b>${t('Your account')}</b><small id="acct-state">${state}</small></div>

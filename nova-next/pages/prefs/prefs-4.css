@@ -493,3 +493,10 @@ body.no-source .src-only { display: none !important; }
 .pro-prompt { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; font-size: 13px; line-height: 1.7;
   color: #ffe4a8; background: rgba(242,193,78,.10); border: 1px solid rgba(242,193,78,.35); }
 .mode-card b .pro-chip, #my-theme-row .pro-chip { margin-inline-start: 6px; font-size: 9px; vertical-align: middle; }
+
+/* (3.3.85) a lifetime plan, in the same gold as the island's برو badge */
+.life-chip {
+  display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 11px; font-weight: 800;
+  letter-spacing: .2px; color: #2a2213; background: linear-gradient(180deg, #f6dda4, #e8c274);
+  vertical-align: baseline;
+}

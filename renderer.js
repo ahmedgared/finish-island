@@ -1090,50 +1090,130 @@ function proLeft(expires) {
   return `${days} يوم`;
 }
 
-async function refreshPro() {
+// (3.3.85) the last answer the service gave about the plan, kept per session token. A refresh
+// paints from it while the request is in the air, and a failed refresh keeps it: the view never
+// blanks on a slow network and never shows a plan it has not been told.
+let proSnap = null;
+let proBusy = false;
+let proLastAt = 0;
+
+// (3.3.85) a lifetime plan gets a chip in the same gold as the برو badge, and no countdown row:
+// there is nothing left to count. Built here, not in the markup, because the settings build patches
+// that markup by exact string.
+function proLifeChip(on) {
+  const head = document.querySelector('#v-pro .pro-view-head');
+  if (!head) return;
+  let chip = document.getElementById('pro-life');
+  if (!on) { if (chip) chip.remove(); return; }
+  if (!chip) {
+    chip = document.createElement('span');
+    chip.id = 'pro-life';
+    chip.className = 'pro-life';
+    chip.textContent = 'مدى الحياة';
+    chip.title = 'اشتراك مدى الحياة: مفيش تاريخ انتهاء';
+    head.append(chip);
+  }
+}
+
+function paintPro(snap, fallbackNote) {
   const stateEl = $('#pro-state');
+  if (!stateEl) return;
   const planEl = $('#pro-plan');
   const leftEl = $('#pro-left');
   const mailEl = $('#pro-mail');
   const hint = $('#pro-hint');
+  if (!snap) {
+    stateEl.textContent = fallbackNote || 'جاري التحقق…';
+    stateEl.dataset.on = '0';
+    if (planEl) planEl.textContent = '—';
+    if (leftEl) {
+      leftEl.textContent = '—';
+      const r = leftEl.closest('.pro-view-row');
+      if (r) r.style.display = '';
+    }
+    if (mailEl) mailEl.textContent = '—';
+    proLifeChip(false);
+    return;
+  }
+  const live = !!snap.active;
+  stateEl.textContent = snap.devMsg ? 'الاشتراك على جهاز تاني' : (live ? 'الاشتراك شغال' : (snap.plan ? 'الاشتراك منتهي' : 'مفيش اشتراك'));
+  stateEl.dataset.on = live ? '1' : '0';
+  if (planEl) planEl.textContent = snap.plan ? (PLAN_NAME[snap.plan] || snap.plan) : 'مفيش';
+  if (leftEl) leftEl.textContent = live ? proLeft(snap.expires_at) : '—';
+  if (mailEl) mailEl.textContent = snap.mail || '—';
+  if (hint) hint.textContent = snap.devMsg ? snap.devMsg : (live ? 'الثيمات المدفوعة والأشكال الجديدة كلها مفتوحة' : 'فعّل من الإعدادات › المظاهر بكود أو بحسابك');
+  // (3.3.85) lifetime: the countdown row goes, the chip takes its place
+  const life = live && snap.plan === 'lifetime';
+  const leftRow = leftEl ? leftEl.closest('.pro-view-row') : null;
+  if (leftRow) leftRow.style.display = life ? 'none' : '';
+  proLifeChip(life);
+}
+
+async function refreshPro(force) {
+  const stateEl = $('#pro-state');
   if (!stateEl) return;
   const token = state.features?.acctToken || '';
   const mail = state.features?.acctEmail || '';
   if (!token) {
+    proSnap = null;
+    paintPro(null);
     stateEl.textContent = 'مش مسجل دخول';
-    stateEl.dataset.on = '0';
-    planEl.textContent = '—';
-    leftEl.textContent = '—';
-    mailEl.textContent = '—';
+    const hint = $('#pro-hint');
     if (hint) hint.textContent = 'سجّل من الإعدادات › المظاهر عشان تشوف خطتك والباقي لها';
     return;
   }
-  stateEl.textContent = 'جاري التحقق…';
+  if (proBusy) return;
+  // a burst of triggers (tab, focus, visibility at once) is one request
+  if (!force && Date.now() - proLastAt < 4000) return;
+  proBusy = true;
+  proLastAt = Date.now();
+  const keep = proSnap && proSnap.token === token ? proSnap : null;
+  paintPro(keep, 'جاري التحقق…');
   let r = null;
   try {
     // a harness hook: the render scripts stand in for the account service, nothing else uses it
     r = await (window.__acctCall || bridge.acctCall)({ path: '/api/me', body: null, token });
   } catch { r = null; }
+  proBusy = false;
   const e = r?.body?.entitlement;
   if (!r || r.status !== 200 || !e) {
-    stateEl.textContent = r && r.status === 0 ? 'مفيش اتصال بالسيرفر' : 'مش قادر أقرأ الاشتراك';
-    stateEl.dataset.on = '0';
-    planEl.textContent = '—';
-    leftEl.textContent = '—';
-    mailEl.textContent = mail || '—';
+    // the plan he last saw stays: a blip is not a cancellation
+    if (keep) { paintPro(keep); return; }
+    paintPro(null, r && r.status === 0 ? 'مفيش اتصال بالسيرفر' : 'مش قادر أقرأ الاشتراك');
+    const mailEl = $('#pro-mail');
+    if (mailEl) mailEl.textContent = mail || '—';
+    const hint = $('#pro-hint');
     if (hint) hint.textContent = r?.detail || 'جرّب تاني من الإعدادات › المظاهر › اختبر الاتصال';
     return;
   }
   // (3.3.83) one device per subscription: the service says which machine it is on
-  const devMsg = r?.body?.device?.message || '';
-  const live = !!e.active;
-  stateEl.textContent = devMsg ? 'الاشتراك على جهاز تاني' : (live ? 'الاشتراك شغال' : (e.plan ? 'الاشتراك منتهي' : 'مفيش اشتراك'));
-  stateEl.dataset.on = live ? '1' : '0';
-  planEl.textContent = e.plan ? (PLAN_NAME[e.plan] || e.plan) : 'مفيش';
-  leftEl.textContent = live ? proLeft(e.expires_at) : '—';
-  mailEl.textContent = mail || '—';
-  if (hint) hint.textContent = devMsg ? devMsg : (live ? 'الثيمات المدفوعة والأشكال الجديدة كلها مفتوحة' : 'فعّل من الإعدادات › المظاهر بكود أو بحسابك');
+  proSnap = {
+    token,
+    mail: mail || '',
+    plan: e.plan || '',
+    expires_at: e.expires_at || null,
+    active: !!e.active,
+    devMsg: r?.body?.device?.message || '',
+  };
+  paintPro(proSnap);
+  // (3.3.85) features.rs gates every Pro switch on this flag, so a plan that changed outside
+  // Settings (a code redeemed on the subscription page) opens the Pro features by itself, with no
+  // restart and no trip through Settings. A device that belongs to another machine stays locked.
+  try {
+    const want = !!proSnap.active && !proSnap.devMsg;
+    if (!!state.features?.entitled !== want) bridge.setFeatures({ entitled: want });
+  } catch {}
 }
+
+// (3.3.85) the plan is re-read whenever it can have changed, not only when the tab opens: he pays
+// on the subscription page in the browser, so the app hears about it when it takes focus again.
+// A code typed in Settings changes the token, and applyFeatures forces a read right there.
+window.addEventListener('focus', () => refreshPro());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshPro(); });
+setInterval(() => {
+  if (!state.features?.acctToken || document.hidden) return;
+  refreshPro();
+}, 5 * 60 * 1000);
 
 // ---------------- clock ----------------
 function tickClock() {
@@ -1842,7 +1922,12 @@ function refreshTabs() {
 }
 
 function applyFeatures(f) {
+  const hadToken = state.features?.acctToken || '';
   state.features = f || {};
+  // (3.3.85) activating a code in Settings writes a new token: the Pro view reads the new plan at
+  // once instead of waiting for the next tick, and switches without a restart.
+  const nowToken = state.features?.acctToken || '';
+  if (nowToken !== hadToken && document.getElementById('pro-state')) refreshPro(true);
   // performance options (or the battery saver): a solid island, and no movement
   document.body.classList.toggle('no-blur', state.features.noBlur === true);
   document.body.classList.toggle('no-anim', state.features.noAnimations === true);

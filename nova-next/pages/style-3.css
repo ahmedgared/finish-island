@@ -753,6 +753,11 @@ html[lang="ar"] .sub, html[lang="ar"] .l-toast .t-label { font-weight: 400; }
   color: #12222a; background: #a9e8ff; border: 1px solid #a9e8ff;
 }
 #v-pro .pro-view-hint { font-size: 11.5px; color: var(--th-soft, #a5a6b0); }
+/* (3.3.85) a lifetime plan: the same gold as the badge, in the head, with no countdown row */
+#v-pro .pro-life {
+  font-size: 10.5px; font-weight: 800; letter-spacing: .2px; padding: 2px 8px; border-radius: 99px;
+  color: #2a2213; background: linear-gradient(180deg, #f6dda4, #e8c274);
+}
 
 /* (3.3.50) the mixer: the speaker on top, then one row per app that has a session */
 #v-mixer .mx { display: flex; flex-direction: column; gap: 8px; direction: rtl; }
