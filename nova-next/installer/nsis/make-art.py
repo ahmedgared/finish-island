@@ -34,8 +34,20 @@ def glow(im, cx, cy, r, color, strength):
     return Image.alpha_composite(im.convert('RGBA'), layer)
 
 
+POSTER = Path(__file__).resolve().parent / 'art' / 'poster.jpg'
+
+
 def sidebar():
     w, h = 164, 314
+    # (3.3.88) his own poster for the wizard's side panel. He drew it at exactly 164 x 314, the
+    # size the Welcome and Finish pages ask for, so it goes in as it is: no crop, no restyle, and
+    # the text of the page sits beside it, never on top of it.
+    if POSTER.exists():
+        poster = Image.open(POSTER).convert('RGB')
+        if poster.size != (w, h):
+            poster = poster.resize((w, h), Image.LANCZOS)
+        poster.save(OUT / 'sidebar.bmp')
+        return
     # (3.3.86) his own colours: the dark of the logo tile, and the cyan of its outline
     im = gradient(w, h, (17, 19, 25), (24, 30, 42))
     im = glow(im, w // 2, 108, 90, (169, 232, 255), 52)
