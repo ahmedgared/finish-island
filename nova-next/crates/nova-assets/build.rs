@@ -67,18 +67,19 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "<label class=\"row\"><b>Mic &amp; camera dots</b><input type=\"checkbox\" class=\"sw\" data-feature=\"privacyDots\"></label>\n",
         "<label class=\"row\"><b>Mic &amp; camera dots</b><input type=\"checkbox\" class=\"sw\" data-feature=\"privacyDots\"></label>\n            <label class=\"row\"><div class=\"txt\"><b>App notifications on the island</b><small>WhatsApp, Telegram and other apps. Turn off Windows' own banners to see each one once</small></div><input type=\"checkbox\" class=\"sw\" data-feature=\"appNotify\"></label>\n",
     ),
-    // (3.3.68) Pro: open on a click only, never on hover. Off by default, so nothing changes for
-    // anyone who does not ask for it.
-    (
-        "prefs/index.html",
-        "            <label class=\"row\"><b>New track card</b><input type=\"checkbox\" class=\"sw\" data-feature=\"trackPeek\"></label>\n",
-        "            <label class=\"row\"><b>New track card</b><input type=\"checkbox\" class=\"sw\" data-feature=\"trackPeek\"></label>\n            <label class=\"row\"><div class=\"txt\"><b>Open on click only <i class=\"pro-badge\">Pro</i></b><small>The island no longer opens when the mouse passes over it; a click still opens it</small></div><input type=\"checkbox\" class=\"sw\" data-feature=\"clickOnly\"></label>\n",
-    ),
     // Apps tab: the open apps first (1.8)
     (
         "prefs/index.html",
         "            <label class=\"row\"><b>New track card</b><input type=\"checkbox\" class=\"sw\" data-feature=\"trackPeek\"></label>\n          </div>\n        </div>\n",
         "            <label class=\"row\"><b>New track card</b><input type=\"checkbox\" class=\"sw\" data-feature=\"trackPeek\"></label>\n          </div>\n        </div>\n        <div class=\"group\">\n          <h2>Apps</h2>\n          <div class=\"card\">\n            <label class=\"row\"><div class=\"txt\"><b>Open apps first</b><small>Apps with a window open come first in the Apps tab</small></div><input type=\"checkbox\" class=\"sw\" data-feature=\"appsRunningFirst\"></label>\n          </div>\n        </div>\n",
+    ),
+    // (3.3.68) Pro: open on a click only, never on hover. Off by default, so nothing changes for
+    // anyone who does not ask for it. It goes after the Apps patch above: that patch rewrites the
+    // text this row used to be anchored on, and a patch must match exactly once.
+    (
+        "prefs/index.html",
+        "<b>Open apps first</b><small>Apps with a window open come first in the Apps tab</small></div><input type=\"checkbox\" class=\"sw\" data-feature=\"appsRunningFirst\"></label>\n",
+        "<b>Open apps first</b><small>Apps with a window open come first in the Apps tab</small></div><input type=\"checkbox\" class=\"sw\" data-feature=\"appsRunningFirst\"></label>\n            <label class=\"row\"><div class=\"txt\"><b>Open on click only <i class=\"pro-badge\">Pro</i></b><small>The island no longer opens when the mouse passes over it; a click still opens it</small></div><input type=\"checkbox\" class=\"sw\" data-feature=\"clickOnly\"></label>\n",
     ),
     // Settings: its own 1.8 styles, and Telegram beside Facebook (1.8)
     ("prefs/index.html", "  <link rel=\"stylesheet\" href=\"prefs.css\">
