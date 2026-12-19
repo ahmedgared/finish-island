@@ -49,6 +49,8 @@ pub fn defaults() -> Map<String, Value> {
         ("folderDownloads", json!(true)), // browser downloads, seen in the download folders
         // window
         ("hideFullscreen", json!(true)),
+        // (3.3.69) keep the island visible over a fullscreen app, in its small form only
+        ("fullscreenKeep", json!(false)),
         ("autoUpdate", json!(true)), // (3.1.0) the feed is this fork's own releases, so checking is safe again
         // take the right third of the browser's address bar (1.8.7: off Settings, and turned into
         // the thin line on load; the code stays until it's removed for good)

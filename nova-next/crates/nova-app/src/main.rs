@@ -698,6 +698,8 @@ fn drain_sys(a: &Rc<RefCell<App>>) {
                 s.core.fullscreen_hidden = fs;
                 s.core.update_visibility();
             }
+            // (3.3.69) the page keeps the island small while a fullscreen app is in front
+            (s.core.send)("fullscreen", serde_json::json!(fs));
         }
         s.core.win.keep_on_top();
         drop(s);

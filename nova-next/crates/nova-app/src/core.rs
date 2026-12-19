@@ -462,7 +462,13 @@ impl Core {
     }
 
     pub fn update_visibility(&mut self) {
-        let show = !self.user_hidden && !(self.fullscreen_hidden && self.features.bool("hideFullscreen"));
+        // (3.3.69) "stay over fullscreen": when it is on, a fullscreen app no longer hides the
+        // island. Everything else about the hide is unchanged, and with the option off this is
+        // exactly the old line.
+        let hide_for_fullscreen = self.fullscreen_hidden
+            && self.features.bool("hideFullscreen")
+            && !self.features.bool("fullscreenKeep");
+        let show = !self.user_hidden && !hide_for_fullscreen;
         if show && !self.win.visible() {
             self.win.show_inactive();
         }

@@ -81,6 +81,13 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "<b>Open apps first</b><small>Apps with a window open come first in the Apps tab</small></div><input type=\"checkbox\" class=\"sw\" data-feature=\"appsRunningFirst\"></label>\n",
         "<b>Open apps first</b><small>Apps with a window open come first in the Apps tab</small></div><input type=\"checkbox\" class=\"sw\" data-feature=\"appsRunningFirst\"></label>\n            <label class=\"row\"><div class=\"txt\"><b>Open on click only <i class=\"pro-badge\">Pro</i></b><small>The island no longer opens when the mouse passes over it; a click still opens it</small></div><input type=\"checkbox\" class=\"sw\" data-feature=\"clickOnly\"></label>\n",
     ),
+    // (3.3.69) stay over a fullscreen app, off by default. Anchored on the click-only row above,
+    // which is inserted by the patch just before this one.
+    (
+        "prefs/index.html",
+        "<b>Open on click only <i class=\"pro-badge\">Pro</i></b><small>The island no longer opens when the mouse passes over it; a click still opens it</small></div><input type=\"checkbox\" class=\"sw\" data-feature=\"clickOnly\"></label>\n",
+        "<b>Open on click only <i class=\"pro-badge\">Pro</i></b><small>The island no longer opens when the mouse passes over it; a click still opens it</small></div><input type=\"checkbox\" class=\"sw\" data-feature=\"clickOnly\"></label>\n            <label class=\"row\"><div class=\"txt\"><b>Stay over fullscreen apps</b><small>Games and videos: the island stays on top in its small form. Notifications still show; the panel does not open there</small></div><input type=\"checkbox\" class=\"sw\" data-feature=\"fullscreenKeep\"></label>\n",
+    ),
     // Settings: its own 1.8 styles, and Telegram beside Facebook (1.8)
     ("prefs/index.html", "  <link rel=\"stylesheet\" href=\"prefs.css\">
 ", "  <link rel=\"stylesheet\" href=\"prefs.css\">

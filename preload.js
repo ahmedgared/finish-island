@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('nova', {
   setPinned: (v) => ipcRenderer.send('pinned', !!v),
   setClickable: (v) => ipcRenderer.send('clickable', !!v),
   onHover: on('hover'),
+  // (3.3.69) a fullscreen app is in front: the island keeps its small form
+  onFullscreen: on('fullscreen'),
   onBackdrop: on('backdrop'),
   onStats: on('stats'),
   onClipboard: on('clipboard'),

@@ -196,6 +196,8 @@
     'Open on click only': 'الفتح بالضغط بس',
     'The island no longer opens when the mouse passes over it; a click still opens it': 'الجزيرة ما تتفتحش لما الماوس يعدي عليها، والضغط عليها بيفتحها زي ما هو',
     'Pro': 'برو',
+    'Stay over fullscreen apps': 'يفضل فوق التطبيقات بملء الشاشة',
+    'Games and videos: the island stays on top in its small form. Notifications still show; the panel does not open there': 'الألعاب والفيديوهات: الجزيرة تفضل فوق في شكلها الصغير. الإشعارات بتظهر، لكن البانل ما بيتفتحش وهي فوقهم',
     'Open apps first': 'التطبيقات المفتوحة أولًا',
     'Apps with a window open come first in the Apps tab': 'تظهر التطبيقات التي لها نافذة مفتوحة أولًا في تبويب التطبيقات',
     // Themes

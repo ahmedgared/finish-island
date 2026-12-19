@@ -28,6 +28,7 @@ const state = {
   dl: { active: false, title: '', tab: false }, // IDM Nova, filled by views/downloads.js
   features: {}, // switches from the Settings window; a missing key means on
   visible: true, // false while hidden (fullscreen app, or hidden from the menu)
+  fullscreen: false, // a fullscreen app is in front (the main process watches it)
   reminderUntil: 0, // a dhikr / du'a / verse card is on screen until then (views/reminders.js)
   reminderSize: [500, 140],
   sceneUntil: 0, // the island is a character (views/scene.js) until then
@@ -103,6 +104,11 @@ function currentMode() {
   // (3.3.68) Pro: open on a click only. The hover still drives the island's other hover work
   // (the eyes, the cards), it just no longer opens the panel; the click, the reminder and the
   // notification states are untouched.
+  // (3.3.69) with "stay over fullscreen" on, the island keeps its small form over a fullscreen
+  // app: the panel does not open there, and a notification still shows.
+  if (state.fullscreen && feat('fullscreenKeep')) {
+    return state.toast && now < state.toastUntil ? 'toast' : 'compact';
+  }
   if (!state.moving && ((state.hover && !feat('clickOnly')) || state.pinned || state.dragging)) return 'expanded';
   if (state.toast && now < state.toastUntil) return 'toast';
   if (now < state.peekUntil && !state.mediaFront) return 'peek';
@@ -443,6 +449,14 @@ bridge.onGame?.((g) => {
 
 // ---------------- hover (main process polls the cursor with hover intent) ----------------
 let hoverTimer = null;
+// (3.3.69) a fullscreen app in front: with "stay over fullscreen" on the island shows there, but
+// only in its small form. The flag is read here and never hides the island by itself.
+if (bridge.onFullscreen) {
+  bridge.onFullscreen((v) => {
+    state.fullscreen = !!v;
+    render();
+  });
+}
 bridge.onHover((v) => {
   clearTimeout(hoverTimer);
   if (v) {
