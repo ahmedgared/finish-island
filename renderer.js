@@ -457,15 +457,46 @@ if (bridge.onFullscreen) {
     render();
   });
 }
+// (3.3.72) In click mode the panel is open while the pointer is on the island: it closes by itself
+// as soon as the pointer leaves for anywhere else on screen. The grace is there so a one-pixel
+// overshoot at the edge does not slam it shut, and a drag (a slider taken out of bounds) never
+// closes it. A reminder or a notification is not the opened panel and is left alone.
+let leaveTimer = null;
+function closeOnLeave() {
+  if (!feat('clickOnly') || !state.pinned) return;
+  clearTimeout(leaveTimer);
+  leaveTimer = setTimeout(() => {
+    if (!feat('clickOnly') || !state.pinned) return;
+    if (state.hover || state.moving || state.dragging) return;
+    if (lastMode === 'reminder' || lastMode === 'scene' || lastMode === 'toast') return;
+    if (document.querySelector('.slider.drag')) return;
+    state.pinned = false;
+    bridge.setPinned(false);
+    render();
+  }, 220);
+}
+// (3.3.72) the pointer leaving the window is the same thing as leaving the island: the window is
+// the island's own rect, so this closes the panel even when the hover line from the main process
+// does not arrive.
+function pointerLeft() {
+  clearTimeout(hoverTimer);
+  state.hover = false;
+  render();
+  closeOnLeave();
+}
+document.addEventListener('mouseleave', pointerLeft);
+document.documentElement.addEventListener('mouseleave', pointerLeft);
 bridge.onHover((v) => {
   clearTimeout(hoverTimer);
   if (v) {
+    clearTimeout(leaveTimer);
     state.hover = true;
     render();
   } else {
     hoverTimer = setTimeout(() => {
       state.hover = false;
       render();
+      closeOnLeave();
     }, 160);
   }
 });
