@@ -1055,6 +1055,26 @@ function stopMixer() {
 }
 
 // ---------------- pro ----------------
+// (3.3.84) one row in the island's own Pro view that opens the subscription page, next to the
+// button that opens the Pro section in Settings. Built here rather than in the markup, because
+// the settings build patches that markup by exact string.
+function addSubPageRow() {
+  const foot = document.querySelector('#v-pro .pro-view-foot');
+  if (!foot || document.getElementById('pro-sub-page')) return;
+  const b = document.createElement('button');
+  b.id = 'pro-sub-page';
+  b.className = 'pro-view-btn';
+  b.textContent = 'صفحة الاشتراك';
+  b.title = 'افتح صفحة الاشتراك: الخطط، فودافون كاش، والكود';
+  b.addEventListener('click', () => {
+    try {
+      if (bridge.openUrl) bridge.openUrl('https://finish-island-accounts.finish-island.workers.dev/#sub');
+    } catch {}
+  });
+  foot.append(b);
+}
+addSubPageRow();
+document.addEventListener('DOMContentLoaded', addSubPageRow, { once: true });
 // (3.3.49) its own area: the plan and the days left, or plainly that nobody is signed in. It reads
 // the account the Settings page signed in; it never guesses a plan and never shows a fake number.
 const PLAN_NAME = { '3m': '٣ شهور', year: 'سنة', trial: 'تجربة', lifetime: 'مدى الحياة', custom: 'مخصص' };

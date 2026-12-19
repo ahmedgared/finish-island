@@ -160,7 +160,9 @@
       const r = await window.prefs.acctCall({ path: '/api/redeem', body: { email, code }, token: features.acctToken || '' });
       if (r && r.status === 200) {
         say(t('Code accepted. Your plan is live.'));
-        window.prefs.setFeatures({ acctEmail: email });
+        // (3.3.84) the code is the sign-in too: the service hands back a session with it
+        const token = (r.body && r.body.token) || '';
+        window.prefs.setFeatures(token ? { acctEmail: email, acctToken: token } : { acctEmail: email });
       } else {
         const msg = (r && r.body && r.body.error) || t('Could not reach the service.');
         say(msg === 'الكود مش معروف' ? t('That code is unknown.')

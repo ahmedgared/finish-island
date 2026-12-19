@@ -48,6 +48,8 @@ contextBridge.exposeInMainWorld('nova', {
   onRecording: on('recording'),
   setFeatures: (patch) => ipcRenderer.send('features-set', patch),
   openSettings: () => ipcRenderer.send('open-settings'),
+  // (3.3.84) the subscription page, from the island's Pro view (the service allows that one host)
+  openUrl: (u) => ipcRenderer.send('open-url', u),
   ready: () => ipcRenderer.send('island-ready'),
   onReminderNow: on('reminder-now'),
   onVisibility: on('visibility'),
