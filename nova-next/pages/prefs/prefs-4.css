@@ -474,3 +474,11 @@ html[lang="ar"] #themes-page .th-meta b { display: block; white-space: nowrap; o
   background: linear-gradient(135deg, #f5cd6b, #c58d28); color: #171004;
   vertical-align: 1px;
 }
+
+
+/* (3.3.74) the admin switch that hides the source name and its link from the interface. The About
+   screen is never hidden: the licence and the source stay reachable there. */
+body.no-source .src-only { display: none !important; }
+.about-legal { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; }
+.about-legal b { font-size: 13px; }
+.about-legal small { color: var(--text-3); font-size: 12px; line-height: 1.5; }

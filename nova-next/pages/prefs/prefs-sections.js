@@ -136,6 +136,91 @@
     paint();
   }
 
+
+  // ---- (3.3.74) the licence and the source ------------------------------------------------
+  // Two things live here and nowhere else when the admin switch is off:
+  //   · the legal line: what this build is, the licence, and where the source is. Permanent.
+  //   · an admin switch that hides the source name and its link from the rest of the interface.
+  //     Off means the Credits page and the row that points at it are hidden, and the About screen
+  //     is the only place the licence and the source live.
+  function applySource(f) {
+    const on = !f || f.showSource !== false;
+    document.body.classList.toggle('no-source', !on);
+  }
+  async function isAdmin() {
+    try {
+      const r = await window.prefs.acctCall({ path: '/api/me' });
+      return !!(r && r.body && r.body.admin);
+    } catch {
+      return false;
+    }
+  }
+  function legal() {
+    const page = document.getElementById('about');
+    if (!page || page.querySelector('#about-legal')) return;
+    const g = document.createElement('div');
+    g.className = 'group';
+    g.id = 'about-legal';
+    const h = document.createElement('h2');
+    put(h, 'Licence and source');
+    const card = document.createElement('div');
+    card.className = 'card';
+    const box = document.createElement('div');
+    box.className = 'about-legal';
+    const b = document.createElement('b');
+    put(b, 'Finish Island is built on Nova Island');
+    const l1 = document.createElement('small');
+    put(l1, 'GNU General Public License v3. The original copyright notices stay in the source.');
+    const l2 = document.createElement('small');
+    l2.textContent = 'github.com/NOVA-TECH-KIT/nova-island · GPL v3';
+    const l3 = document.createElement('small');
+    l3.textContent = 'github.com/ahmedgared/finish-island';
+    box.append(b, l1, l2, l3);
+    card.append(box);
+    g.append(h, card);
+    page.append(g);
+  }
+  async function adminRow() {
+    const page = document.getElementById('about');
+    if (!page || page.querySelector('#about-source-sw')) return;
+    if (!(await isAdmin())) return;
+    const g = document.createElement('div');
+    g.className = 'group';
+    const h = document.createElement('h2');
+    put(h, 'Admin');
+    const card = document.createElement('div');
+    card.className = 'card';
+    const r = document.createElement('div');
+    r.className = 'row';
+    r.id = 'about-source-sw';
+    const txt = document.createElement('div');
+    txt.className = 'txt';
+    const b = document.createElement('b');
+    put(b, 'Show the source name in the interface');
+    const small = document.createElement('small');
+    put(small, 'Off hides the source name and its link everywhere except this screen');
+    txt.append(b, small);
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.className = 'sw';
+    window.prefs.general().then((f) => { input.checked = !f || f.showSource !== false; });
+    input.addEventListener('change', () => {
+      window.prefs.setFeatures({ showSource: input.checked });
+      applySource({ showSource: input.checked });
+    });
+    r.append(txt, input);
+    card.append(r);
+    g.append(h, card);
+    page.append(g);
+  }
+  const sourceTimer = setInterval(() => {
+    if (!document.getElementById('about')) return;
+    clearInterval(sourceTimer);
+    legal();
+    adminRow();
+  }, 400);
+  window.prefs.general().then(applySource).catch(() => applySource({}));
+
   // ---- the About page -------------------------------------------------------------------------
   function row(html) {
     const d = document.createElement('div');
