@@ -840,6 +840,11 @@ html[lang="ar"] .sub, html[lang="ar"] .l-toast .t-label { font-weight: 400; }
    fitTabStrip in renderer.js), snaps to whole tabs, and fades its two ends so a half-visible tab
    never reads as a stray glyph or half an icon. */
 .topbar.tight .tab span { max-width: 0 !important; opacity: 0 !important; }
+/* (3.3.81) m7 hides the tab icons, so the labels are all the topbar has: a tight bar used to
+   take them away too and the card opened with nothing in it but the time. The quiet readout
+   keeps its words, whatever the width. */
+html[data-mode="m7"] body .topbar.tight .tab span { max-width: 84px !important; opacity: 1 !important; }
+html[data-mode="m7"] body .topbar.tight .tab svg { display: none; }
 .topbar.tight .tab { min-width: 0; padding: 0 4px; }
 .topbar.tight .seg { gap: 0; padding: 2px; }
 .topbar .seg { scroll-snap-type: x mandatory; }

@@ -488,3 +488,8 @@ body.no-source .src-only { display: none !important; }
 .pro-locked .sw { opacity: .55; }
 .pro-why { display: block; margin-top: 6px; color: #ffd479; font-size: 12px; line-height: 1.6; }
 .pro-why .btn { margin-inline-start: 8px; padding: 4px 10px; font-size: 12px; }
+
+/* (3.3.81) the line a Pro control shows when the account does not open it */
+.pro-prompt { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; font-size: 13px; line-height: 1.7;
+  color: #ffe4a8; background: rgba(242,193,78,.10); border: 1px solid rgba(242,193,78,.35); }
+.mode-card b .pro-chip, #my-theme-row .pro-chip { margin-inline-start: 6px; font-size: 9px; vertical-align: middle; }

@@ -26,9 +26,9 @@
 
   const grid = group.querySelector('#modes');
   grid.innerHTML = MODES.map(([id, name, desc]) => `
-    <button class="mode-card" role="radio" data-mode="${id}" aria-checked="false">
+    <button class="mode-card" role="radio" data-mode="${id}" aria-checked="false"${id === 'classic' ? '' : ' data-pro="1"'}>
       <img src="../modes/${id}.png" alt="" loading="lazy">
-      <b>${name}</b><small>${desc}</small>
+      <b>${name}${id === 'classic' ? '' : '<span class="pro-chip">PRO</span>'}</b><small>${desc}</small>
     </button>`).join('');
 
   let look = {};
@@ -47,6 +47,11 @@
   grid.addEventListener('click', (e) => {
     const card = e.target.closest('.mode-card');
     if (!card || card.dataset.mode === cur()) return;
+    // (3.3.81) the card shapes are Pro: not a silent no-op, a line that says why and where to go
+    if (card.dataset.pro && window.__finishPro && !window.__finishPro.entitled()) {
+      window.__finishPro.prompt('شكل البطاقة');
+      return;
+    }
     look.mode = card.dataset.mode;
     paint();
     window.prefs.setFeatures({ lookJson: JSON.stringify(look) });

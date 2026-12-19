@@ -411,7 +411,12 @@
       // (3.3.60) a tap always answers. Before this, a theme that could not be applied said nothing
       // at all - no message, no change - and the app read as dead rather than as a locked theme.
       b.addEventListener('click', async () => {
-        const why = (msg) => say('premium-note', t(msg));
+        const why = (msg) => {
+          say('premium-note', t(msg));
+          // (3.3.81) a paid theme pressed without a live plan says so where the eye is, and takes
+          // the person to the Pro section instead of leaving a line at the bottom of the page
+          if (window.__finishPro && !window.__finishPro.entitled()) window.__finishPro.prompt('الثيم ده');
+        };
         if (offline) { why('Could not reach the themes service: the Pro themes are listed but cannot be applied right now'); return; }
         if (!item.unlocked) {
           if (!features.acctToken) { why('Not signed in: sign in from Settings > Themes, then tap the theme again'); return; }

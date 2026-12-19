@@ -377,6 +377,30 @@
     }
   }
 
+  // (3.3.81) one prompt, used by every Pro control: the card shapes, the imported theme and the
+  // paid themes. It says why in Arabic and takes the person to the Pro section.
+  window.__finishPro = {
+    entitled: () => proState === 'entitled',
+    open: () => open('pro-page'),
+    prompt: (what) => {
+      const msg = lang() === 'ar'
+        ? `${what || 'ده'} من حاجات برو — اشترك أو فعّل كود من قسم برو عشان يفتح.`
+        : `${what || 'This'} is part of Pro - subscribe or enter a code in the Pro section to open it.`;
+      open('pro-page');
+      const page = document.getElementById('pro-page');
+      if (!page) return;
+      let line = document.getElementById('pro-prompt');
+      if (!line) {
+        line = document.createElement('div');
+        line.id = 'pro-prompt';
+        line.className = 'pro-prompt';
+        page.insertBefore(line, page.children[1] || null);
+      }
+      line.textContent = msg;
+      setTimeout(() => line.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80);
+    },
+  };
+
   // the panel is built later by its own file: catch it when it lands
   const proWatch = new MutationObserver(() => { if (proState === 'entitled') proPaint(); });
 

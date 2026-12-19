@@ -180,6 +180,10 @@ pub const SOLID_THEMES: &[&str] = &["bakka", "midnight", "forest", "cat", "galax
 /// Add a key here when a feature becomes Pro; the settings page marks the same rows.
 pub const PRO_KEYS: &[&str] = &["clickOnly"];
 
+/// (3.3.81) the two Pro things that are not plain switches: the card shapes other than the
+/// classic one (kept in lookJson.mode) and a theme imported from a .css file.
+pub const PRO_LOOK_MODE: &str = "classic";
+
 /// Keeps only known keys with values of the right type (numbers rounded and clamped to their range).
 pub fn pick(obj: &Value, defaults: &Map<String, Value>) -> Map<String, Value> {
     let mut out = Map::new();
@@ -348,6 +352,23 @@ impl Features {
             for k in PRO_KEYS {
                 if let Some(d) = self.defaults.get(*k) {
                     out.insert((*k).to_string(), d.clone());
+                }
+            }
+            // the card shape: the classic card, whatever was picked
+            if let Some(look) = out.get("lookJson").and_then(Value::as_str) {
+                if let Ok(mut v) = serde_json::from_str::<Value>(look) {
+                    if let Some(o) = v.as_object_mut() {
+                        o.insert("mode".into(), json!(PRO_LOOK_MODE));
+                    }
+                    out.insert("lookJson".into(), json!(serde_json::to_string(&v).unwrap_or_else(|_| "{}".into())));
+                }
+            }
+            // an imported theme: not applied, and the island falls back to its own
+            out.insert("userTheme".into(), json!(""));
+            out.insert("userThemeCss".into(), json!(""));
+            if out.get("theme").and_then(Value::as_str) == Some("custom") {
+                if let Some(d) = self.defaults.get("theme") {
+                    out.insert("theme".into(), d.clone());
                 }
             }
         }

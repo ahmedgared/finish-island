@@ -8,6 +8,22 @@
   const grid = document.getElementById('themes');
   if (!btn || !grid) return;
   const STYLE = 'user-theme-prefs';
+  // (3.3.81) importing a theme is Pro: the row keeps its place, the press says why and where to go
+  const pro = () => !!(window.__finishPro && !window.__finishPro.entitled());
+  for (const el of [btn, clr]) {
+    if (!el) continue;
+    el.addEventListener('click', (e) => {
+      if (!pro()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.__finishPro.prompt('استيراد الثيمات');
+    }, true);
+  }
+  const row = document.getElementById('my-theme-row');
+  if (row && !row.querySelector('.pro-chip')) {
+    const b = row.querySelector('.txt b');
+    if (b) b.insertAdjacentHTML('beforeend', '<span class="pro-chip">PRO</span>');
+  }
 
   function paint(css) {
     let el = document.getElementById(STYLE);
