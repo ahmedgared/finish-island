@@ -111,18 +111,18 @@
             <small>${p.note || ''}</small>
           </button>`).join('')}
       </div>
-      <div class="pro-note" style="margin-top:14px;font-weight:600">${t('How to subscribe')}</div>
-      <div style="margin:6px 0 4px"><b>${t('Step 1 - transfer on Vodafone Cash')}</b></div>
+      <div class="pro-note" style="padding-top:16px;font-weight:600">${t('How to subscribe')}</div>
+      <div style="padding:16px 0 2px"><b>${t('Step 1 - transfer on Vodafone Cash')}</b></div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 6px">
         <code dir="ltr" style="font-size:17px;letter-spacing:.06em;padding:8px 12px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14)">01065480738</code>
         <button class="btn" id="pro-copy">${t('Copy the number')}</button>
         <small id="pro-copy-msg" class="acct-msg" style="margin:0"></small>
       </div>
       <div class="pro-note">${t('Transfer the price of the plan you picked to this number, then send the receipt on the page - the owner checks it and sends you a code.')}</div>
-      <div style="margin:12px 0 4px"><b>${t('Step 2 - send the receipt from the subscription page')}</b></div>
+      <div style="padding:16px 0 2px"><b>${t('Step 2 - send the receipt from the subscription page')}</b></div>
       <div class="acct-btns"><button class="btn accent" id="pro-site">${t('Open the subscription page')}</button></div>
       <div class="pro-note">${t('On the page: pick the plan, write the number you sent from and the amount, and upload the receipt.')}</div>
-      <div style="margin:12px 0 4px"><b>${t('Step 3 - type the code and activate')}</b></div>
+      <div style="padding:16px 0 2px"><b>${t('Step 3 - type the code and activate')}</b></div>
       <div class="pro-note">${t('When the code arrives, type it here and it opens Pro on this device.')}</div>
       <div class="pro-redeem">
         <b>${t('Already subscribed?')}</b>
