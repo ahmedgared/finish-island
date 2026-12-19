@@ -104,9 +104,26 @@ impl Window {
     /// the mini player) are left alone.
     pub fn keep_on_top(&self) {
         thread_local!(static LAST: Cell<isize> = const { Cell::new(0) });
+        thread_local!(static TICKS: Cell<u32> = const { Cell::new(0) });
         unsafe {
             let fg = GetForegroundWindow();
-            if LAST.with(|l| l.replace(fg.0 as isize)) == fg.0 as isize || !self.visible() {
+            // (3.3.67) the taskbar is topmost too and can put itself back above us when it wakes
+            // (a click, a notification, a full-screen check). Every few ticks we take the top
+            // again whether or not the window in front changed, so the island is never left under
+            // the bar or under its clock.
+            let n = TICKS.with(|t| {
+                let v = t.get().wrapping_add(1);
+                t.set(v);
+                v
+            });
+            if !self.visible() {
+                return;
+            }
+            if LAST.with(|l| l.replace(fg.0 as isize)) == fg.0 as isize {
+                if n % 4 != 0 {
+                    return;
+                }
+                let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
                 return;
             }
             let (mut ours, mut theirs) = (0u32, 0u32);

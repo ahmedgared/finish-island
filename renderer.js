@@ -239,7 +239,9 @@ window.addEventListener('island:mode', (e) => {
   if (!wave || wave.dataset.built) return;
   wave.dataset.built = '1';
   // one svg, drawn once: 56 bars on a fixed pattern, a slow breath while the panel is open
-  const n = 56, w = 548, bw = 4, gap = 5.6;
+  // (3.3.67) the bars run the panel's whole width, so the wave is not bunched at one end and the
+  // panel has no dead half: 56 bars spread from edge to edge whatever the panel's width is.
+  const n = 56, w = 548, bw = 4, gap = (w - 8 - bw) / (n - 1);
   let rects = '';
   for (let i = 0; i < n; i++) {
     const h = 10 + Math.abs(Math.sin(i * 0.71) * Math.cos(i * 0.23)) * 46;
