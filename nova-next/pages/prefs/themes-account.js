@@ -127,7 +127,10 @@
       : t('Not signed in. Sign in to see what your plan unlocks.');
     box.innerHTML = `
       <div class="row"><div class="txt"><b>${t('Your account')}</b><small id="acct-state">${state}</small></div>
-        <button class="btn" id="acct-toggle">${signed ? t('Sign out') : t('Sign in')}</button></div>
+        <!-- (3.3.79) signed out, the card had a lone Sign in up here and the same three actions
+             under the fields: two ways to do one thing. The header button now exists only to sign
+             out, and the fields carry the single row of actions. -->
+        ${signed ? `<button class="btn" id="acct-toggle">${t('Sign out')}</button>` : ''}</div>
       <div id="acct-form" ${signed ? 'hidden' : ''}>
         <div class="acct">
           <div class="acct-field"><label for="acct-email">${t('Email')}</label><input id="acct-email" type="email" autocomplete="username" value="${features.acctEmail || ''}"></div>
