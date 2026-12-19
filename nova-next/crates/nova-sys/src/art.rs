@@ -14,7 +14,7 @@ use std::time::SystemTime;
 const MAX_TAG_READ: u64 = 48 * 1024 * 1024;
 
 /// One cache entry per file, so switching back to a track does not read it again.
-static CACHE: Mutex<Vec<(String, Option<(String, String)>)>> = Mutex::new(Vec::new());
+static CACHE: Mutex<Vec<(String, Option<(String, Vec<u8>)>)>> = Mutex::new(Vec::new());
 
 fn key(path: &Path) -> String {
     let md = std::fs::metadata(path).ok();
