@@ -202,6 +202,15 @@ impl Core {
         }
         let d = screen::nearest(round(a.x), round(a.y));
         let (b, wa) = (d.bounds, d.work_area);
+        // (3.3.65) the work area stops at the taskbar's top edge, so a bottom-placed island used to
+        // settle just ABOVE the taskbar - a topmost 640x320 window floating over whatever app was
+        // there. When this display has a taskbar along its bottom, the bottom limit is the screen's
+        // edge: the island then sits inside the taskbar strip, where it belongs, and covers nothing
+        // but the bar itself.
+        let floor = match nova_sys::taskbar::bar() {
+            Some(tb) if d.bottom_taskbar(tb) => b.y + b.height,
+            _ => wa.y + wa.height,
+        };
         let win_w = self.win.size().0;
         let (wx, wy);
         if self.vertical() {
@@ -211,9 +220,9 @@ impl Core {
             wy = round(clamp(a.y - WIN_H / 2.0, wa.y, wa.y + wa.height - WIN_H));
         } else {
             a.x = clamp(a.x, b.x + PILL_HALF_W, b.x + b.width - PILL_HALF_W);
-            a.y = if self.docked() { b.y } else { clamp(a.y, b.y, wa.y + wa.height - PILL_H - 6.0) };
+            a.y = if self.docked() { b.y } else { clamp(a.y, b.y, floor - PILL_H - 6.0) };
             wx = round(clamp(a.x - win_w / 2.0, b.x, b.x + b.width - win_w));
-            wy = round(if self.docked() { b.y } else { clamp(a.y - FLOAT_TOP, b.y, wa.y + wa.height - WIN_H) });
+            wy = round(if self.docked() { b.y } else { clamp(a.y - FLOAT_TOP, b.y, floor - WIN_H) });
         }
         // (1.8.7) the place the user set stays as it is: only where it shows is kept inside the
         // display. Writing the kept-inside place back made it the island's own: started before a

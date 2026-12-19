@@ -48,6 +48,26 @@ fn at_start() -> bool {
     PLACE_START.load(Ordering::Relaxed)
 }
 
+
+/// (3.3.65) The primary taskbar's own rect, in physical pixels, when it is there and horizontal.
+/// Kept separate from `find`: `find` needs UI Automation on Windows 11 with centred icons and
+/// returns None without it, and this question ("is there a taskbar at the bottom of this display")
+/// must be answerable without any of that.
+pub fn bar() -> Option<RECT> {
+    unsafe {
+        let tray = FindWindowW(&HSTRING::from("Shell_TrayWnd"), PCWSTR::null()).ok()?;
+        if !IsWindowVisible(tray).as_bool() {
+            return None;
+        }
+        let mut tb = RECT::default();
+        GetWindowRect(tray, &mut tb).ok()?;
+        if tb.right - tb.left <= tb.bottom - tb.top {
+            return None; // a taskbar on a screen's side
+        }
+        Some(tb)
+    }
+}
+
 /// The free part of the primary taskbar, in physical pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Slot {

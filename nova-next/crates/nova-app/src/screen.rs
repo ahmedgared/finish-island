@@ -225,3 +225,13 @@ pub fn cursor() -> (f64, f64) {
     let (x, y) = point_to_dip(p.x, p.y);
     (x.round(), y.round())
 }
+
+impl Display {
+    /// (3.3.65) true when `tb` is this display's taskbar and it runs along the bottom edge.
+    pub fn bottom_taskbar(&self, tb: RECT) -> bool {
+        let cx = (tb.left + tb.right) / 2;
+        let within = cx >= self.phys.left && cx <= self.phys.right;
+        let at_bottom = tb.bottom >= self.phys.bottom - 2 && tb.top > self.phys.top + 40;
+        within && at_bottom
+    }
+}
