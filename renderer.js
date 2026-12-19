@@ -458,6 +458,13 @@ if (bridge.onFullscreen) {
     // shadow that reads well on the desktop turns into a dark band there, and when the capsule's
     // own background is a paused glass capture the shadow was all that painted. No shadow there.
     document.body.classList.toggle('fs', !!v);
+    // the shadow is set with !important by a later stylesheet and by themes, so it is cleared
+    // inline while a fullscreen window is in front: nothing else outranks an inline !important
+    const clip = document.querySelector('#island .clip');
+    if (clip) {
+      if (v) clip.style.setProperty('box-shadow', 'none', 'important');
+      else clip.style.removeProperty('box-shadow');
+    }
     render();
   });
 }
