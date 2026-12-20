@@ -31,8 +31,13 @@ const HOST: &str = "https://v3.football.api-sports.io";
 /// Cristiano Ronaldo in API-Football's player list. A name match would be wrong: several players
 /// share it, and the id is the provider's own stable key.
 pub const PLAYER_ID: i64 = 874;
-/// Al Nassr, his club since 2023. The next and live fixtures are asked for by this team id.
+/// Al-Nassr, his club since 2023: the men's team, id 2939 in API-Football. A name search is not
+/// used to find it - the provider's own search answers "Al Nassr W" (the women's side, 24884) -
+/// and TheSportsDB's record for the men's team carries the same 2939 as idAPIfootball.
 pub const TEAM_ID: i64 = 2939;
+/// Al-Nassr in TheSportsDB, for the next fixture (its free tier covers the current season).
+pub const TSDB_TEAM: i64 = 136022;
+const TSDB: &str = "https://www.thesportsdb.com/api/v1/json";
 pub const TARGET: i64 = 1000;
 /// Goals before the tracker existed: 990 official senior goals for club and country as of
 /// 2026-12-20, from Wikipedia's article on him ("over 990 official senior career goals"), the same
@@ -166,7 +171,7 @@ impl Tracker {
             Ok(()) => {}
             Err(e) => {
                 let mut st = self.st.lock().unwrap();
-                st["status"] = json!(if e == "rate" { "rate" } else { "error" });
+                st["status"] = json!(match e.as_str() { "rate" => "rate", "plan" => "plan", _ => "error" });
                 st["detail"] = json!(e);
                 st["updated"] = json!(now_ms());
                 drop(st);
@@ -194,6 +199,11 @@ impl Tracker {
         if let Some(errs) = v["errors"].as_object() {
             if !errs.is_empty() {
                 let text = errs.values().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(" · ");
+                // (3.3.94) a free API-Football key cannot read the current season: that is its own
+                // state, said plainly, never a generic failure and never a made-up next match
+                if errs.contains_key("plan") || text.to_lowercase().contains("free plans do not have access") {
+                    return Err("plan".into());
+                }
                 return Err(if text.to_lowercase().contains("request") { "rate".into() } else { format!("provider: {text}") });
             }
         }
@@ -202,43 +212,18 @@ impl Tracker {
 
     /// One pass: the next or live fixture for his club, then that fixture's events. The count is
     /// rebuilt from the events, so a goal taken away by the VAR stops being counted.
-    /// His club's id in the provider. Asked for once and kept: a wrong constant would show "no
-    /// match near" for ever, and a name search is the provider's own answer to which team it is.
-    fn team_id(&self) -> Result<i64, String> {
-        if let Some(id) = self.st.lock().unwrap()["teamId"].as_i64() {
-            return Ok(id);
-        }
-        let r = self.get("/teams?search=Al%20Nassr")?;
-        let found = r["response"]
-            .as_array()
-            .cloned()
-            .unwrap_or_default()
-            .into_iter()
-            .find(|t| s(&t["team"], "name").to_lowercase().contains("nassr"))
-            .and_then(|t| t["team"]["id"].as_i64());
-        match found {
-            Some(id) => {
-                {
-                    let mut st = self.st.lock().unwrap();
-                    st["teamId"] = json!(id);
-                }
-                self.save();
-                Ok(id)
-            }
-            // the provider had no answer: the id this build was written with is the last resort
-            None => Ok(TEAM_ID),
-        }
-    }
-
     fn poll(self: &Arc<Self>) -> Result<(), String> {
-        let team = self.team_id()?;
-        let live = self.get(&format!("/fixtures?team={team}&live=all"))?;
-        let mut fixture = live["response"].as_array().and_then(|a| a.first()).cloned();
+        // the live list needs no season, so it is the one call a free key can always make
+        let live = self.get("/fixtures?live=all")?;
+        let mut fixture = live["response"].as_array().cloned().unwrap_or_default().into_iter().find(|f| {
+            n(&f["teams"]["home"], "id") == TEAM_ID || n(&f["teams"]["away"], "id") == TEAM_ID
+        });
         if fixture.is_none() {
-            let next = self.get(&format!("/fixtures?team={team}&next=1"))?;
-            let nx = next["response"].as_array().and_then(|a| a.first()).cloned();
+            // no match of his being played: the next one comes from TheSportsDB, whose free tier
+            // does cover the current season (API-Football's free tier does not)
+            let nx = thesportsdb_next();
             let mut st = self.st.lock().unwrap();
-            st["next"] = nx.as_ref().map(fixture_brief).unwrap_or(Value::Null);
+            st["next"] = nx.unwrap_or(Value::Null);
             st["match"] = Value::Null;
             st["status"] = json!("ok");
             st["detail"] = json!("");
@@ -416,6 +401,31 @@ pub fn goals_from(events: &[Value], fixture: &Value, at: f64) -> Vec<Value> {
         }
     }
     out
+}
+
+/// His club's next fixture from TheSportsDB. The free tier reads the current season and needs no
+/// account: the shared key "123" is the one their docs give for the free v1 API.
+pub fn thesportsdb_next() -> Option<Value> {
+    let key = "123";
+    let url = format!("{TSDB}/{key}/eventsnext.php?id={TSDB_TEAM}");
+    let r = nova_core::http::request("GET", &url, "accept: application/json\r\n", None, 15000).ok()?;
+    if !r.ok() {
+        return None;
+    }
+    let v: Value = serde_json::from_slice(&r.body).ok()?;
+    let e = v["events"].as_array()?.first()?.clone();
+    Some(json!({
+        "id": e["idEvent"].as_str().and_then(|x| x.parse::<i64>().ok()).unwrap_or(0),
+        "date": e["strTimestamp"].as_str().or(e["dateEvent"].as_str()).unwrap_or(""),
+        "status": "NS",
+        "minute": 0,
+        "home": e["strHomeTeam"].as_str().unwrap_or(""),
+        "away": e["strAwayTeam"].as_str().unwrap_or(""),
+        "goalsHome": 0,
+        "goalsAway": 0,
+        "competition": e["strLeague"].as_str().unwrap_or(""),
+        "source": "thesportsdb",
+    }))
 }
 
 fn goal_key(g: &Value) -> String {

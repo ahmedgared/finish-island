@@ -11,6 +11,7 @@
     idle: ['جاهز', 'ready'],
     'no-key': ['محتاج مفتاح', 'key needed'],
     rate: ['الحد اليومي خلص', 'daily limit reached'],
+    plan: ['مفتاحك مجاني: الموسم الحالي مش متاح', 'free key: the current season is not included'],
     error: ['مش قادر يوصل', 'cannot reach it'],
   };
 
@@ -36,8 +37,14 @@
     $('tr-key-hint').textContent = st.key
       ? T('محفوظ في جهازك', 'saved on this PC')
       : T('الصقه هنا مرة واحدة · مجاني 100 طلب في اليوم', 'paste it once · free plan is 100 requests a day');
-    $('tr-note').hidden = !st.detail;
-    $('tr-note').textContent = st.detail || '';
+    // (3.3.94) a free API-Football key cannot read the current season: the card says so in Arabic
+    // and keeps showing the next match from TheSportsDB, which its free tier does cover
+    const note = st.status === 'plan'
+      ? T('مفتاحك مجاني: الموسم الحالي مش متاح — محتاج باقة مدفوعة (Pro 16 دولار في الشهر). المباراة الجاية جاية من TheSportsDB المجاني، والأهداف بتتعدّ وقت المباراة فقط.',
+          'Your key is on the free plan: the current season is not included (Pro is $16 a month). The next match comes from TheSportsDB, which is free, and goals are counted during the match only.')
+      : (st.detail || '');
+    $('tr-note').hidden = !note;
+    $('tr-note').textContent = note;
   }
 
   async function load() {
