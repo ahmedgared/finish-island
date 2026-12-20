@@ -39,7 +39,19 @@ pub fn drag_out(hwnd: HWND, p: &str) {
 }
 
 /// The Open dialog: a folder (`folder`) or a file of the given (name, pattern) kind.
+/// (3.3.102) One dialog, several file types. The plugin dialog offered only "*.nvp", a single entry,
+/// so a plugin that arrives as a .zip could not even be selected - the user saw one filter and his
+/// file greyed out. Every caller passes what it will really accept, and an "All files" entry goes on
+/// the end so nothing is ever invisible in the list.
+pub fn pick_multi(owner: Option<HWND>, title: &str, folder: bool, filters: &[(&str, &str)]) -> Option<String> {
+    pick_with(owner, title, folder, None, filters)
+}
+
 pub fn pick(owner: Option<HWND>, title: &str, folder: bool, filter: Option<(&str, &str)>) -> Option<String> {
+    pick_with(owner, title, folder, filter, &[])
+}
+
+fn pick_with(owner: Option<HWND>, title: &str, folder: bool, filter: Option<(&str, &str)>, more: &[(&str, &str)]) -> Option<String> {
     use windows::Win32::{
         System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER},
         UI::Shell::{Common::COMDLG_FILTERSPEC, FileOpenDialog, IFileOpenDialog, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, SIGDN_FILESYSPATH},
@@ -54,9 +66,19 @@ pub fn pick(owner: Option<HWND>, title: &str, folder: bool, filter: Option<(&str
             opts |= FOS_FILEMUSTEXIST;
         }
         let _ = d.SetOptions(opts);
-        let (name, spec) = filter.map(|(n, s)| (HSTRING::from(n), HSTRING::from(s))).unzip();
-        if let (Some(n), Some(s)) = (&name, &spec) {
-            let f = [COMDLG_FILTERSPEC { pszName: windows::core::PCWSTR(n.as_ptr()), pszSpec: windows::core::PCWSTR(s.as_ptr()) }];
+        // every filter the caller listed, then "All files" so nothing is hidden from the list
+        let mut all: Vec<(String, String)> = filter.iter().chain(more.iter()).map(|(n, s)| (n.to_string(), s.to_string())).collect();
+        if !all.is_empty() {
+            all.push(("All files".to_string(), "*.*".to_string()));
+        }
+        let names: Vec<HSTRING> = all.iter().map(|(n, _)| HSTRING::from(n.as_str())).collect();
+        let specs: Vec<HSTRING> = all.iter().map(|(_, s)| HSTRING::from(s.as_str())).collect();
+        let f: Vec<COMDLG_FILTERSPEC> = names
+            .iter()
+            .zip(specs.iter())
+            .map(|(n, s)| COMDLG_FILTERSPEC { pszName: windows::core::PCWSTR(n.as_ptr()), pszSpec: windows::core::PCWSTR(s.as_ptr()) })
+            .collect();
+        if !f.is_empty() {
             let _ = d.SetFileTypes(&f);
         }
         d.Show(owner).ok()?;

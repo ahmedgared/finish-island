@@ -425,7 +425,14 @@ fn prefs_channel(app: &Rc<RefCell<App>>, channel: &str, args: &[Value], id: Opti
         // until the user answers. An imported bundle is saved off and stays off.
         "plugin-install-file" => {
             let hwnd = app.borrow().prefs.as_ref().map(|p| p.hwnd);
-            match crate::files::pick(hwnd, "Install a plugin", false, Some(("Finish Island plugin", "*.nvp"))) {
+            // (3.3.102) the types a plugin really arrives as: a signed .nvp bundle, or a .zip package
+            // (the way people share them). A single "*.nvp" entry greyed a zip out entirely.
+            match crate::files::pick_multi(
+                hwnd,
+                "Install a plugin",
+                false,
+                &[("Finish Island plugin (*.nvp)", "*.nvp"), ("Plugin package (*.zip)", "*.zip"), ("Theme file (*.css)", "*.css")],
+            ) {
                 Some(p) => app.borrow().plugins.inspect_file(&p),
                 None => json!({ "ok": false, "cancel": true }),
             }

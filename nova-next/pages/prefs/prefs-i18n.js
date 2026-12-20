@@ -376,6 +376,8 @@
     'Installed': 'المثبتة',
     'Loading…': 'جارٍ التحميل…',
     'Install from a file…': 'التثبيت من ملف…',
+    // (3.3.102) a plugin is one .nvp file; a zip package is not one this build can install
+    'Install from a file… (.nvp)': 'التثبيت من ملف بلاجن (.nvp)…',
     'No plugins installed yet': 'لم تُثبَّت أي إضافة بعد',
     "Can't reach the plugin list. Check your connection.": 'تعذّر الوصول إلى قائمة الإضافات. تحقق من اتصالك.',
     'Installing…': 'جارٍ التثبيت…',

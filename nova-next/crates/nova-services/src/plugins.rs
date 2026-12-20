@@ -523,7 +523,14 @@ impl Plugins {
             return json!({ "ok": false, "error": "مش قادر أقرا الملف ده" });
         };
         let Some(bundle) = serde_json::from_str::<Value>(&text).ok() else {
-            return json!({ "ok": false, "error": "الملف ده مش ملف بلاجن (لازم يكون .nvp)" });
+            // (3.3.102) say which case this is: a zip is a plugin package, not a bundle this build
+            // can install, and the message says what to ask the plugin's author for
+            let zip = text.starts_with("PK\u{3}\u{4}") || text.starts_with("PK");
+            return json!({ "ok": false, "error": if zip {
+                "الحزمة دي zip مش ملف بلاجن: التطبيق بيثبّت ملف .nvp واحد. اطلب من صاحب البلاجن ملف .nvp"
+            } else {
+                "الملف ده مش ملف بلاجن (لازم يكون .nvp)"
+            } });
         };
         if bundle.get("manifest").is_none() {
             return json!({ "ok": false, "error": "الملف ده مش ملف بلاجن (مفيش فيه بيانات البلاجن)" });
