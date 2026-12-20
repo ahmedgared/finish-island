@@ -20,6 +20,8 @@
     const total = Number(st.total || 0);
     const remaining = Number(st.remaining || 0);
     $('tr-photo').src = PHOTO;
+    // (3.3.98) the numbers stay in their own order in Arabic: "992 / 1000", never "1000 / 992"
+    $('tr-total').dir = 'ltr';
     $('tr-total').textContent = `${total} / ${st.target || 1000}`;
     $('tr-remaining').textContent = T(`فاضل ${remaining} هدف للـ${st.target || 1000}`, `${remaining} goals to ${st.target || 1000}`);
     const s = STATUS[st.status] || STATUS.idle;
@@ -35,9 +37,8 @@
     $('tr-base-label').textContent = T('خط الأساس', 'Baseline');
     const base = Number(st.baseline) || 0;
     const at = st.baselineAt || '';
-    $('tr-base').textContent = base
-      ? T(`${base} هدف حتى ${at}`, `${base} goals as of ${at}`)
-      : T('مش متسجل', 'not set');
+    $('tr-base').dir = 'ltr';
+    $('tr-base').textContent = base ? `${base} · ${at}` : T('مش متسجل', 'not set');
     $('tr-base').title = st.baselineSrc || '';
     const m = st.match || st.next;
     $('tr-match').textContent = m
