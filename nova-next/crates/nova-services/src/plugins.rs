@@ -165,8 +165,12 @@ fn sign_of(bundle: &Value) -> &str {
 /// pinned by sha256 in this file, so a changed copy is refused exactly like a foreign one, and a
 /// new build is needed to change it. Used only for the tracker's own bundle.
 pub fn check_pinned(text: &str, sha: &str) -> Option<Value> {
+    // (3.3.96) a Windows checkout can hand this file CRLF line endings: the hash is taken with the
+    // line endings folded to LF, so the same bundle hashes the same on every machine, and a
+    // changed bundle still does not match.
+    let normal = text.replace("\r\n", "\n");
     let mut h = Sha256::new();
-    h.update(text.as_bytes());
+    h.update(normal.as_bytes());
     let got = h.finalize().iter().map(|b| format!("{b:02x}")).collect::<String>();
     if got != sha {
         nova_core::log::info("[plugins] a built-in bundle does not match its pinned hash");

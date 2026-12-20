@@ -168,15 +168,10 @@
     if (ssec) ssec.remove();
     const stab = document.querySelector('.tabs [data-tab="support"]');
     if (stab) stab.remove();
-    // (3.3.80) the Plugins section goes the same way: its nav entry, its page and its tab are
-    // removed from the document rather than hidden, so no tab or language switch brings it back.
-    // Nothing else lives there: the theme import row is on the Themes page and stays.
-    const pnav = document.querySelector('a[data-page="plugins"]');
-    if (pnav) pnav.remove();
-    const psec = document.getElementById('plugins');
-    if (psec) psec.remove();
-    const ptab = document.querySelector('.tabs [data-tab="plugins"]');
-    if (ptab) ptab.remove();
+    // (3.3.96) Plugins stays. 3.3.80 removed the nav entry, the page and its tab from the document,
+    // which is why the section was nowhere in the app - the tracker's card and the import button
+    // were being deleted with it on every open. The section now always shows: the list says when it
+    // cannot be read, and the tracker card says when its plugin is not there.
   }
   function applySource(f) {
     markSource();
