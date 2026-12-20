@@ -26,6 +26,33 @@ pub const ORIGIN: &str = "https://nova.island/";
 /// the app whenever the setting changes, and cleared the moment the folder is gone.
 pub static MEDIA_DIR: std::sync::Mutex<Option<std::path::PathBuf>> = std::sync::Mutex::new(None);
 
+/// (3.3.90) The applied theme's stylesheet, saved by the app in its own folder and served to every
+/// page at https://nova.island/__theme.css. A theme pack is several megabytes; pushing that through
+/// the page bridge as a string is what failed before (the bridge caps an answer at 64 KB), so the
+/// pages link it instead and the bytes never cross the bridge.
+static THEME_FILE: std::sync::Mutex<Option<std::path::PathBuf>> = std::sync::Mutex::new(None);
+
+pub fn set_theme_file(path: Option<std::path::PathBuf>) {
+    if let Ok(mut g) = THEME_FILE.lock() {
+        *g = path;
+    }
+}
+
+fn theme_css_response(env: &ICoreWebView2Environment) -> Option<ICoreWebView2WebResourceResponse> {
+    let file = THEME_FILE.lock().ok()?.clone()?;
+    let css = std::fs::read_to_string(file).ok()?;
+    unsafe {
+        let stream = SHCreateMemStream(Some(css.as_bytes()));
+        env.CreateWebResourceResponse(
+            stream.as_ref(),
+            200,
+            &HSTRING::from("OK"),
+            &HSTRING::from("Content-Type: text/css\r\nCache-Control: no-store"),
+        )
+        .ok()
+    }
+}
+
 /// "a%20b.mp3" -> "a b.mp3"
 fn pct_decode(s: &str) -> String {
     let b = s.as_bytes();
@@ -328,6 +355,15 @@ impl Page {
                         let uri = CoTaskMemPWSTR::from(uri).to_string();
                         let path = uri.strip_prefix(ORIGIN).unwrap_or("").split(['?', '#']).next().unwrap_or("");
                         let path = if path.is_empty() { "index.html" } else { path };
+                        // (3.3.90) the applied theme, from the file the app saved it to
+                        if path == "__theme.css" {
+                            let response = match theme_css_response(&env) {
+                                Some(r) => r,
+                                None => env.CreateWebResourceResponse(None, 404, &HSTRING::from("Not Found"), &HSTRING::new())?,
+                            };
+                            args.SetResponse(&response)?;
+                            return Ok(());
+                        }
                         // (3.3.40) the island's own player reads its files from the picked folder
                         if let Some(name) = path.strip_prefix("__media/") {
                             let response = match media_response(&env, &pct_decode(name)) {

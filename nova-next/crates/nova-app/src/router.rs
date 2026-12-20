@@ -12,6 +12,10 @@ thread_local! {
     static SEEN: RefCell<BTreeMap<String, u32>> = const { RefCell::new(BTreeMap::new()) };
 }
 
+/// (3.3.90) Where every page reads the applied theme from: a stylesheet the app saved itself and
+/// serves from its own origin, so a multi-megabyte pack never has to cross the page bridge.
+pub const THEME_URL: &str = "https://nova.island/__theme.css";
+
 /// The commands the island may send to the system bridge (nova.js MEDIA_CMD).
 fn media_cmd_ok(c: &str) -> bool {
     let num = |s: &str| !s.is_empty() && s.split_once('.').map_or(s.bytes().all(|b| b.is_ascii_digit()), |(a, b)| !a.is_empty() && !b.is_empty() && a.bytes().chain(b.bytes()).all(|x| x.is_ascii_digit()));
@@ -756,6 +760,59 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
         "acct-call" => {
             let req = arg0.clone();
             let base = app.borrow().core.features.get()["acctBase"].as_str().unwrap_or("").to_string();
+            let path0 = req.get("path").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            // (3.3.90) a theme stylesheet is fetched here, saved to the app's own folder, and the
+            // pages link https://nova.island/__theme.css. The answer used to come back through the
+            // page bridge as one string and the bridge caps an answer at 64 KB: the CR7 pack (6.5 MB)
+            // and even the shop's preview sheet (73 KB) came back as "answer too big", so every card
+            // looked the same and no theme applied. Only the small "applied" answer crosses now.
+            if path0.starts_with("/api/theme-css") {
+                let bus = app.borrow().bus.clone();
+                let file = app.borrow().core.store.file("theme.css");
+                if let Some(id) = id {
+                    DEFERRED.with(|d| {
+                        d.borrow_mut().insert(id);
+                    });
+                }
+                std::thread::spawn(move || {
+                    let token = req.get("token").and_then(|v| v.as_str()).unwrap_or("");
+                    let r = nova_services::accounts::css_via(&base, &path0, token);
+                    let ok = r["status"].as_u64() == Some(200);
+                    let css = match r["css"].as_str() {
+                        Some(c) if ok => c.to_string(),
+                        _ => {
+                            if let Some(id) = id {
+                                bus.resolve(id, r);
+                            }
+                            return;
+                        }
+                    };
+                    let bytes = css.len();
+                    if std::fs::write(&file, &css).is_err() {
+                        if let Some(id) = id {
+                            bus.resolve(id, json!({ "status": 0, "error": "could not save the theme" }));
+                        }
+                        return;
+                    }
+                    let name = path0.split("id=").nth(1).unwrap_or("").split('&').next().unwrap_or("").to_string();
+                    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+                    let url = format!("{THEME_URL}?v={stamp}");
+                    let host = r["host"].clone();
+                    bus.ui(move |a| {
+                        nova_web::set_theme_file(Some(file));
+                        set_features(a, &json!({
+                            "userTheme": name,
+                            "userThemeUrl": url,
+                            "userThemeCss": "",
+                            "theme": "custom"
+                        }));
+                    });
+                    if let Some(id) = id {
+                        bus.resolve(id, json!({ "status": 200, "applied": true, "bytes": bytes, "host": host }));
+                    }
+                });
+                Value::Null
+            } else {
             later(app, id, move || {
                 let path = req.get("path").and_then(|v| v.as_str()).unwrap_or("");
                 let token = req.get("token").and_then(|v| v.as_str()).unwrap_or("");
@@ -765,6 +822,7 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
                 nova_services::accounts::call_via(&base, path, body, token)
             });
             Value::Null
+            }
         }
         // (3.3.50) the theme-tinted taskbar: read what Windows has, apply the theme's colour, or
         // put everything back. The page decides the colour; this only writes it.
@@ -839,7 +897,18 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             match crate::files::pick(hwnd, "اختار ملف الثيم (.css)", false, Some(("Theme file", "*.css"))) {
                 Some(p) => match crate::theme_import::read(&p) {
                     Ok((css, name)) => {
-                        set_features(app, &json!({ "userTheme": name, "userThemeCss": css, "theme": "custom" }));
+                        // (3.3.90) the same route as a theme from the service: the sheet is saved
+                        // and linked, so a pack of any size the import allows can paint. A small one
+                        // keeps its css in the settings as well, which the import page previews.
+                        let file = app.borrow().core.store.file("theme.css");
+                        let saved = std::fs::write(&file, &css).is_ok();
+                        if saved {
+                            nova_web::set_theme_file(Some(file));
+                        }
+                        let inline = if saved && css.len() > 512 * 1024 { String::new() } else { css };
+                        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+                        let url = if saved { format!("{THEME_URL}?v={stamp}") } else { String::new() };
+                        set_features(app, &json!({ "userTheme": name, "userThemeCss": inline, "userThemeUrl": url, "theme": "custom" }));
                         json!({ "ok": true, "name": name })
                     }
                     Err(e) => json!({ "error": e }),
@@ -848,7 +917,8 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             }
         }
         "theme-clear" => {
-            set_features(app, &json!({ "userTheme": "", "userThemeCss": "", "theme": "madar" }));
+            nova_web::set_theme_file(None);
+            set_features(app, &json!({ "userTheme": "", "userThemeCss": "", "userThemeUrl": "", "theme": "madar" }));
             json!({ "ok": true })
         }
         "loc-get" => app.borrow().system.location_info(),

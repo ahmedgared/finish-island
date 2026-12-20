@@ -13,8 +13,14 @@ use sha2::{Digest, Sha256};
 pub const BASE: &str = "https://finish-island-accounts.finish-island.workers.dev";
 /// (3.3.46) spare hosts, tried after BASE. Filled when a second address exists for the same service.
 pub const SPARE: &[&str] = &[];
-/// The longest answer worth reading (the biggest is a premium theme's css).
+/// The longest JSON answer worth reading. (3.3.90) It used to cover every answer, theme css
+/// included, and the biggest answer the service gives is a premium theme's stylesheet: the CR7 pack
+/// is 6.5 MB and even the shop's preview sheet is 73 KB, so both came back as "answer too big" and
+/// the app painted nothing. A stylesheet now has its own, larger cap below.
 const MAX: usize = 64 * 1024;
+/// The longest stylesheet worth reading: the app's own theme ceiling (features.rs) is 10 MB, so a
+/// pack that can be applied at all fits here.
+pub const CSS_MAX: usize = 12 * 1024 * 1024;
 
 /// (3.3.83) The machine's own id. Windows keeps MachineGuid in the registry for the life of the
 /// install, so the value survives restarts, updates and a reinstall - which is what makes one
@@ -95,9 +101,13 @@ fn hosts(override_base: &str) -> Vec<String> {
 /// One request against one host, with a second try on a network failure (a cold DNS lookup on a
 /// bad line often fails once and then works).
 fn one(base: &str, path: &str, headers: &str, payload: Option<&[u8]>, method: &str) -> Result<nova_core::http::Response, String> {
+    one_with(base, path, headers, payload, method, [8000, 15000])
+}
+
+fn one_with(base: &str, path: &str, headers: &str, payload: Option<&[u8]>, method: &str, timeouts: [i32; 2]) -> Result<nova_core::http::Response, String> {
     let url = format!("{base}{path}");
     let mut last = String::from("fetch failed");
-    for timeout in [8000, 15000] {
+    for timeout in timeouts {
         match nova_core::http::request(method, &url, headers, payload, timeout) {
             Ok(r) => return Ok(r),
             Err(e) => last = e,
@@ -108,6 +118,43 @@ fn one(base: &str, path: &str, headers: &str, payload: Option<&[u8]>, method: &s
 
 pub fn call(path: &str, body: Option<Value>, token: &str) -> Value {
     call_via("", path, body, token)
+}
+
+/// (3.3.90) A theme stylesheet, fetched whole. Same hosts, same device headers and the same session
+/// cookie as every other call, but with a stylesheet's cap and a longer timeout, because a pack
+/// carries its artwork inside the css (the CR7 one is 6.5 MB).
+pub fn css_via(override_base: &str, path: &str, token: &str) -> Value {
+    if !path.starts_with("/api/theme-css") || path.len() > 120 || path.contains("://") {
+        return json!({ "status": 0, "error": "bad path" });
+    }
+    let mut headers = String::from("content-type: application/json\r\n");
+    headers.push_str(&format!("x-device: {}\r\n", device_id()));
+    if let Some(n) = device_name() {
+        headers.push_str(&format!("x-device-name: {n}\r\n"));
+    }
+    if !token.is_empty() && token.len() <= 200 && token.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        headers.push_str(&format!("cookie: sid={token}\r\n"));
+    }
+    let mut tried: Vec<Value> = Vec::new();
+    for base in hosts(override_base) {
+        let host = base.trim_start_matches("https://").to_string();
+        match one_with(&base, path, &headers, None, "GET", [20000, 45000]) {
+            Ok(r) => {
+                if !r.content_type.starts_with("text/css") {
+                    // a refusal is JSON: hand it back the way the page already understands
+                    let parsed = serde_json::from_slice::<Value>(&r.body).unwrap_or(Value::Null);
+                    return json!({ "status": r.status, "body": parsed, "host": host });
+                }
+                if r.body.len() > CSS_MAX {
+                    return json!({ "status": r.status, "error": "answer too big", "host": host });
+                }
+                return json!({ "status": r.status, "css": r.text(), "host": host });
+            }
+            Err(e) => tried.push(json!({ "host": host, "error": e })),
+        }
+    }
+    let detail = tried.iter().map(|t| format!("{}: {}", t["host"].as_str().unwrap_or("?"), t["error"].as_str().unwrap_or("?"))).collect::<Vec<_>>().join(" · ");
+    json!({ "status": 0, "error": "unreachable", "detail": detail, "tried": tried })
 }
 
 /// The same call, with the user's own base address first when the setting holds one.
@@ -133,13 +180,19 @@ pub fn call_via(override_base: &str, path: &str, body: Option<Value>, token: &st
         let host = base.trim_start_matches("https://").to_string();
         match one(&base, path, &headers, payload.as_deref(), method) {
             Ok(r) => {
+                // (3.3.90) a stylesheet is answered before the JSON cap is applied: the shop's
+                // preview sheet is 73 KB, and the 64 KB cap turned it into "answer too big" - which
+                // is why every premium card in the app looked the same as every other one.
+                if r.content_type.starts_with("text/css") {
+                    if r.body.len() > CSS_MAX {
+                        return json!({ "status": r.status, "error": "answer too big", "host": host });
+                    }
+                    return json!({ "status": r.status, "css": r.text(), "host": host });
+                }
                 if r.body.len() > MAX {
                     return json!({ "status": r.status, "error": "answer too big", "host": host });
                 }
                 let parsed = serde_json::from_slice::<Value>(&r.body).unwrap_or(Value::Null);
-                if r.content_type.starts_with("text/css") {
-                    return json!({ "status": r.status, "css": r.text(), "host": host });
-                }
                 // (3.3.46) a 5xx from this host is worth trying on the next one
                 if r.status >= 500 {
                     tried.push(json!({ "host": host, "error": format!("HTTP {}", r.status) }));

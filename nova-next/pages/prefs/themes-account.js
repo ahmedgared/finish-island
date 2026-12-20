@@ -208,6 +208,16 @@
       clearTimeout(timer);
     }
   }
+  // (3.3.90) a theme stylesheet always goes through the app itself, never the page's own fetch: the
+  // app saves the sheet and every window links it, so a 6.5 MB pack is never carried as a string
+  // across the page bridge (which is what dropped it before).
+  async function callNative(path, body) {
+    try {
+      return await window.prefs.acctCall({ path, body: body || null, token: features.acctToken || '' });
+    } catch (e) {
+      return { status: 0, error: 'call failed', detail: String(e && e.message ? e.message : e) };
+    }
+  }
   async function call(path, body) {
     let r = null;
     try {
@@ -437,10 +447,16 @@
         // older build with the lighter sheet instead of one that build would drop in silence
         let ver = '';
         try { ver = ((await window.prefs.general()) || {}).version || ''; } catch {}
-        const css = await call('/api/theme-css?id=' + encodeURIComponent(item.id) + (ver ? '&v=' + encodeURIComponent(ver) : ''));
+        const css = await callNative('/api/theme-css?id=' + encodeURIComponent(item.id) + (ver ? '&v=' + encodeURIComponent(ver) : ''));
         if (css.status === 403) { why('This theme needs a live plan'); return; }
         if (css.status === 404) { why('This theme is not in the service any more'); return; }
         if (css.status === 0) { why('No connection to the themes service: try again in a moment'); return; }
+        if (css.status === 200 && css.applied) {
+          // (3.3.90) the app fetched the sheet itself and linked it; nothing big came back here
+          grid.querySelectorAll('.th-card').forEach((c) => c.setAttribute('aria-checked', String(c === b)));
+          why('Theme applied');
+          return;
+        }
         if (css.status !== 200 || !css.css) { why('Could not fetch the theme'); return; }
         // (3.3.89) 10 MB is what the settings store keeps; say it out loud rather than apply a
         // stylesheet that would be dropped and leave the island painted as nothing

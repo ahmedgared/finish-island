@@ -102,6 +102,9 @@ pub fn defaults() -> Map<String, Value> {
         // answer. A Pro feature is only honoured while this is true.
         ("entitled", json!(false)),
         ("userThemeCss", json!("")),
+        // (3.3.90) where the pages read an applied theme from: the app's own address for the sheet
+        // it saved. Empty for a theme applied before this, which still paints from userThemeCss.
+        ("userThemeUrl", json!("")),
         ("prefsLang", json!("en")),    // the Settings window in English or Arabic (1.8: "en" | "ar")
         ("clock24", json!(false)),     // times in 24 hours on the island and the widgets (1.8; off: 12 hours)
         // System tab
@@ -231,6 +234,11 @@ pub fn pick(obj: &Value, defaults: &Map<String, Value>) -> Map<String, Value> {
                 if s.len() <= MAX_THEME_CSS && looks_like_theme {
                     out.insert(k.clone(), v.clone());
                 }
+            }
+        } else if k == "userThemeUrl" {
+            // only the app's own address, and only the one name it serves
+            if v.as_str().is_some_and(|s| s.len() <= 96 && s.starts_with("https://nova.island/__theme.css")) {
+                out.insert(k.clone(), v.clone());
             }
         } else if k == "theme" {
             if v.as_str().is_some_and(|s| THEMES.contains(&s)) {
@@ -383,6 +391,7 @@ impl Features {
             // an imported theme: not applied, and the island falls back to its own
             out.insert("userTheme".into(), json!(""));
             out.insert("userThemeCss".into(), json!(""));
+            out.insert("userThemeUrl".into(), json!(""));
             if out.get("theme").and_then(Value::as_str) == Some("custom") {
                 if let Some(d) = self.defaults.get("theme") {
                     out.insert("theme".into(), d.clone());
