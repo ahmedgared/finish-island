@@ -1261,6 +1261,15 @@ body.no-source .src-only { display: none !important; }
     radial-gradient(55% 140% at 85% 85%, rgba(219, 39, 119, .55), transparent 60%),
     #0b0a24; }
 #themes-page .th-stage[data-theme="glass"] { --th-bg:rgba(16, 20, 28, .26); }
+/* (3.3.106) Liquid Glass 2222's card: its look in the island is drawn by views/lg2222.js, which the
+   grid does not run, so without a palette of its own the card fell back to the neutral pill. The
+   gradient is a still of the refraction - bright edge, cool body - not the effect itself. */
+#themes-page .th-stage[data-theme="lg2222"] {
+  --th-bg: linear-gradient(135deg, rgba(190, 226, 255, .62) 0%, rgba(96, 128, 168, .42) 38%, rgba(40, 54, 78, .5) 62%, rgba(214, 238, 255, .58) 100%);
+  --th-card: rgba(255, 255, 255, .2); --th-tint: rgba(255, 255, 255, .12);
+  --th-text: #0e1620; --th-soft: rgba(14, 22, 32, .66); --th-hi: #0e1620;
+  --th-line: rgba(255, 255, 255, .55); --th-glass: 1;
+}
 #themes-page .th-stage[data-theme="graphite"] { --th-bg:linear-gradient(180deg, #f8f8fb, #e8e8ef); }
 #themes-page .th-stage[data-theme="hibiscus"] { --th-bg:linear-gradient(165deg, #3a0a16, #22060d); }
 #themes-page .th-stage[data-theme="ink"] { --th-bg:linear-gradient(180deg, #0b1526, #070d18); }
