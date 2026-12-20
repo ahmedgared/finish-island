@@ -38,6 +38,8 @@ contextBridge.exposeInMainWorld('prefs', {
   plugins: () => ipcRenderer.invoke('plugins-list'),
   // (3.3.91) the Ronaldo 1000 tracker's card
   trackerGet: () => ipcRenderer.invoke('tracker-get'),
+  // (3.3.95) a plugin from a file: what it declares, then the user's yes
+  pluginInstallYes: (file) => ipcRenderer.invoke('plugin-install-yes', { file }),
   trackerRefresh: () => ipcRenderer.invoke('tracker-refresh'),
   trackerSetKey: (key) => ipcRenderer.invoke('tracker-set-key', { key }),
   onTracker: on('tracker'),

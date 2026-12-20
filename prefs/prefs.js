@@ -383,11 +383,12 @@ function showPlugins(data = plugData) {
   box.innerHTML = rows.map((p) => {
     const pct = plugProgress[p.id];
     const meta = [p.installs != null ? `⬇ ${p.installs.toLocaleString('en-US')} installs` : '', `v${p.installed || p.version}`, p.size ? fmtSize(p.size) : ''].filter(Boolean).join(' · ');
+    const imported = p.imported ? ' <i class="badge warn">مستورد · غير موقّع</i>' : '';
     const action = pct != null || p.busy ? '<button class="btn" disabled>Installing…</button>'
       : !p.installed ? `<button class="btn accent" data-plug-install="${esc(p.id)}">Install</button>`
       : `${p.update ? `<button class="btn accent" data-plug-install="${esc(p.id)}">Update</button>` : ''}<input type="checkbox" class="sw" data-plug-enable="${esc(p.id)}" ${p.enabled ? 'checked' : ''} aria-label="On"><button class="btn danger" data-plug-remove="${esc(p.id)}">Remove</button>`;
     return `<div class="plug" data-plug="${esc(p.id)}">
-      <div class="row"><span class="plug-ico">${PLUG_ICON}</span><div class="txt"><b>${esc(p.name)} <i class="badge free">Free</i></b><small>${esc(p.description)}</small><small class="meta">${esc(meta)}</small></div><div class="btns">${action}</div></div>
+      <div class="row"><span class="plug-ico">${PLUG_ICON}</span><div class="txt"><b>${esc(p.name)} <i class="badge free">Free</i>${imported}</b><small>${esc(p.description)}</small><small class="meta">${esc(meta)}</small></div><div class="btns">${action}</div></div>
       ${pct != null ? `<div class="plug-bar-line"><b data-pct="${Math.round(pct * 100)}"></b></div>` : ''}
       ${p.installed && p.enabled ? plugSettings(p) : ''}
     </div>`;
@@ -437,14 +438,44 @@ $$('[data-plug-filter]').forEach((b) => b.addEventListener('click', () => {
   $$('[data-plug-filter]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
   showPlugins();
 }));
+// (3.3.95) a plugin from a file is never installed on the click: the app answers with what the
+// file declares, and nothing is saved until the user answers. An imported bundle starts off.
+function askImport(r) {
+  const m = r.manifest || {};
+  const hosts = (m.permissions && m.permissions.hosts) || [];
+  const note = $('#plug-note');
+  note.hidden = true;
+  const old = $('#plug-ask');
+  if (old) old.remove();
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.id = 'plug-ask';
+  card.innerHTML = `<div class="row"><div class="txt"><b>${esc(m.name || m.id)} · v${esc(m.version || '')}</b>` +
+    `<small>${esc(m.id || '')} · ${esc(m.kind || '')}${r.signed ? '' : ' · غير موقّع من Finish Island'}</small></div></div>` +
+    `<div class="row"><div class="txt"><small>بيوصل لـ: ${hosts.length ? hosts.map(esc).join('، ') : 'مفيش سيرفرات'}</small>` +
+    `<small>إشعارات: ${m.permissions && m.permissions.notifications ? 'أيوه' : 'لأ'} · بيشتغل لما تشغّله انت بس</small></div></div>` +
+    `<div class="actions"><button class="btn accent" id="imp-yes">ثبّته (وهيفضل مقفول)</button><button class="btn" id="imp-no">إلغاء</button></div>`;
+  $('#plug-list').parentNode.insertBefore(card, $('#plug-list'));
+  $('#imp-no').onclick = () => card.remove();
+  $('#imp-yes').onclick = async () => {
+    const res = await api.pluginInstallYes(r.file);
+    card.remove();
+    const n = $('#plug-note');
+    n.hidden = !!res.ok;
+    n.textContent = res.ok ? '' : (res.error || 'مش قادر أثبّت البلاجن ده');
+    n.classList.toggle('warn', !res.ok);
+    if (res.ok) saved(res.signed ? 'اتثبّت' : 'اتثبّت — شغّله من الزرار اللي جانبه');
+  };
+}
+
 $('#plug-file').addEventListener('click', async () => {
   const r = await api.installPluginFile();
-  if (!r) return;
+  if (!r || r.cancel) return;
+  if (r.ok) return askImport(r);
   const note = $('#plug-note');
-  note.hidden = r.ok;
-  note.textContent = r.error || '';
-  note.classList.toggle('warn', !r.ok);
-  if (r.ok) saved('Installed');
+  note.hidden = false;
+  note.textContent = r.error || 'مش قادر أقرا الملف ده';
+  note.classList.add('warn');
 });
 api.onPluginProgress((p) => {
   if (p.done || p.error) delete plugProgress[p.id];

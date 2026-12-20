@@ -421,12 +421,18 @@ fn prefs_channel(app: &Rc<RefCell<App>>, channel: &str, args: &[Value], id: Opti
             }
             Value::Null
         }
+        // (3.3.95) a plugin from a file: the app says what the file declares and installs nothing
+        // until the user answers. An imported bundle is saved off and stays off.
         "plugin-install-file" => {
             let hwnd = app.borrow().prefs.as_ref().map(|p| p.hwnd);
             match crate::files::pick(hwnd, "Install a plugin", false, Some(("Finish Island plugin", "*.nvp"))) {
-                Some(p) => app.borrow().plugins.install_file(&p),
-                None => Value::Null,
+                Some(p) => app.borrow().plugins.inspect_file(&p),
+                None => json!({ "ok": false, "cancel": true }),
             }
+        }
+        "plugin-install-yes" => {
+            let f = arg0.get("file").and_then(Value::as_str).unwrap_or("").to_string();
+            app.borrow().plugins.install_imported(&f)
         }
         _ => return None,
     };

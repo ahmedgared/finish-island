@@ -187,7 +187,22 @@ fn clean_manifest(m: &Value) -> Option<Value> {
         Some("tasks") | Some("tracker") => Map::new(),
         _ => return None,
     };
-    let mut out = json!({ "id": m["id"], "kind": m["kind"], "version": m["version"], "name": text(&m["name"], 40), "description": text(&m["description"], 160), "settings": check_settings(&m["settings"]) });
+    // (3.3.95) what a plugin says it needs, shown to the user before an imported one is switched on.
+    // Only https hosts, at most eight, and a yes/no for notifications: anything else is dropped.
+    let mut hosts: Vec<String> = Vec::new();
+    for h in m["permissions"]["hosts"].as_array().cloned().unwrap_or_default() {
+        let host = h.as_str().unwrap_or("").to_ascii_lowercase();
+        if host.starts_with("https://") && host.len() <= 80 && host[8..].bytes().all(|b| b.is_ascii_alphanumeric() || b".-".contains(&b)) {
+            if !hosts.contains(&host) {
+                hosts.push(host);
+            }
+        }
+        if hosts.len() == 8 {
+            break;
+        }
+    }
+    let perms = json!({ "hosts": hosts, "notifications": m["permissions"]["notifications"].as_bool().unwrap_or(false) });
+    let mut out = json!({ "id": m["id"], "kind": m["kind"], "version": m["version"], "name": text(&m["name"], 40), "description": text(&m["description"], 160), "settings": check_settings(&m["settings"]), "permissions": perms });
     for (k, v) in content {
         out[k] = v;
     }
@@ -339,7 +354,15 @@ impl Plugins {
         let st = self.st.lock().unwrap();
         Value::Array(
             st.order.iter().filter_map(|id| st.installed.get(id)).filter(|m| Self::enabled(&st, m["id"].as_str().unwrap_or("")))
-                .map(|m| json!({ "id": m["id"], "kind": m["kind"], "name": m["name"], "stations": m["stations"], "values": Self::values(&st, m) }))
+                .map(|m| {
+                    let id = m["id"].as_str().unwrap_or("");
+                    json!({
+                        "id": m["id"], "kind": m["kind"], "name": m["name"], "stations": m["stations"],
+                        "permissions": m["permissions"],
+                        "imported": st.state.get(id).map(|s| s["imported"] == true).unwrap_or(false),
+                        "values": Self::values(&st, m),
+                    })
+                })
                 .collect(),
         )
     }
@@ -483,6 +506,73 @@ impl Plugins {
         self.progress(m["id"].as_str().unwrap_or(""), json!({ "pct": 1, "done": true, "name": m["name"] }));
         self.changed();
         json!({ "ok": true })
+    }
+
+    /// (3.3.95) Look at a file the user picked and say what it is, without installing anything.
+    /// A bundle signed by Nova Island (or one of the app's own, pinned by hash) is trusted; anything
+    /// else is shown with what it declares and needs an explicit yes before it is even saved.
+    pub fn inspect_file(&self, file: &str) -> Value {
+        if std::fs::metadata(file).map(|m| m.len() as usize > MAX_BYTES).unwrap_or(true) {
+            return json!({ "ok": false, "error": "الملف كبير أوي — حد البلاجن ٢ ميجا" });
+        }
+        let Some(text) = std::fs::read_to_string(file).ok() else {
+            return json!({ "ok": false, "error": "مش قادر أقرا الملف ده" });
+        };
+        let Some(bundle) = serde_json::from_str::<Value>(&text).ok() else {
+            return json!({ "ok": false, "error": "الملف ده مش ملف بلاجن (لازم يكون .nvp)" });
+        };
+        if bundle.get("manifest").is_none() {
+            return json!({ "ok": false, "error": "الملف ده مش ملف بلاجن (مفيش فيه بيانات البلاجن)" });
+        }
+        let signed = nova_sign::verify(&bundle["manifest"], bundle["sig"].as_str());
+        let Some(m) = clean_manifest(&bundle["manifest"]) else {
+            let kind = bundle["manifest"]["kind"].as_str().unwrap_or("");
+            let msg = if kind.is_empty() {
+                "البلاجن ده مش مكتوب فيه بيعمل إيه".to_string()
+            } else {
+                format!("البلاجن ده من نوع «{kind}» والتطبيق مش بيعرف يشغّله")
+            };
+            return json!({ "ok": false, "error": msg });
+        };
+        let id = m["id"].as_str().unwrap_or("").to_string();
+        let have = self.st.lock().unwrap().installed.contains_key(&id);
+        if have {
+            return json!({ "ok": false, "error": format!("فيه بلاجن بنفس الاسم «{id}» مركّب خلاص — امسحه الأول لو عايز تحدّثه") });
+        }
+        if builtin_bundle(&id).is_some() {
+            return json!({ "ok": false, "error": "البلاجن ده من بلاجنات التطبيق نفسها ومش بيتغير من ملف" });
+        }
+        json!({ "ok": true, "signed": signed, "needsConfirm": true, "file": file, "manifest": m })
+    }
+
+    /// Install what `inspect_file` showed, after the user said yes. An unsigned bundle is saved
+    /// marked as imported and stays OFF: it runs only when the user turns it on.
+    pub fn install_imported(&self, file: &str) -> Value {
+        let Some(text) = std::fs::read_to_string(file).ok() else {
+            return json!({ "ok": false, "error": "مش قادر أقرا الملف ده" });
+        };
+        let Some(bundle) = serde_json::from_str::<Value>(&text).ok() else {
+            return json!({ "ok": false, "error": "الملف ده مش ملف بلاجن" });
+        };
+        let signed = nova_sign::verify(&bundle["manifest"], bundle["sig"].as_str());
+        let Some(m) = clean_manifest(&bundle["manifest"]) else {
+            return json!({ "ok": false, "error": "البلاجن ده مش صالح للتثبيت" });
+        };
+        if self.save(&bundle, &m).is_err() {
+            return json!({ "ok": false, "error": "مش قادر أحفظ البلاجن" });
+        }
+        let id = m["id"].as_str().unwrap_or("").to_string();
+        {
+            let mut st = self.st.lock().unwrap();
+            let mut s = st.state.get(&id).cloned().unwrap_or(json!({}));
+            // an imported plugin never starts by itself
+            s["enabled"] = json!(signed);
+            s["imported"] = json!(!signed);
+            st.state.insert(id.clone(), s);
+            let _ = self.ctx.store().save("plugins.json", &Value::Object(st.state.clone()));
+        }
+        self.changed();
+        json!({ "ok": true, "id": id, "signed": signed, "enabled": signed })
     }
 
     pub fn remove(&self, id: &str) {
