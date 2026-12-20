@@ -747,8 +747,10 @@
     const applyNow = async () => {
       window.__tbBusy = true;
       paint();
-      const dark = !document.body.classList.contains('th-light');
-      const r = await window.prefs.taskbarTheme({ action: 'set', light: !dark, transparency: true, color: themeColor() });
+      // (3.3.100) the light/dark sense is the colour's own luminance, decided in the app: this page's
+      // guess ("does the body carry th-light") was wrong for his theme, and the bar was told to be
+      // light while the theme was dark
+      const r = await window.prefs.taskbarTheme({ action: 'set', transparency: true, color: themeColor() });
       window.__tbBusy = false;
       paint();
       const small = row.querySelector('small');

@@ -837,13 +837,14 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             match action {
                 "restore" => json!({ "ok": nova_sys::taskbar_theme::restore() }),
                 "set" => {
-                    let light = arg0.get("light").and_then(|v| v.as_bool()).unwrap_or(true);
+                    // (3.3.100) the light/dark sense is the colour's own luminance, computed in
+                    // taskbar_theme: the page's guess was what made a dark theme paint a light bar
                     let transparency = arg0.get("transparency").and_then(|v| v.as_bool()).unwrap_or(true);
                     let hex = arg0.get("color").and_then(|v| v.as_str()).unwrap_or("#22232b");
                     let h = hex.trim_start_matches('#');
                     let n = u32::from_str_radix(if h.len() >= 6 { &h[..6] } else { "22232b" }, 16).unwrap_or(0x22232b);
                     let rgb = (((n >> 16) & 0xff) as u8, ((n >> 8) & 0xff) as u8, (n & 0xff) as u8);
-                    nova_sys::taskbar_theme::apply(light, transparency, rgb)
+                    nova_sys::taskbar_theme::apply(transparency, rgb)
                 }
                 _ => nova_sys::taskbar_theme::current(),
             }

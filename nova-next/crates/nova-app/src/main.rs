@@ -59,6 +59,14 @@ use windows::{
 };
 
 const WM_SYS: u32 = WM_APP + 1; // a nova-sys line is waiting
+/// (3.3.100) Windows' own "TaskbarCreated", registered once: Explorer restarted, so the taskbar (and
+/// any tint painted on it) is gone.
+fn taskbar_created() -> u32 {
+    static MSG: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *MSG.get_or_init(|| unsafe {
+        windows::Win32::UI::WindowsAndMessaging::RegisterWindowMessageW(&windows::core::HSTRING::from("TaskbarCreated"))
+    })
+}
 const WM_LATER_SIZE: u32 = WM_APP + 7; // a WM_SIZE that came while the app was busy
 const WM_LATER_LAYOUT: u32 = WM_APP + 8; // the same for a display or scale change
 const WM_SHOW_ISLAND: u32 = WM_APP + 9; // Nova was started again: show the island if it's hidden
@@ -443,6 +451,11 @@ extern "system" fn wndproc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 if let Some(a) = app() {
                     drain_sys(&a);
                 }
+            }
+            // (3.3.100) Explorer restarted: the taskbar is a new window and the tint went with the
+            // old one. Windows broadcasts this to every top-level window; put the theme's bar back.
+            _ if m == taskbar_created() => {
+                let _ = nova_sys::taskbar_theme::reapply();
             }
             tray::WM_TRAY if matches!(l.0 as u32, WM_LBUTTONUP | WM_RBUTTONUP) => menu(h),
             WM_WTSSESSION_CHANGE => {
