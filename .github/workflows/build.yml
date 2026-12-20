@@ -38,6 +38,12 @@ jobs:
       - name: Check the updater's tests
         run: cargo test --release -p nova-services --lib
 
+      # (3.3.99) the two decisions that kept the island busy on his PC: when it becomes a line in
+      # the browser, and when the taskbar slot it sits in has really changed. Both are pure, so
+      # they run here without a desktop.
+      - name: Check the line and the taskbar slot
+        run: cargo test --release -p nova-sys -p nova-app
+
       - name: Keep the app
         uses: actions/upload-artifact@v4
         with:

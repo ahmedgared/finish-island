@@ -221,6 +221,67 @@ pub fn find(uia: Option<&IUIAutomation>) -> Option<Slot> {
     }
 }
 
+/// (3.3.99) The slot as the strip uses it. UI Automation's answer for the taskbar wobbles: the same
+/// taskbar read a second apart came back 341 wide, then 358, then empty, then 341 again, and every
+/// one of those moved the strip and wrote a line to the log. A real change (an app opened, the
+/// taskbar's DPI changed, the place switched) is taken at once; a few pixels of wobble is not a
+/// change at all; and the taskbar disappearing is believed only after two reads say so.
+pub struct Debounce {
+    accepted: Option<Slot>,
+    candidate: Option<Option<Slot>>,
+}
+
+/// how far a read may wander and still be the same taskbar (a px of rounding, a border)
+const JITTER: i32 = 24;
+
+impl Debounce {
+    pub fn new() -> Self {
+        Self { accepted: None, candidate: None }
+    }
+
+    /// One read: `Some(slot)` when the strip should move to it (and `None` inside when there is no
+    /// taskbar to sit on), `None` when this read changes nothing.
+    pub fn push(&mut self, read: Option<Slot>) -> Option<Option<Slot>> {
+        if read == self.accepted {
+            self.candidate = None;
+            return None;
+        }
+        let material = match (&read, &self.accepted) {
+            (Some(a), Some(b)) => {
+                a.dpi != b.dpi
+                    || a.at_end != b.at_end
+                    || a.light != b.light
+                    || (a.x_min - b.x_min).abs() > JITTER
+                    || (a.x_max - b.x_max).abs() > JITTER
+            }
+            // appearing or disappearing: never on one read
+            _ => false,
+        };
+        if material {
+            self.accepted = read;
+            self.candidate = None;
+            return Some(read);
+        }
+        if self.candidate == Some(read) {
+            self.accepted = read;
+            self.candidate = None;
+            return Some(read);
+        }
+        self.candidate = Some(read);
+        None
+    }
+
+    pub fn accepted(&self) -> Option<Slot> {
+        self.accepted
+    }
+}
+
+impl Default for Debounce {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// The slot, kept current on its own thread while WANTED (every 3 s: centred icons move as apps
 /// open and close; UI Automation isn't asked when the strip is off).
 pub fn spawn() -> Arc<Mutex<Option<Slot>>> {
@@ -239,17 +300,69 @@ pub fn spawn() -> Arc<Mutex<Option<Slot>>> {
                     let _ = u2.SetTransactionTimeout(1000);
                 }
             }
+            // (3.3.99) only a change the debounce accepts is published: a wobbling read never
+            // reaches the strip, so it never moves it and never writes a line to the log
+            let mut deb = Debounce::new();
             loop {
                 if WANTED.load(std::sync::atomic::Ordering::Relaxed) {
-                    let s = find(uia.as_ref());
-                    *out.lock().unwrap() = s;
-                    std::thread::sleep(Duration::from_secs(3));
+                    if let Some(slot) = deb.push(find(uia.as_ref())) {
+                        *out.lock().unwrap() = slot;
+                    }
+                    std::thread::sleep(Duration::from_secs(2));
                 } else {
                     *out.lock().unwrap() = None;
+                    deb = Debounce::new();
                     std::thread::sleep(Duration::from_secs(1));
                 }
             }
         })
         .expect("nova-taskbar thread");
     latest
+}
+
+#[cfg(test)]
+mod debounce_tests {
+    use super::*;
+    use windows::Win32::Foundation::RECT;
+
+    fn slot(x_min: i32, x_max: i32) -> Slot {
+        Slot { taskbar: RECT { left: 0, top: 1000, right: 1920, bottom: 1040 }, x_min, x_max, at_end: true, dpi: 96, light: false }
+    }
+
+    #[test]
+    fn the_reported_wobble_never_moves_the_strip() {
+        // what his log showed, several times a minute: 341, 358, 341, nothing, 341
+        let mut d = Debounce::new();
+        assert_eq!(d.push(Some(slot(164, 341))).map(|s| s.map(|v| v.x_max)), Some(Some(341)));
+        assert_eq!(d.push(Some(slot(164, 358))), None, "17 px is the same taskbar");
+        assert_eq!(d.push(Some(slot(164, 341))), None);
+        assert_eq!(d.push(None), None, "one empty read is not the taskbar going away");
+        assert_eq!(d.push(Some(slot(164, 341))), None);
+        assert_eq!(d.accepted().map(|s| s.x_max), Some(341), "the strip never moved");
+    }
+
+    #[test]
+    fn a_real_change_is_taken_at_once() {
+        // an app opened: the apps' right edge moved 200 px
+        let mut d = Debounce::new();
+        assert!(d.push(Some(slot(164, 341))).is_some());
+        assert_eq!(d.push(Some(slot(364, 541))).map(|s| s.map(|v| v.x_min)), Some(Some(364)));
+    }
+
+    #[test]
+    fn the_taskbar_going_away_is_believed_after_two_reads() {
+        let mut d = Debounce::new();
+        assert!(d.push(Some(slot(164, 341))).is_some());
+        assert_eq!(d.push(None), None);
+        assert_eq!(d.push(None).map(|s| s.is_none()), Some(true), "two reads in a row: it really went");
+    }
+
+    #[test]
+    fn the_place_and_the_dpi_are_taken_at_once() {
+        let mut d = Debounce::new();
+        assert!(d.push(Some(slot(164, 341))).is_some());
+        let mut other = slot(164, 341);
+        other.at_end = false;
+        assert!(d.push(Some(other)).is_some());
+    }
 }

@@ -12,6 +12,74 @@ use crate::{
     screen::{self, Rect},
 };
 
+/// (3.3.99) Two reads of the same window: a pixel or two apart is the same window (a border, a
+/// rounding), and nothing at all on both sides is the same answer.
+fn rect_close(a: Option<Rect>, b: Option<Rect>) -> bool {
+    const TOL: f64 = 2.0;
+    match (a, b) {
+        (None, None) => true,
+        (Some(a), Some(b)) => (a.x - b.x).abs() <= TOL && (a.y - b.y).abs() <= TOL && (a.width - b.width).abs() <= TOL && (a.height - b.height).abs() <= TOL,
+        _ => false,
+    }
+}
+
+/// (3.3.99) When the island becomes a line and when it stops being one, decided from the reads
+/// alone: on needs LINE_ON_KEEP of continuous "over the tabs", off needs LINE_KEEP of continuous
+/// "not over them", and no two changes come closer than LINE_DWELL. A gate of its own, so the
+/// decision is tested without a browser in front (see the tests at the bottom of this file).
+#[derive(Default)]
+struct LineGate {
+    on_since: Option<Instant>,
+    off_since: Option<Instant>,
+    toggled_at: Option<Instant>,
+}
+
+impl LineGate {
+    /// One read. `Some(new)` when the island should change to `new` now, `None` when it should not.
+    fn step(&mut self, want: bool, line: bool, now: Instant) -> Option<bool> {
+        if want {
+            self.off_since = None;
+            if line {
+                self.on_since = None;
+                return None;
+            }
+            let since = *self.on_since.get_or_insert(now);
+            if now.duration_since(since) < LINE_ON_KEEP {
+                return None;
+            }
+        } else {
+            self.on_since = None;
+            if !line {
+                self.off_since = None;
+                return None;
+            }
+            let since = *self.off_since.get_or_insert(now);
+            if now.duration_since(since) < LINE_KEEP {
+                return None;
+            }
+        }
+        if let Some(t) = self.toggled_at {
+            if now.duration_since(t) < LINE_DWELL {
+                return None;
+            }
+        }
+        self.toggled_at = Some(now);
+        self.on_since = None;
+        self.off_since = None;
+        Some(want)
+    }
+
+    fn reset(&mut self) {
+        self.on_since = None;
+        self.off_since = None;
+    }
+
+    /// a read is still waiting on its time (the cursor poll keeps looking while this is true)
+    fn pending(&self) -> bool {
+        self.on_since.is_some() || self.off_since.is_some()
+    }
+}
+
 pub const WIN_W: f64 = 640.0;
 pub const WIN_H: f64 = 320.0;
 /// (3.3.9) the narrow panel shape (m3) is a 340 px card, and the page keeps 8 px around a card
@@ -22,6 +90,15 @@ const NARROW_MODE: &str = "m3";
 const HOVER_INTENT_MS: u128 = 280;
 /// (1.8.7) the thin line stays this long after it last looked over the browser's tabs
 const LINE_KEEP: std::time::Duration = std::time::Duration::from_millis(1500);
+/// (3.3.99) and it becomes a line only after this long of looking over them: a browser rectangle
+/// that flickers for a moment (a menu, a tooltip, a read that comes back empty) used to turn the
+/// island into a line and back again, and every one of those resizes the window twice.
+const LINE_ON_KEEP: std::time::Duration = std::time::Duration::from_millis(700);
+/// (3.3.99) no two line changes closer together than this, whatever the reads say
+const LINE_DWELL: std::time::Duration = std::time::Duration::from_millis(1200);
+/// (3.3.99) a read of the browser that comes back empty is believed only after this long: the
+/// window it reports does not vanish for a second just because a menu is in front of it
+const BROWSER_KEEP: std::time::Duration = std::time::Duration::from_millis(3000);
 /// how much of the browser window's top is its tab strip, DIPs (a maximized window starts 8px
 /// above the screen)
 const TAB_BAND: f64 = 56.0;
@@ -83,10 +160,12 @@ pub struct Core {
     /// the pill it was, on the screen (what "over the tabs" is measured with while it's a line)
     line: bool,
     line_rect: Rect,
-    /// since when it no longer looks over the tabs while it's a line (it waits LINE_KEEP first)
-    line_off_since: Option<Instant>,
+    /// (3.3.99) when the line changes, and when it doesn't (see LineGate)
+    line_gate: LineGate,
     /// the browser in front, its window (DIPs): the line's "over the tabs" is the top of it
     browser_rect: Option<Rect>,
+    /// (3.3.99) since when a read of the browser comes back empty (BROWSER_KEEP before it's believed)
+    browser_gone_since: Option<Instant>,
     ghost: bool,
     ghost_open: bool,
     dimmed: bool,
@@ -116,7 +195,7 @@ impl Core {
         Core {
             win, send, store, features, prefs,
             anchor: None, last_layout: String::new(), omni: None, omni_key: String::new(), drag: None, drag_from: None,
-            user_hidden: false, fullscreen_hidden: false, tab_rects: Vec::new(), line: false, line_rect: Rect::default(), line_off_since: None, browser_rect: None, ghost: false, ghost_open: false, dimmed: false, clickable: false,
+            user_hidden: false, fullscreen_hidden: false, tab_rects: Vec::new(), line: false, line_rect: Rect::default(), line_gate: LineGate::default(), browser_rect: None, browser_gone_since: None, ghost: false, ghost_open: false, dimmed: false, clickable: false,
             island_rect: Rect::default(), rest_rect: Rect::default(), pending_rest: None, inside: false, active: false, entered_at: Instant::now(), suppress_until_leave: false,
             near_sent: None, cursor_far: false,
         }
@@ -274,24 +353,25 @@ impl Core {
         };
         // a read of the tabs that comes back empty (the browser busy, a tooltip or menu in front
         // for a moment), or the island over the gap between two tabs, isn't the island leaving
-        // them: it stays a line until it has looked off the tabs for LINE_KEEP
-        if want || !self.browser_line() {
-            self.line_off_since = None;
-        } else if self.line {
-            let since = *self.line_off_since.get_or_insert_with(Instant::now);
-            if since.elapsed() < LINE_KEEP {
-                return;
+        // them: it stays a line until it has looked off the tabs for LINE_KEEP, and it doesn't
+        // become one until it has looked over them for LINE_ON_KEEP (3.3.99)
+        let next = if !self.browser_line() {
+            // the feature went off in Settings: not a line any more, at once
+            self.line_gate.reset();
+            Some(false)
+        } else {
+            self.line_gate.step(want, self.line, Instant::now())
+        };
+        if let Some(next) = next {
+            if next != self.line {
+                if next {
+                    let (wx, wy) = self.win.pos();
+                    self.line_rect = Rect { x: wx + self.rest_rect.x, y: wy + self.rest_rect.y, ..self.rest_rect };
+                }
+                self.line = next;
+                nova_core::log::info(if next { "browser line: on (over the tabs)" } else { "browser line: off" });
+                self.layout();
             }
-            self.line_off_since = None;
-        }
-        if want != self.line {
-            if want {
-                let (wx, wy) = self.win.pos();
-                self.line_rect = Rect { x: wx + self.rest_rect.x, y: wy + self.rest_rect.y, ..self.rest_rect };
-            }
-            self.line = want;
-            nova_core::log::info(if want { "browser line: on (over the tabs)" } else { "browser line: off" });
-            self.layout();
         }
     }
 
@@ -507,7 +587,21 @@ impl Core {
             let n = |k: &str| o.get(k).and_then(Value::as_i64).unwrap_or(0) as i32;
             screen::rect_to_dip(n("x"), n("y"), n("w"), n("h"))
         });
-        if next != self.browser_rect {
+        // (3.3.99) two reads of the same browser never differ by a pixel, and an empty read is not
+        // the window closing: a rectangle that wobbles, or comes back empty for a moment, used to
+        // re-decide the line on every read and resize the island with it
+        if next.is_none() {
+            if self.browser_rect.is_some() {
+                let since = *self.browser_gone_since.get_or_insert_with(Instant::now);
+                if since.elapsed() < BROWSER_KEEP {
+                    return;
+                }
+            }
+            self.browser_gone_since = None;
+        } else {
+            self.browser_gone_since = None;
+        }
+        if !rect_close(next, self.browser_rect) {
             self.browser_rect = next;
             if !self.active && !self.clickable {
                 self.update_line();
@@ -640,8 +734,8 @@ impl Core {
     // The island only becomes interactive after the cursor rests on it, so a quick sweep to a
     // browser tab underneath never gets caught.
     pub fn poll_cursor(&mut self) {
-        // the line waiting to go: looked at again until it's back over the tabs or LINE_KEEP is up
-        if self.line_off_since.is_some() && !self.active {
+        // the line waiting to go, or waiting to come: looked at again until its time is up
+        if (self.line_gate.pending() || self.browser_gone_since.is_some()) && !self.active {
             self.update_line();
         }
         // the pill's size at rest, once it has stopped changing for 300 ms
@@ -709,5 +803,77 @@ impl Core {
         if on {
             self.win.focus();
         }
+    }
+}
+
+#[cfg(test)]
+mod line_tests {
+    use super::*;
+    use std::time::Duration;
+
+    fn at(base: Instant, ms: u64) -> Instant {
+        base + Duration::from_millis(ms)
+    }
+
+    #[test]
+    fn a_flicker_never_makes_the_island_a_line() {
+        // the browser rectangle came back for a moment (a menu closed, a read succeeded): 300 ms of
+        // "over the tabs" is not enough, and the island stays the pill it was
+        let t0 = Instant::now();
+        let mut g = LineGate::default();
+        assert_eq!(g.step(true, false, t0), None);
+        assert_eq!(g.step(true, false, at(t0, 300)), None);
+        assert_eq!(g.step(false, false, at(t0, 400)), None);
+        assert_eq!(g.step(true, false, at(t0, 500)), None);
+        assert_eq!(g.step(false, false, at(t0, 600)), None);
+    }
+
+    #[test]
+    fn a_real_overlap_turns_it_into_a_line_once() {
+        let t0 = Instant::now();
+        let mut g = LineGate::default();
+        assert_eq!(g.step(true, false, t0), None);
+        assert_eq!(g.step(true, false, at(t0, 700)), Some(true));
+        // already a line: nothing more to do, however many reads come
+        assert_eq!(g.step(true, true, at(t0, 900)), None);
+        assert_eq!(g.step(true, true, at(t0, 5000)), None);
+    }
+
+    #[test]
+    fn leaving_the_tabs_takes_the_same_patience() {
+        let t0 = Instant::now();
+        let mut g = LineGate::default();
+        assert_eq!(g.step(false, true, t0), None);
+        assert_eq!(g.step(false, true, at(t0, 1400)), None);
+        assert_eq!(g.step(false, true, at(t0, 1500)), Some(false));
+    }
+
+    #[test]
+    fn the_dwell_keeps_two_changes_apart() {
+        // on at 700 ms, off wanted at 1600 ms (900 ms later, inside LINE_DWELL): it waits
+        let t0 = Instant::now();
+        let mut g = LineGate::default();
+        assert_eq!(g.step(true, false, t0), None);
+        assert_eq!(g.step(true, false, at(t0, 700)), Some(true));
+        assert_eq!(g.step(false, true, at(t0, 800)), None);
+        assert_eq!(g.step(false, true, at(t0, 1200)), None); // LINE_KEEP not up yet
+        assert_eq!(g.step(false, true, at(t0, 2000)), None); // 1300 ms after the change: inside the dwell
+        assert_eq!(g.step(false, true, at(t0, 2400)), Some(false)); // both are up: off
+    }
+
+    #[test]
+    fn reads_that_alternate_every_read_never_change_anything() {
+        // the loop that was reported: on, off, on, off every second for ten seconds
+        let t0 = Instant::now();
+        let mut g = LineGate::default();
+        let mut line = false;
+        let mut changes = 0;
+        for i in 0..20u64 {
+            if let Some(next) = g.step(i % 2 == 0, line, at(t0, i * 500)) {
+                line = next;
+                changes += 1;
+            }
+        }
+        assert_eq!(changes, 0, "an alternating read is not a reason to resize the island");
     }
 }
