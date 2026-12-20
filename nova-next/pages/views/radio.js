@@ -134,9 +134,24 @@
     if (surah) nextSurah();
     else dropped();
   });
-  // an error: reconnect; a stall: only if it hasn't gone on in 10 s
+  // (3.3.109) say why, instead of looping in silence. The island's console goes to the app's log
+  // (nova.log in the data folder), so the station and the MediaError land there in one line, and
+  // the window shows the reason under the title rather than an endless "Reconnecting…".
+  const REASON = {
+    1: 'توقف الاتصال',
+    2: 'تعذّر الاتصال بالشبكة',
+    3: 'تعذّر فك ترميز الصوت',
+    4: 'المصدر غير مدعوم',
+  };
   audio.addEventListener('error', () => {
-    if (want && audio.getAttribute('src')) dropped();
+    const e = audio.error;
+    const code = e ? e.code : 0;
+    const u = audio.currentSrc || audio.getAttribute('src') || '';
+    try { console.error(`[radio] media error ${code} ${e && e.message ? e.message : ''} url=${u}`); } catch (_) {}
+    if (want && audio.getAttribute('src')) {
+      dropped();
+      if (code) status(REASON[code] || `تعذّر التشغيل (${code})`);
+    }
   });
   ['waiting', 'stalled'].forEach((ev) => audio.addEventListener(ev, () => {
     if (!want || !audio.getAttribute('src')) return;

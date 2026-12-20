@@ -292,7 +292,21 @@ body[data-theme="lg33"] #island .clip #bd {
   max-width: none !important;
   max-height: none !important;
 }
-body[data-theme="lg33"] #island .tint { background: rgba(255, 255, 255, 0.12); }
+/* (3.3.109) legibility: his 0.12 was written for a card whose capture carried the effect at 0.22;
+   with the capture at full opacity the same 0.12 left text unreadable over the wallpaper. The body
+   is a soft scrim instead of a flat panel - light at the header, heavier where the content sits -
+   so the glass still reads at the top and the text has something to sit on. */
+body[data-theme="lg33"] #island .tint,
+body[data-theme="lg33"] #island.expanded .tint,
+body[data-theme="lg33"] #island.peek .tint {
+  /* the shipped rules for .expanded and .peek are more specific and were winning with a dark tint;
+     this is the body the card reads on, so it is !important */
+  /* (3.3.109) his text is white, so what sits under it has to be darker than the wallpaper. A
+     full-card scrim turned the sheet into grey fog and flattened the refraction, so the darkening
+     is a soft band under the content only: it fades out before the header and before the card's
+     edges, and the glass stays crisp everywhere else. */
+  background: radial-gradient(115% 62% at 50% 64%, rgba(10, 16, 26, 0.58) 0%, rgba(10, 16, 26, 0.44) 38%, rgba(10, 16, 26, 0.16) 60%, rgba(10, 16, 26, 0) 74%) !important;
+}
 body[data-theme="lg33"] #island.moving .tint { background: rgba(255, 255, 255, 0.16); }
 /* his hairline lives on .sheen, not on .clip: the capture is a child of the clip, so a shadow on
    the clip paints behind it and disappears. .sheen is the first layer above the capture. */
