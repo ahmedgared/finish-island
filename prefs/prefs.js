@@ -44,7 +44,11 @@ const THEMES = [
 const GLASS_THEMES = ['original', 'outline', 'snow', 'glass'];
 $('#themes').innerHTML = THEMES.map(([id, name, desc]) => `
   <button class="th-card" role="radio" data-theme="${id}" aria-checked="false">
-    <span class="th-stage">
+    <!-- (3.3.102) the id belongs on the stage too: every palette - this page's, the service's, and the
+         app's own - is written as #themes-page .th-stage[data-theme="…"], so a stage without it drew
+         a card with no theme of its own. The free grid was the only one built that way, which is why
+         its cards were all the same dark pill while the paid ones had colours. -->
+    <span class="th-stage" data-theme="${id}">
       <span class="th-pill"><i class="th-ear l"></i><i class="th-ear r"></i><b>9:41</b><span>☀ 24°</span></span>
       <span class="th-pill wide"><i class="th-ear l"></i><i class="th-ear r"></i><i class="th-art"></i><span class="th-song">Golden Hour</span><i class="th-eq"><i></i><i></i><i></i><i></i></i></span>
       <i class="th-check" aria-hidden="true"></i>

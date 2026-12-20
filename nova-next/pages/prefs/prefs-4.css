@@ -522,6 +522,11 @@ body.no-source .src-only { display: none !important; }
    theme has no rule here shows this neutral preview instead of inheriting the palette of whatever
    theme the island happens to be wearing. That inheritance is how picking one theme used to repaint
    the cards next to it. */
+/* (3.3.102) the card's surface is its theme's surface. The plain `.th-stage` rule painted every card
+   with the neutral card colour, which beat the theme's own --th-bg: the pills were coloured and the
+   card behind them was not. With the theme's value (when it has one) the whole card takes the
+   theme's look, and the neutral colour stays as the fallback for a theme that sets none. */
+#themes-page .th-stage[data-theme] { background: var(--th-bg, var(--tp-card)); }
 #themes-page .th-card {
   --th-bg: #22232b; --th-tint: #22232b; --th-text: #f2f2f5; --th-soft: rgba(242, 242, 245, .62);
   --th-hi: #8fd0ff; --th-accent: 143, 208, 255; --th-line: rgba(255, 255, 255, .12); --th-line-w: 1px;
