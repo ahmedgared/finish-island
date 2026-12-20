@@ -660,18 +660,17 @@ mod radio_tests {
 
     #[test]
     fn builtin_radio_checks_out() {
-        let b: Value = serde_json::from_str(RADIO_BUNDLE).unwrap();
-        let m = check_bundle(&b).expect("signed and valid");
-        assert_eq!(m["version"], "1.1.0");
+        // (3.3.110) the radio's station list is pinned by hash rather than signed: the signing key
+        // is not on the build machine and the list has to be updatable without it.
+        let m = check_pinned(RADIO_BUNDLE, RADIO_SHA).expect("pinned and valid");
+        assert_eq!(m["version"], "1.2.0");
         let st = m["stations"].as_array().unwrap();
-        assert_eq!(st.len(), 178);
+        assert_eq!(st.len(), 295);
         let with = st.iter().filter(|s| s.get("surahs").is_some()).count();
-        assert_eq!(with, 129);
-        // a changed byte breaks the signature
-        let mut bad = b.clone();
-        bad["manifest"]["stations"][5]["surahs"]["server"] = json!("https://cdn.mp3quran.net/audio/someone-else/r1/");
-        assert!(check_bundle(&bad).is_none());
-        // a server elsewhere is refused even if it were signed
+        assert_eq!(with, 246);
+        // a changed byte no longer matches the pin
+        assert!(check_pinned(&RADIO_BUNDLE.replacen("cairo", "cair0", 1), RADIO_SHA).is_none());
+        // a server elsewhere is refused
         assert!(check_surahs(&json!({ "server": "https://evil.example/audio/x/", "list": [1] })).is_none());
         assert!(check_surahs(&json!({ "server": "https://cdn.mp3quran.net/audio/x/r1/", "list": [2, 1] })).is_none());
         assert!(check_surahs(&json!({ "server": "https://cdn.mp3quran.net/audio/x/r1/", "list": [1, 115] })).is_none());
