@@ -57,22 +57,22 @@
   svg.appendChild(filter);
   document.body.appendChild(svg);
 
-  // the map, drawn for one size: only its four numbers change with the element
+  // the map, drawn for one size: only its four numbers change with the element.
+  // (3.3.105) the snippet's inner grey rounded rect is gone. Its blurred edge cut the ramps and the
+  // displacement jumped across that cut: one row of the card came out saturated blue and green, the
+  // 1px colour line. The ramps alone are a smooth lens, and nothing in the map has a hard edge.
   function map(w, h) {
-    const inset = 14, r = 26;
     const s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`
       + `<defs>`
       + `<linearGradient id="Y" x1="0" y1="3%" x2="0" y2="97%"><stop offset="0%" stop-color="#0F0"/><stop offset="100%" stop-color="#000"/></linearGradient>`
       + `<linearGradient id="X" x1="2%" y1="0" x2="98%" y2="0"><stop offset="0%" stop-color="#F00"/><stop offset="100%" stop-color="#000"/></linearGradient>`
       + `<filter id="g2"><feGaussianBlur stdDeviation="2"/></filter>`
-      + `<filter id="g14"><feGaussianBlur stdDeviation="14"/></filter>`
       + `</defs>`
       + `<rect width="${w}" height="${h}" fill="#808080"/>`
       + `<g filter="url(#g2)">`
       + `<rect width="${w}" height="${h}" fill="#000080"/>`
       + `<rect width="${w}" height="${h}" fill="url(#Y)" style="mix-blend-mode:screen"/>`
       + `<rect width="${w}" height="${h}" fill="url(#X)" style="mix-blend-mode:screen"/>`
-      + `<rect x="${inset}" y="${inset}" width="${Math.max(1, w - inset * 2)}" height="${Math.max(1, h - inset * 2)}" rx="${r}" ry="${r}" fill="#808080" filter="url(#g14)"/>`
       + `</g></svg>`;
     return 'data:image/svg+xml;utf8,' + encodeURIComponent(s);
   }
@@ -88,11 +88,22 @@
     const key = w + 'x' + h;
     if (!w || !h || key === builtFor) return;
     builtFor = key;
-    feImage.setAttribute('width', String(w));
-    feImage.setAttribute('height', String(h));
+    // (3.3.105) the map is drawn larger than the element and hung off it: its own edges - and the
+    // rounded rect that sits 14px inside them - are what the passes read as a lens rim, so they must
+    // fall outside the card, not across its top.
+    // The element is 1.36x the card; the map is only a hair larger than the card and centred in it,
+    // so the map's own edge - and the extreme row of each ramp where the displacement jumps - lands
+    // outside the card and is clipped. Drawn card-sized the ramp's first row shows as a colour line.
+    const cw = w / 1.36, ch = h / 1.36;
+    const mw = Math.round(cw * 1.06), mh = Math.round(ch * 1.06);
+    feImage.setAttribute('x', String(Math.round((w - mw) / 2)));
+    feImage.setAttribute('y', String(Math.round((h - mh) / 2)));
+    feImage.setAttribute('width', String(mw));
+    feImage.setAttribute('height', String(mh));
     feImage.setAttribute('preserveAspectRatio', 'none');
-    feImage.setAttribute('href', map(w, h));
-    feImage.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', map(w, h));
+    const href = map(mw, mh);
+    feImage.setAttribute('href', href);
+    feImage.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', href);
   }
   // the island's size is a CSS transition: rebuild once it settles, not on every frame of it
   const later = () => {

@@ -218,11 +218,21 @@ body[data-theme="lg2222"] .l-expanded .topbar::before {
   content: ""; position: absolute; z-index: -1; pointer-events: none;
   left: -18px; right: -18px; top: -10px; bottom: -9px;
   border-radius: var(--r, 40px) var(--r, 40px) 0 0;
-  background: linear-gradient(180deg, rgba(10, 14, 22, .26), rgba(10, 14, 22, .16));
-  -webkit-backdrop-filter: blur(18px) saturate(160%) brightness(1.02);
-  backdrop-filter: blur(18px) saturate(160%) brightness(1.02);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -1px 0 rgba(255, 255, 255, .12);
+  /* (3.3.105) this band's bottom edge used to be a hard cut over the refracted capture, and where
+     the two met it caught the displacement fringe: a 1px cyan line across the card. The scrim fades
+     out instead, and the hairline under it is gone. */
+  background: linear-gradient(180deg, rgba(10, 14, 22, .26), rgba(10, 14, 22, .18) 62%, rgba(10, 14, 22, 0));
+  /* no backdrop blur here: the capture under this band is already refracted, and the band's own
+     backdrop layer ended in a hard edge that caught the fringe as a cyan line. The scrim alone
+     separates the strip. */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22);
 }
+/* (3.3.105) the header row itself carried a translucent fill that ended in a hard edge across the
+   refracted capture; that edge is where the displacement fringe surfaced as a 1px cyan line. The
+   scrim in ::before is the whole header treatment now. */
+body[data-theme="lg2222"] .l-expanded .topbar { background: none; border: 0; box-shadow: none; }
 body[data-theme="lg2222"] .topbar .seg {
   background: rgba(12, 16, 24, .34);
   box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .20), 0 1px 2px rgba(0, 0, 0, .18);
