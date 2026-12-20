@@ -202,11 +202,40 @@ impl Tracker {
 
     /// One pass: the next or live fixture for his club, then that fixture's events. The count is
     /// rebuilt from the events, so a goal taken away by the VAR stops being counted.
+    /// His club's id in the provider. Asked for once and kept: a wrong constant would show "no
+    /// match near" for ever, and a name search is the provider's own answer to which team it is.
+    fn team_id(&self) -> Result<i64, String> {
+        if let Some(id) = self.st.lock().unwrap()["teamId"].as_i64() {
+            return Ok(id);
+        }
+        let r = self.get("/teams?search=Al%20Nassr")?;
+        let found = r["response"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .into_iter()
+            .find(|t| s(&t["team"], "name").to_lowercase().contains("nassr"))
+            .and_then(|t| t["team"]["id"].as_i64());
+        match found {
+            Some(id) => {
+                {
+                    let mut st = self.st.lock().unwrap();
+                    st["teamId"] = json!(id);
+                }
+                self.save();
+                Ok(id)
+            }
+            // the provider had no answer: the id this build was written with is the last resort
+            None => Ok(TEAM_ID),
+        }
+    }
+
     fn poll(self: &Arc<Self>) -> Result<(), String> {
-        let live = self.get(&format!("/fixtures?team={TEAM_ID}&live=all"))?;
+        let team = self.team_id()?;
+        let live = self.get(&format!("/fixtures?team={team}&live=all"))?;
         let mut fixture = live["response"].as_array().and_then(|a| a.first()).cloned();
         if fixture.is_none() {
-            let next = self.get(&format!("/fixtures?team={TEAM_ID}&next=1"))?;
+            let next = self.get(&format!("/fixtures?team={team}&next=1"))?;
             let nx = next["response"].as_array().and_then(|a| a.first()).cloned();
             let mut st = self.st.lock().unwrap();
             st["next"] = nx.as_ref().map(fixture_brief).unwrap_or(Value::Null);
