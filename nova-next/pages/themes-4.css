@@ -233,6 +233,16 @@ body[data-theme="lg2222"] .l-expanded .topbar::before {
    refracted capture; that edge is where the displacement fringe surfaced as a 1px cyan line. The
    scrim in ::before is the whole header treatment now. */
 body[data-theme="lg2222"] .l-expanded .topbar { background: none; border: 0; box-shadow: none; }
+/* (3.3.107) the enlarged capture must not paint outside the island. Its own container clips it in
+   the harness, but WebView2 lets a filtered child's output past an ancestor's overflow, and the
+   sheet landed on the desktop below and right of the card. A clip-path on the container that
+   actually holds the capture closes it in every engine, and it follows the card's radius, so the
+   open card and the closed pill are both clipped to their own shape. */
+body[data-theme="lg2222"] #island .clip {
+  overflow: hidden;
+  clip-path: inset(0 round var(--r, 40px));
+  -webkit-clip-path: inset(0 round var(--r, 40px));
+}
 body[data-theme="lg2222"] .topbar .seg {
   background: rgba(12, 16, 24, .34);
   box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .20), 0 1px 2px rgba(0, 0, 0, .18);
