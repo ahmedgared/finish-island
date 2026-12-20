@@ -788,6 +788,17 @@ fn run() -> Result<(), String> {
     }
     let win = island::Window::new(hwnd);
     let mut features = Features::load(Store::new(dir.clone()));
+    // (3.3.90) a theme applied in an earlier run paints again: the sheet the app saved is still in
+    // its own folder, so every window can link it before the first frame
+    {
+        let f = features.get();
+        if f["theme"].as_str() == Some("custom") {
+            let sheet = dir.join("theme.css");
+            if sheet.is_file() {
+                nova_web::set_theme_file(Some(sheet));
+            }
+        }
+    }
     // 1.8.1: the water reminder is off until someone turns it on. features.json keeps every
     // option, so who chose it can't be told apart: it goes off once for everyone, and stays as
     // set after that (the marker file).
@@ -897,17 +908,6 @@ fn run() -> Result<(), String> {
     let mut r = RECT::default();
     unsafe {
         let _ = GetClientRect(hwnd, &mut r);
-    }
-    // (3.3.90) a theme applied in an earlier run paints again: the sheet the app saved is still in
-    // its own folder, so every window can link it before the first frame
-    {
-        let f = features.get();
-        if f["theme"].as_str() == Some("custom") {
-            let sheet = dir.join("theme.css");
-            if sheet.is_file() {
-                nova_web::set_theme_file(Some(sheet));
-            }
-        }
     }
     let page = Rc::new(Page::create(&env, hwnd, r.right, r.bottom, mock.is_none().then_some(Bridge::Nova), move |msg| {
         if let Some(a) = app() {
