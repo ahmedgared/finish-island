@@ -231,28 +231,7 @@ impl Tracker {
         }
         if !friendly && id > 0 {
             let ev = self.get(&format!("/fixtures/events?fixture={id}"))?;
-            let mut found: Vec<Value> = Vec::new();
-            for e in ev["response"].as_array().cloned().unwrap_or_default() {
-                if n(&e["player"], "id") != PLAYER_ID {
-                    continue;
-                }
-                if s(&e, "type") != "Goal" {
-                    continue;
-                }
-                let detail = s(&e, "detail");
-                // penalties count, a missed penalty is not a goal, an own goal is not his
-                if detail != "Normal Goal" && detail != "Penalty" {
-                    continue;
-                }
-                found.push(json!({
-                    "fixture": id,
-                    "match": format!("{} - {}", s(&fx["teams"]["home"], "name"), s(&fx["teams"]["away"], "name")),
-                    "competition": league,
-                    "minute": n(&e["time"], "elapsed"),
-                    "detail": detail,
-                    "at": now_ms(),
-                }));
-            }
+            let found = goals_from(ev["response"].as_array().cloned().unwrap_or_default().as_slice(), &fx, now_ms());
             let mut st = self.st.lock().unwrap();
             let mut all: Vec<Value> = st["goals"].as_array().cloned().unwrap_or_default();
             let known: std::collections::HashSet<String> = all.iter().map(goal_key).collect();
@@ -373,6 +352,43 @@ fn chrono_parse(s: &str) -> Result<f64, ()> {
     Ok(days as f64 * 86_400_000.0 + (h * 3600.0 + mi * 60.0 + sec + offset_h) * 1000.0)
 }
 
+/// The goals of one fixture that are his, from the provider's event list. Pure on purpose: every
+/// counting rule lives here, so the tests below are the rules themselves.
+pub fn goals_from(events: &[Value], fixture: &Value, at: f64) -> Vec<Value> {
+    let id = n(&fixture["fixture"], "id");
+    let league = s(&fixture["league"], "name");
+    let match_name = format!("{} - {}", s(&fixture["teams"]["home"], "name"), s(&fixture["teams"]["away"], "name"));
+    // a friendly is not an official goal, whatever the event says
+    if league.to_lowercase().contains("friendl") {
+        return Vec::new();
+    }
+    let mut out: Vec<Value> = Vec::new();
+    for e in events {
+        // he is the provider's player id, never a name
+        if n(&e["player"], "id") != PLAYER_ID || s(e, "type") != "Goal" {
+            continue;
+        }
+        // a penalty counts; a missed one is not a goal and an own goal is never his
+        let detail = s(e, "detail");
+        if detail != "Normal Goal" && detail != "Penalty" {
+            continue;
+        }
+        let g = json!({
+            "fixture": id,
+            "match": match_name,
+            "competition": league,
+            "minute": n(&e["time"], "elapsed"),
+            "detail": detail,
+            "at": at,
+        });
+        // the same goal twice in one list is still one goal
+        if !out.iter().any(|x| goal_key(x) == goal_key(&g)) {
+            out.push(g);
+        }
+    }
+    out
+}
+
 fn goal_key(g: &Value) -> String {
     format!("{}:{}:{}", n(g, "fixture"), n(g, "minute"), PLAYER_ID)
 }
@@ -416,6 +432,54 @@ mod tests {
         assert_eq!(goal_key(&a), goal_key(&b));
         let c = json!({ "fixture": 7, "minute": 35 });
         assert_ne!(goal_key(&a), goal_key(&c));
+    }
+
+    fn fx(league: &str) -> Value {
+        json!({ "fixture": { "id": 55 }, "league": { "name": league },
+                "teams": { "home": { "name": "Al Nassr" }, "away": { "name": "Al Hilal" } } })
+    }
+
+    fn ev(player: i64, kind: &str, detail: &str, minute: i64) -> Value {
+        json!({ "player": { "id": player }, "type": kind, "detail": detail, "time": { "elapsed": minute } })
+    }
+
+    #[test]
+    fn one_normal_goal_counts_and_only_once() {
+        let list = vec![ev(PLAYER_ID, "Goal", "Normal Goal", 12), ev(PLAYER_ID, "Goal", "Normal Goal", 12)];
+        assert_eq!(goals_from(&list, &fx("Saudi Pro League"), 1.0).len(), 1);
+    }
+
+    #[test]
+    fn two_goals_are_two() {
+        let list = vec![ev(PLAYER_ID, "Goal", "Normal Goal", 12), ev(PLAYER_ID, "Goal", "Penalty", 61)];
+        assert_eq!(goals_from(&list, &fx("Saudi Pro League"), 1.0).len(), 2);
+    }
+
+    #[test]
+    fn a_missed_penalty_an_own_goal_and_another_player_are_not_his() {
+        let list = vec![
+            ev(PLAYER_ID, "Goal", "Missed Penalty", 20),
+            ev(PLAYER_ID, "Goal", "Own Goal", 30),
+            ev(999, "Goal", "Normal Goal", 40),
+            ev(PLAYER_ID, "Card", "Yellow Card", 50),
+        ];
+        assert!(goals_from(&list, &fx("Saudi Pro League"), 1.0).is_empty());
+    }
+
+    #[test]
+    fn a_friendly_never_counts() {
+        let list = vec![ev(PLAYER_ID, "Goal", "Normal Goal", 15)];
+        assert!(goals_from(&list, &fx("Friendlies"), 1.0).is_empty());
+        assert!(goals_from(&list, &fx("Club Friendlies"), 1.0).is_empty());
+    }
+
+    #[test]
+    fn a_goal_the_var_takes_away_leaves_the_list() {
+        // before: the goal is in the provider's list; after: the same fixture, no goal
+        let before = vec![ev(PLAYER_ID, "Goal", "Normal Goal", 70)];
+        assert_eq!(goals_from(&before, &fx("Saudi Pro League"), 1.0).len(), 1);
+        let after: Vec<Value> = vec![];
+        assert!(goals_from(&after, &fx("Saudi Pro League"), 2.0).is_empty());
     }
 
     #[test]
