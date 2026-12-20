@@ -61,7 +61,11 @@ fn radio_url_ok(u: &str) -> bool {
     let Some(rest) = u.strip_prefix("https://") else { return false };
     let Some((host, path)) = rest.split_once('/') else { return false };
     let label = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
-    let host_ok = host.strip_suffix(".radiojar.com").is_some_and(label) || host == "qurango.net" || host.strip_suffix(".qurango.net").is_some_and(label);
+    // (3.3.110) cdn.mp3quran.net joins the two hosts a station may point at: a reciter with no live
+    // stream of his own plays from the provider's own file server, the same one his surahs use.
+    let host_ok = host.strip_suffix(".radiojar.com").is_some_and(label)
+        || host == "qurango.net" || host.strip_suffix(".qurango.net").is_some_and(label)
+        || host == "cdn.mp3quran.net" || host.strip_suffix(".cdn.mp3quran.net").is_some_and(label);
     host_ok && !path.is_empty() && path.bytes().all(|b| b.is_ascii_alphanumeric() || b"_./?=&-".contains(&b))
 }
 
