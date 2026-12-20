@@ -40,8 +40,12 @@ pub static WANTED: AtomicBool = AtomicBool::new(false);
 /// notification area), 1 beside Start.
 static PLACE_START: AtomicBool = AtomicBool::new(false);
 
+/// (3.3.99) something changed that no window rectangle shows (the place in Settings): measure again
+static NUDGE: AtomicBool = AtomicBool::new(false);
+
 pub fn set_place(start: bool) {
     PLACE_START.store(start, Ordering::Relaxed);
+    NUDGE.store(true, Ordering::Relaxed);
 }
 
 fn at_start() -> bool {
@@ -98,6 +102,73 @@ fn windows_build() -> u32 {
         return 0;
     }
     String::from_utf16_lossy(&buf).trim_end_matches('\0').parse().unwrap_or(0)
+}
+
+/// (3.3.99) Which Windows this is, decided once at startup: the two taskbars are not the same
+/// widget. Windows 10 (build below 22000) has left-aligned buttons, no Widgets button and its own
+/// bar thickness; Windows 11 has a centred set by default, a Widgets/Search pair at the left and a
+/// taller bar. One set of numbers for both is what let the slot answer three widths on his machine.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Os {
+    Win10,
+    Win11,
+}
+
+pub fn os_of(build: u32) -> Os {
+    if build >= 22000 {
+        Os::Win11
+    } else {
+        Os::Win10
+    }
+}
+
+/// this machine's, read once
+pub fn os() -> Os {
+    static OS: std::sync::OnceLock<Os> = std::sync::OnceLock::new();
+    *OS.get_or_init(|| os_of(windows_build()))
+}
+
+/// (3.3.99) Whether the icons sit in the middle. A Windows 11 question only: Windows 10 has always
+/// left-aligned them, and its registry has no TaskbarAl to ask.
+pub fn centred_for(os: Os, taskbar_al: Option<u32>) -> bool {
+    os == Os::Win11 && taskbar_al != Some(0)
+}
+
+/// (3.3.99) The taskbar's geometry as plain Win32 sees it: no UI Automation, no window tree. Cheap
+/// enough to look at often, and a change here is the only reason to ask UI Automation again.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Sig {
+    /// the taskbar's window handle: a TaskbarCreated after Explorer restarts makes a new one, and
+    /// that is a real change even when the new bar lands in exactly the same place
+    hwnd: isize,
+    bar: Option<(i32, i32, i32, i32)>,
+    tray: Option<i32>,
+    apps: Option<i32>,
+    dpi: u32,
+    autohide: bool,
+    visible: bool,
+}
+
+pub fn sig() -> Sig {
+    unsafe {
+        let Some(tray) = FindWindowW(&HSTRING::from("Shell_TrayWnd"), PCWSTR::null()).ok() else {
+            return Sig { hwnd: 0, bar: None, tray: None, apps: None, dpi: 0, autohide: false, visible: false };
+        };
+        let mut tb = RECT::default();
+        let bar = GetWindowRect(tray, &mut tb).ok().map(|_| (tb.left, tb.top, tb.right, tb.bottom));
+        let notify = FindWindowExW(Some(tray), None, &HSTRING::from("TrayNotifyWnd"), PCWSTR::null()).ok();
+        let tray_left = notify.and_then(|n| {
+            let mut r = RECT::default();
+            GetWindowRect(n, &mut r).ok().filter(|_| r.right > r.left).map(|_| r.left)
+        });
+        let apps = FindWindowExW(Some(tray), None, &HSTRING::from("MSTaskListWClass"), PCWSTR::null()).ok().and_then(|a| {
+            let mut r = RECT::default();
+            GetWindowRect(a, &mut r).ok().filter(|_| r.right > r.left).map(|_| r.right)
+        });
+        let mut abd = APPBARDATA { cbSize: std::mem::size_of::<APPBARDATA>() as u32, hWnd: tray, ..Default::default() };
+        let autohide = SHAppBarMessage(ABM_GETSTATE, &mut abd) & 1 != 0;
+        Sig { hwnd: tray.0 as isize, bar, tray: tray_left, apps, dpi: GetDpiForWindow(tray).max(96), autohide, visible: IsWindowVisible(tray).as_bool() }
+    }
 }
 
 fn element_rect(uia: &IUIAutomation, root: &IUIAutomationElement, id: &str) -> Option<RECT> {
@@ -159,8 +230,9 @@ pub fn find(uia: Option<&IUIAutomation>) -> Option<Slot> {
         let dpi = GetDpiForWindow(tray).max(96);
         let light = reg_dword(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "SystemUsesLightTheme") == Some(1);
         let pad = (6 * dpi / 96) as i32;
-        let win11 = windows_build() >= 22000;
-        let centred = win11 && reg_dword(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarAl") != Some(0);
+        // (3.3.99) the two taskbars are not the same widget: which one this is, is decided once
+        let os = os();
+        let centred = centred_for(os, reg_dword(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarAl"));
         // (3.3.10) where the strip sits: against the notification area, on its left, as the
         // left-aligned taskbar always had it. With centred icons that is the clear stretch between
         // the last open app and the tray; when the apps have taken it, the gap left of Start (where
@@ -181,37 +253,48 @@ pub fn find(uia: Option<&IUIAutomation>) -> Option<Slot> {
         // chosen place has no room.
         let mut clock: Option<Slot> = None;
         let mut by_start: Option<Slot> = None;
+        let root = uia.and_then(|u| u.ElementFromHandle(tray).ok());
         if centred {
-            if let Some(uia) = uia {
-                if let Ok(root) = uia.ElementFromHandle(tray) {
-                    let start = element_rect(uia, &root, "StartButton");
-                    let widgets = element_rect(uia, &root, "WidgetsButton");
-                    // no weather button: a clear gap from the screen's edge, not glued to it
-                    let edge = (16 * dpi / 96) as i32;
-                    if let Some(tray_left) = tray_left {
-                        // the open apps' buttons, so the strip keeps clear of them
-                        let x_max = tray_left - pad;
-                        let apps = apps_right(uia, &root, x_max)
-                            .or_else(|| element_rect_by_class(uia, &root, "MSTaskListWClass").map(|t| t.right).filter(|r| *r < x_max));
-                        let x_min = apps.map(|r| r + pad).or_else(|| start.map(|s| s.right + pad)).unwrap_or(tb.left + (300 * dpi / 96) as i32);
-                        if x_max - x_min >= tray_min_room {
-                            clock = Some(Slot { taskbar: tb, x_min, x_max, at_end: true, dpi, light });
-                        }
+            // Windows 11, icons in the middle: a clear stretch in the middle of the bar
+            if let Some(root) = root.as_ref() {
+                let uia = uia.unwrap();
+                let start = element_rect(uia, root, "StartButton");
+                let widgets = element_rect(uia, root, "WidgetsButton");
+                // no weather button: a clear gap from the screen's edge, not glued to it
+                let edge = (16 * dpi / 96) as i32;
+                if let Some(tray_left) = tray_left {
+                    // the open apps' buttons, so the strip keeps clear of them
+                    let x_max = tray_left - pad;
+                    let apps = apps_right(uia, root, x_max)
+                        .or_else(|| element_rect_by_class(uia, root, "MSTaskListWClass").map(|t| t.right).filter(|r| *r < x_max));
+                    let x_min = apps.map(|r| r + pad).or_else(|| start.map(|s| s.right + pad)).unwrap_or(tb.left + (300 * dpi / 96) as i32);
+                    if x_max - x_min >= tray_min_room {
+                        clock = Some(Slot { taskbar: tb, x_min, x_max, at_end: true, dpi, light });
                     }
-                    if let Some(s) = start {
-                        let x_min = widgets.map(|w| w.right + pad).unwrap_or(tb.left + edge);
-                        if s.left - pad - x_min >= min_room {
-                            by_start = Some(Slot { taskbar: tb, x_min, x_max: s.left - pad, at_end: false, dpi, light });
-                        }
+                }
+                if let Some(s) = start {
+                    let x_min = widgets.map(|w| w.right + pad).unwrap_or(tb.left + edge);
+                    if s.left - pad - x_min >= min_room {
+                        by_start = Some(Slot { taskbar: tb, x_min, x_max: s.left - pad, at_end: false, dpi, light });
                     }
                 }
             }
         } else {
-            // icons on the left: the notification area is the clock's place, and the same stretch of
-            // the bar read from its other end is Start's
+            // Windows 10, and Windows 11 with the icons moved to the left: the buttons start at the
+            // left edge, so the free stretch is between the last open app (or the Start button) and
+            // the notification area. The Start button's right edge is read here too, because on
+            // Windows 10 the strip's second place ("beside Start") is right of it.
             let end = tray_left.unwrap_or(tb.right - (200 * dpi / 96) as i32);
-            clock = Some(Slot { taskbar: tb, x_min: tb.left + (300 * dpi / 96) as i32, x_max: end - pad, at_end: true, dpi, light });
-            by_start = Some(Slot { taskbar: tb, x_min: tb.left + (300 * dpi / 96) as i32, x_max: end - pad, at_end: false, dpi, light });
+            let (apps, start) = match (uia, root.as_ref()) {
+                (Some(uia), Some(root)) => (apps_right(uia, root, end - pad), element_rect(uia, root, "StartButton")),
+                _ => (None, None),
+            };
+            let left = apps
+                .map(|r| r + pad)
+                .or_else(|| start.map(|s| s.right + pad))
+                .unwrap_or(tb.left + (300 * dpi / 96) as i32);
+            clock = Some(Slot { taskbar: tb, x_min: left, x_max: end - pad, at_end: true, dpi, light });
+            by_start = Some(Slot { taskbar: tb, x_min: left, x_max: end - pad, at_end: false, dpi, light });
         }
         if at_start() {
             by_start.or(clock)
@@ -300,24 +383,68 @@ pub fn spawn() -> Arc<Mutex<Option<Slot>>> {
                     let _ = u2.SetTransactionTimeout(1000);
                 }
             }
-            // (3.3.99) only a change the debounce accepts is published: a wobbling read never
-            // reaches the strip, so it never moves it and never writes a line to the log
+            // (3.3.99) Nothing here runs on a taskbar timer. The taskbar's own geometry is read with
+            // plain Win32 (a few window rectangles, no UI Automation) and the window tree is asked
+            // only when that geometry really changed: the bar's rectangle, the notification area's
+            // left edge, the apps' container's right edge, the bar's DPI, auto-hide, or the bar
+            // appearing and disappearing (a TaskbarCreated after Explorer restarts changes the
+            // window handles, so the bar's rectangle changes with it). A change the debounce accepts
+            // is the only thing published, so a wobbling read never moves the strip and never
+            // writes a line to the log.
             let mut deb = Debounce::new();
+            let mut last: Option<Sig> = None;
             loop {
                 if WANTED.load(std::sync::atomic::Ordering::Relaxed) {
-                    if let Some(slot) = deb.push(find(uia.as_ref())) {
-                        *out.lock().unwrap() = slot;
+                    let now = sig();
+                    let moved = NUDGE.swap(false, std::sync::atomic::Ordering::Relaxed);
+                    if last != Some(now) || moved || deb.accepted().is_none() {
+                        last = Some(now);
+                        if let Some(slot) = deb.push(find(uia.as_ref())) {
+                            *out.lock().unwrap() = slot;
+                        }
                     }
-                    std::thread::sleep(Duration::from_secs(2));
+                    std::thread::sleep(Duration::from_millis(400));
                 } else {
                     *out.lock().unwrap() = None;
                     deb = Debounce::new();
-                    std::thread::sleep(Duration::from_secs(1));
+                    last = None;
+                    std::thread::sleep(Duration::from_millis(400));
                 }
             }
         })
         .expect("nova-taskbar thread");
     latest
+}
+
+#[cfg(test)]
+mod os_tests {
+    use super::*;
+
+    #[test]
+    fn his_build_is_windows_11() {
+        // 10.0.29728 on his PC: the version string says 10.0, the build says Windows 11. The build
+        // is what decides, and it must not be read as Windows 10.
+        assert_eq!(os_of(29728), Os::Win11);
+        assert_eq!(os_of(22631), Os::Win11);
+        assert_eq!(os_of(22000), Os::Win11);
+    }
+
+    #[test]
+    fn windows_10_stays_windows_10() {
+        assert_eq!(os_of(19045), Os::Win10);
+        assert_eq!(os_of(17763), Os::Win10);
+        assert_eq!(os_of(0), Os::Win10);
+    }
+
+    #[test]
+    fn only_windows_11_can_centre_its_icons() {
+        // Windows 10 has no TaskbarAl: whatever the registry says, its buttons are on the left
+        assert!(!centred_for(Os::Win10, None));
+        assert!(!centred_for(Os::Win10, Some(1)));
+        assert!(centred_for(Os::Win11, None));
+        assert!(centred_for(Os::Win11, Some(1)));
+        assert!(!centred_for(Os::Win11, Some(0)));
+    }
 }
 
 #[cfg(test)]

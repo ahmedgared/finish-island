@@ -112,6 +112,8 @@ mod tests {
         assert!(parse("@import url(x.css);").is_err());
         assert!(parse("[data-theme=\"x\"] { --th-bg: #000; } body { display: none }").is_err());
         assert!(parse("[data-theme=\"BAD NAME\"] { --th-bg: #000; }").is_err());
-        assert!(parse("[data-theme=\"x\"] { --th-bg: #000;; }").is_ok());
+        // an empty declaration between two semicolons is legal CSS, and the name has to be two
+        // characters or more (the "x" this line used was refused for its length, not its values)
+        assert!(parse("[data-theme=\"xy\"] { --th-bg: #000;; }").is_ok());
     }
 }
