@@ -81,7 +81,10 @@
     credits: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   };
   // (3.3.77) About is the last tab: Support and Credits are gone, so they are not built at all
-  const ORDER = ['general', 'island', 'themes-page', 'faith', 'alerts', 'games', 'connections', 'pro-page', 'about'];
+  // (3.3.97) Plugins is a section again: the strip is built from this list alone, so a page that is
+  // not named here never gets a tab however present it is in the document. That is why the tracker
+  // card and the import button were unreachable even after the removal above was taken out.
+  const ORDER = ['general', 'island', 'themes-page', 'faith', 'alerts', 'games', 'connections', 'plugins', 'pro-page', 'about'];
 
   const labelOf = (p) => (p.querySelector('h1')?.textContent || p.id).trim();
 
@@ -120,6 +123,16 @@
 
   function paint() {
     const on = document.querySelector('.page.on')?.id;
+    // (3.3.97) one page on screen, said in the only way no other layer can overrule: the stylesheet
+    // hides every page, the old two-tab pass hides the ones it does not know, and Plugins is one of
+    // those. An inline display on the page that is open settles it.
+    for (const p of document.querySelectorAll('.page')) {
+      // the page keeps its own hidden attribute from prefs.js, and one of the stylesheet's own rules
+      // hides a page with !important: only an important inline display settles which page is shown
+      p.hidden = p.id !== on;
+      if (p.id === on) p.style.setProperty('display', 'block', 'important');
+      else p.style.removeProperty('display');
+    }
     for (const b of document.querySelectorAll('#sections .sec')) {
       const on_ = b.dataset.section === on;
       b.classList.toggle('on', on_);
@@ -133,7 +146,17 @@
     const find = document.getElementById('find');
     if (find && find.value) { find.value = ''; find.dispatchEvent(new Event('input')); }
     document.body.classList.remove('searching');
-    for (const p of document.querySelectorAll('.page')) p.classList.toggle('on', p === page);
+    // (3.3.97) the strip and the old two-tab pass both decide what is on screen, and the second one
+    // hides every page that is not in its tab: the page opened here is marked for both, so a section
+    // the tabs never knew about (Plugins) is really shown instead of being selected and invisible.
+    for (const p of document.querySelectorAll('.page')) {
+      const on = p === page;
+      p.classList.toggle('on', on);
+      p.classList.toggle('tab-on', on);
+      p.hidden = !on;
+      if (on) p.style.setProperty('display', 'block', 'important');
+      else p.style.removeProperty('display');
+    }
     try { localStorage.setItem('prefs-page', id); } catch {}
     content.scrollTop = 0;
     paint();
