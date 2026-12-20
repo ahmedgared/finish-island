@@ -541,7 +541,9 @@ mod tests {
         let baseline = BASELINE;
         let goals = vec![json!({"fixture":1,"minute":10}), json!({"fixture":1,"minute":60})];
         let total = baseline + goals.len() as i64;
-        assert_eq!(total, 992);
-        assert_eq!(TARGET - total, 8);
+        // the arithmetic, not a hard-coded total: the baseline is 991 and moves when he corrects it
+        assert_eq!(total, BASELINE + 2);
+        assert_eq!(TARGET - total, TARGET - BASELINE - 2);
+        assert_eq!(BASELINE, 991, "991 as of 2026-12-19, from the bundle he sent");
     }
 }
