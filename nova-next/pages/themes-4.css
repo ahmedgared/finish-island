@@ -257,38 +257,33 @@ body[data-theme="lg2222"] .topbar .gear svg { filter: drop-shadow(0 1px 1.5px rg
 body[data-theme="lg2222"] .topbar .chip { color: #f2f7ff; background: rgba(255, 255, 255, .16); }
 
 /* ============ Liquid Glass 33 (3.3.108) ============ */
-/* His theme, his numbers. Two lines could not ship as written: the sheet's
-   `backdrop-filter: blur(1px) url(#lg-filter) ...` is parsed and then ignored by this engine (no
-   refraction, and the blur beside it is lost too), so the filter lives in views/lg33.js and is
-   applied to the capture #bd, which the engine does filter. His WebKit fallback becomes the
-   sheet's backdrop blur. Everything else is his: 40px radius, the 0.12 white body, the inset
-   highlights, the 0.58 line, the tint that shows only while moving, the active tab and play
-   button. */
+/* His theme, his numbers. Two of his lines cannot ship as written on this engine, and both are
+   said here rather than dropped: (1) `backdrop-filter: blur(1px) url(#lg-filter) ...` is parsed and
+   then paints nothing, taking the blur beside it with it, so his exact filter is built by
+   views/lg33.js and applied to the capture #bd - the element this engine does filter;
+   (2) a backdrop-filter on .clip samples nothing (it is isolated and transparent), so the capture
+   carries the whole effect and his 0.22 capture opacity, which was a hint under a working
+   backdrop-filter, is not used: 0.22 over an island with nothing behind it is unreadable.
+   Everything else is his: 40px radius, the 0.12 white body, the inset highlights, the 0.58 line,
+   the tint that shows only while moving, the active tab, the segmented thumb and the play button. */
 body[data-theme="lg33"] #island:not(.docked) { --r: 40px; }
 body[data-theme="lg33"] #island .clip {
-  border-radius: 40px;
-  background: rgba(255, 255, 255, 0.12);
-  /* his WebKit fallback line cannot stand in either: .clip is isolated and transparent, so a
-     backdrop-filter on it samples nothing and paints the card black. The capture below carries the
-     glass instead. */
+  border-radius: 40px !important;
+  /* the shipped CSS fills .clip with !important; a plain declaration loses to it and the fill
+     painted the card solid black over the filtered capture. */
+  background: none !important;
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.15),
     inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.5),
     inset 0 0 12px rgba(255, 255, 255, 0.2),
     0 8px 32px rgba(0, 0, 0, 0.2);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-  /* the capture is drawn larger than the card so the displacement has wallpaper on every side,
-     and clipped to the card's own shape so it cannot paint outside it */
   overflow: hidden;
   clip-path: inset(0 round 40px);
   -webkit-clip-path: inset(0 round 40px);
 }
 body[data-theme="lg33"] #island .clip #bd {
-  /* his 0.22 was a hint under a backdrop-filter that worked; this engine will not run one, so the
-     capture carries his chain itself - the same blur 1, displacement, blur 2, saturate 1.5 and
-     brightness 1.1 he wrote - and at 0.22 over an island with nothing behind it the card came out
-     black. At full opacity his numbers are what you see. */
-  opacity: 1;
+  opacity: 1; /* his 0.22, see the note above */
   filter: blur(1px) url(#lg33) blur(2px) saturate(1.5) brightness(1.1);
   width: 136% !important;
   height: 136% !important;
@@ -297,9 +292,18 @@ body[data-theme="lg33"] #island .clip #bd {
   max-width: none !important;
   max-height: none !important;
 }
-body[data-theme="lg33"] #island .tint { background: transparent; }
+body[data-theme="lg33"] #island .tint { background: rgba(255, 255, 255, 0.12); }
 body[data-theme="lg33"] #island.moving .tint { background: rgba(255, 255, 255, 0.16); }
-body[data-theme="lg33"] #island .sheen { background: none; box-shadow: none; }
+/* his hairline lives on .sheen, not on .clip: the capture is a child of the clip, so a shadow on
+   the clip paints behind it and disappears. .sheen is the first layer above the capture. */
+body[data-theme="lg33"] #island .sheen {
+  background: none;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.58),
+    inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.5),
+    inset 0 0 12px rgba(255, 255, 255, 0.18);
+  border-radius: inherit;
+}
 body[data-theme="lg33"] #island .clip::after { background: none; }
 body[data-theme="lg33"] .tab.active,
 body[data-theme="lg33"] .seg-thumb {
