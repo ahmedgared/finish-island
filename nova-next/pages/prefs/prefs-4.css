@@ -515,3 +515,15 @@ body.no-source .src-only { display: none !important; }
 #tr-status.tr-no-key, #tr-status.tr-rate { color: #fbbf24; }
 #tr-status.tr-error { color: #f87171; }
 #tracker-card .inp { min-width: 190px; }
+
+/* (3.3.101) A card's preview is drawn by its own theme and by nothing else. These defaults sit on the
+   CARD, not on the stage: a stage that carries its own theme's rule keeps that rule (a value set on
+   the element always wins over an inherited one, whatever the specificity), while a stage whose
+   theme has no rule here shows this neutral preview instead of inheriting the palette of whatever
+   theme the island happens to be wearing. That inheritance is how picking one theme used to repaint
+   the cards next to it. */
+#themes-page .th-card {
+  --th-bg: #22232b; --th-tint: #22232b; --th-text: #f2f2f5; --th-soft: rgba(242, 242, 245, .62);
+  --th-hi: #8fd0ff; --th-accent: 143, 208, 255; --th-line: rgba(255, 255, 255, .12); --th-line-w: 1px;
+  --th-deco: none; --th-glass: 0;
+}
