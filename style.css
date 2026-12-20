@@ -296,6 +296,10 @@ body.fs #island .clip, body.fs #island { box-shadow: none !important; }
 .wx-mini b { font-weight: 600; color: var(--text-1); }
 
 .view { display: none; flex: 1; min-height: 0; position: relative; }
+/* (3.3.101) one panel box for every tab: the views had their own heights (the player is 32 px
+   taller than the download list), so every switch resized the island and the eye read it as a jump.
+   The tallest view is the floor now, and a shorter tab simply keeps the same box. */
+#island.expanded .view.active { min-height: 238px; }
 /* (3.3.101) a tab swap is not an entrance. The tab highlight is a class change that lands in about
    a millisecond, and the panel used to fade in from opacity 0 over 380 ms on top of that: measured
    in the page, the panel reached full opacity 167 ms after the click, so the pill moved and the
