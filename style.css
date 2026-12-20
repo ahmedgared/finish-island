@@ -108,8 +108,8 @@ body.fs #island .clip, body.fs #island { box-shadow: none !important; }
 .tint { position: absolute; inset: 0; z-index: 1; background: var(--glass-tint); transition: background .4s var(--ease-out); }
 /* (3.3.101) the last frames of the collapse: the desktop capture behind the glass is already gone, so
    the clip is painted with the island's own surface instead of the page's white default. */
-#island.hiding .clip { background: var(--th-solid, var(--th-bg, #14161d)); }
-#island.hiding .tint { background: var(--th-tint, rgba(10, 10, 16, .92)); }
+#island.hiding .clip { background: var(--th-solid, #14161d) !important; background-image: none !important; }
+#island.hiding .tint { background: var(--th-tint, rgba(10, 10, 16, .92)) !important; }
 #island.expanded .tint, #island.peek .tint { background: var(--glass-tint-strong); }
 
 .glow {
