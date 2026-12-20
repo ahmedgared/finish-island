@@ -309,6 +309,32 @@
           <p class="hint" id="plug-note" hidden></p>
           <div class="actions"><button class="btn" id="plug-file">Install from a file…</button></div>
         </div>
+
+        <div class="group" id="tracker-group">
+          <h2>Ronaldo 1000 Tracker</h2>
+          <div class="card" id="tracker-card">
+            <div class="row tracker-head">
+              <img id="tr-photo" alt="" width="46" height="46">
+              <div class="txt">
+                <b id="tr-total">—</b>
+                <small id="tr-remaining"></small>
+              </div>
+              <span class="val" id="tr-status"></span>
+            </div>
+            <div class="tr-bar"><b id="tr-fill"></b></div>
+            <div class="row"><div class="txt"><b id="tr-last-label">آخر هدف</b><small id="tr-last"></small></div></div>
+            <div class="row"><div class="txt"><b id="tr-match-label">المباراة</b><small id="tr-match"></small></div></div>
+            <div class="row">
+              <div class="txt"><b id="tr-key-label">مفتاح API-Football</b><small id="tr-key-hint"></small></div>
+              <input class="inp" id="tr-key" type="password" autocomplete="off" spellcheck="false" dir="ltr" placeholder="x-apisports-key">
+            </div>
+            <div class="actions">
+              <button class="btn" id="tr-save">حفظ المفتاح</button>
+              <button class="btn" id="tr-refresh">تحديث الآن</button>
+            </div>
+            <p class="hint" id="tr-note" hidden></p>
+          </div>
+        </div>
       </section>
 
       <!-- SUPPORT -->
@@ -373,6 +399,7 @@
   <script src="theme-skin.js"></script>
   <script src="prefs.js"></script>
   <script src="prefs-sections.js"></script>
+  <script src="tracker-card.js"></script>
   <script src="update-notes.js"></script>
   <script src="glass-state.js"></script>
 </body>

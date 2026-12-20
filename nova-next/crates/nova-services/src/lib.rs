@@ -13,6 +13,7 @@ pub mod prayer;
 pub mod privacy;
 pub mod system;
 pub mod tasks;
+pub mod tracker;
 pub mod downloads;
 pub mod fdlibm;
 pub mod shelf;

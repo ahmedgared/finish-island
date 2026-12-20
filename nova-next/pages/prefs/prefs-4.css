@@ -506,3 +506,12 @@ body.no-source .src-only { display: none !important; }
    file loads after it, so this wins. */
 .logo { width: 58px; height: 24px; border-radius: 0; background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='-26%20-26%20718.0%20295.0'%20width='718.0'%20height='295.0'%3E%20%3Cdefs%3E%20%3Cfilter%20id='glow'%20x='-30%25'%20y='-60%25'%20width='160%25'%20height='220%25'%3E%20%3CfeGaussianBlur%20stdDeviation='9'%20result='b'/%3E%20%3CfeMerge%3E%3CfeMergeNode%20in='b'/%3E%3CfeMergeNode%20in='SourceGraphic'/%3E%3C/feMerge%3E%20%3C/filter%3E%20%3C/defs%3E%20%3Crect%20x='7.0'%20y='7.0'%20width='652.0'%20height='229.0'%20rx='114.5'%20fill='none'%20stroke='%23a9e8ff'%20stroke-width='14.0'%20filter='url(%23glow)'/%3E%20%3Ccircle%20cx='135.0'%20cy='121.5'%20r='62.5'%20fill='%23a9e8ff'/%3E%20%3Crect%20x='404.5'%20y='91.0'%20width='30.0'%20height='61.0'%20rx='15.0'%20fill='%236edcaa'/%3E%20%3Crect%20x='456.5'%20y='64.0'%20width='30.0'%20height='115.0'%20rx='15.0'%20fill='%236edcaa'/%3E%20%3Crect%20x='507.0'%20y='81.5'%20width='30.0'%20height='80.0'%20rx='15.0'%20fill='%236edcaa'/%3E%20%3Crect%20x='555.0'%20y='58.5'%20width='30.0'%20height='126.0'%20rx='15.0'%20fill='%236edcaa'/%3E%20%3C/svg%3E") center / contain no-repeat; }
 .logo i { display: none; }
+
+/* (3.3.91) Ronaldo 1000 Tracker card: the same glass as every other card, one accent bar */
+.tracker-head img { width: 46px; height: 46px; border-radius: 12px; object-fit: cover; object-position: 50% 12%; margin-inline-end: 10px; }
+.tr-bar { height: 6px; border-radius: 999px; margin: 2px 14px 8px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.tr-bar b { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #15803d, #eab308 55%, #b91c1c); transition: width .4s ease; }
+#tr-status.tr-ok { color: #34d399; }
+#tr-status.tr-no-key, #tr-status.tr-rate { color: #fbbf24; }
+#tr-status.tr-error { color: #f87171; }
+#tracker-card .inp { min-width: 190px; }

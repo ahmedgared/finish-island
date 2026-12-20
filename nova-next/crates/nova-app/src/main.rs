@@ -119,6 +119,8 @@ pub struct App {
     pub app_notify: Arc<nova_services::appnotify::AppNotify>,
     pub calendar: Arc<nova_services::calendar::service::Calendar>,
     pub plugins: Arc<nova_services::plugins::Plugins>,
+    /// (3.3.91) the Ronaldo 1000 tracker: the built-in plugin's work, off unless the plugin is on
+    pub tracker: Arc<nova_services::tracker::Tracker>,
     /// the to-do list of the built-in Tasks plugin (1.8.3)
     pub tasks: Arc<nova_services::tasks::Tasks>,
     pub shots: Arc<nova_services::screenshot::Screenshots>,
@@ -542,6 +544,10 @@ fn drain_bus(a: &Rc<RefCell<App>>) {
                 if ch == "plugins" {
                     radio::plugins_changed(a);
                     tasks::plugins_changed(a);
+                    // (3.3.91) the tracker does its work only while its plugin is installed and on
+                    let on = a.borrow().plugins.active().as_array().is_some_and(|l| l.iter().any(|p| p["id"] == "ronaldo-1000"));
+                    let t = a.borrow().tracker.clone();
+                    t.set_active(on);
                 }
                 // the Tasks window shows the list too
                 if ch == "tasks" {
@@ -887,10 +893,11 @@ fn run() -> Result<(), String> {
     let downloads = nova_services::downloads::Downloads::new(ctx.clone());
     let calendar = nova_services::calendar::service::Calendar::new(ctx.clone());
     let plugins = nova_services::plugins::Plugins::new(ctx.clone());
+    let tracker = nova_services::tracker::Tracker::new(ctx.clone());
     let tasks = nova_services::tasks::Tasks::new(ctx.clone());
     let app_notify = nova_services::appnotify::AppNotify::new(ctx.clone());
     let shots = nova_services::screenshot::Screenshots::new(ctx.clone(), shelf.clone());
-    let app_rc = Rc::new(RefCell::new(App { core: core::Core::new(win, send, Store::new(dir.clone()), features), game: game::Watch::new(), glass: glass::Glass::new(), env: None, page: None, sys, sys_lines: line_rx, bus, bus_rx, shared_features, system, prayer, network, privacy, apps, shelf, downloads, news, calendar, plugins, shots, updater, app_notify, prefs: None, radio: None, tasks_win: None, tasks, radio_now: serde_json::json!({}), clip_seq: None }));
+    let app_rc = Rc::new(RefCell::new(App { core: core::Core::new(win, send, Store::new(dir.clone()), features), game: game::Watch::new(), glass: glass::Glass::new(), env: None, page: None, sys, sys_lines: line_rx, bus, bus_rx, shared_features, system, prayer, network, privacy, apps, shelf, downloads, news, calendar, plugins, tracker, shots, updater, app_notify, prefs: None, radio: None, tasks_win: None, tasks, radio_now: serde_json::json!({}), clip_seq: None }));
     APP.with(|a| *a.borrow_mut() = Some(app_rc.clone()));
 
     // HardwareMediaKeyHandling off, like nova.js: the island's own audio (Quran Radio, the adhan)
@@ -1032,6 +1039,9 @@ fn run() -> Result<(), String> {
             s.calendar.start();
             // the built-in plugins (Tasks, Quran radio) still start; their catalog is not fetched
             s.plugins.start();
+            // (3.3.91) a tracker that was on keeps counting after a restart
+            let on = s.plugins.active().as_array().is_some_and(|l| l.iter().any(|p| p["id"] == "ronaldo-1000"));
+            s.tracker.set_active(on);
             s.tasks.start();
             if s.core.features.get()["appNotify"] == true {
                 nova_sys::notify::request();

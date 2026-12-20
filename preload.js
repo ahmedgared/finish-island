@@ -52,6 +52,11 @@ contextBridge.exposeInMainWorld('nova', {
   openUrl: (u) => ipcRenderer.send('open-url', u),
   ready: () => ipcRenderer.send('island-ready'),
   onReminderNow: on('reminder-now'),
+  // (3.3.91) the Ronaldo 1000 tracker: its goal notification, and what it holds
+  onTrackerGoal: on('tracker-goal'),
+  onTracker: on('tracker'),
+  trackerGet: () => ipcRenderer.invoke('tracker-get'),
+  trackerRefresh: () => ipcRenderer.invoke('tracker-refresh'),
   onVisibility: on('visibility'),
   onPrivacy: on('privacy'),
   onCalendar: on('calendar'),

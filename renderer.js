@@ -1944,6 +1944,12 @@ bridge.onFeatures(applyFeatures);
 // a screen recorder is running (NVIDIA Instant Replay, OBS): a glass theme turns solid until it's gone
 bridge.onRecording((on) => document.body.classList.toggle('th-rec', !!on));
 bridge.onSaver((s) => showToast('saver', s.on ? 'Battery saver is on' : 'Battery saver is off', s.pct >= 0 ? `${s.pct}%` : '', 0, 3500));
+// (3.3.91) a Ronaldo goal: the island's own toast, no second notification system
+bridge.onTrackerGoal?.((g) => {
+  if (!g || !g.total) return;
+  const label = `${g.total} / 1000 · ${g.minute}'`;
+  showToast('done', label, g.match || '', (g.total % 1000) / 1000, 5000);
+});
 bridge.onVisibility((v) => { state.visible = !!v; });
 bridge.features().then(applyFeatures);
 $('#open-settings').addEventListener('click', () => bridge.openSettings());

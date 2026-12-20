@@ -36,6 +36,11 @@ contextBridge.exposeInMainWorld('prefs', {
   addDownloadFolder: () => ipcRenderer.invoke('dl-folder-add'),
   removeDownloadFolder: (p) => ipcRenderer.invoke('dl-folder-remove', p),
   plugins: () => ipcRenderer.invoke('plugins-list'),
+  // (3.3.91) the Ronaldo 1000 tracker's card
+  trackerGet: () => ipcRenderer.invoke('tracker-get'),
+  trackerRefresh: () => ipcRenderer.invoke('tracker-refresh'),
+  trackerSetKey: (key) => ipcRenderer.invoke('tracker-set-key', { key }),
+  onTracker: on('tracker'),
   onPlugins: on('plugins-list'),
   onPluginProgress: on('plugin-progress'),
   installPlugin: (id) => ipcRenderer.invoke('plugin-install', id),
