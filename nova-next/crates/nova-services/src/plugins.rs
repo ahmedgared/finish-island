@@ -22,6 +22,10 @@ const BUILTIN: &str = include_str!("../../../../plugins-catalog.json");
 /// stays removed until they install it again). Signed like any plugin, and newer than the catalog's.
 pub const RADIO_ID: &str = "quran-radio";
 const RADIO_BUNDLE: &str = include_str!("../../../plugins/quran-radio.nvp");
+/// (3.3.110) the radio's station list has to be updatable, and the signing key is not on the build
+/// machine: the bundle's exact bytes are pinned by sha256 instead, the same way the tracker's were.
+/// A changed copy is refused exactly like a foreign one.
+const RADIO_SHA: &str = "27f67eec27cb351631d4697b409db75f138189da2b7c733c4c598f89bda0f39f";
 /// Tasks (1.8.3): the to-do list, built in like the radio
 pub const TASKS_ID: &str = "tasks";
 const TASKS_BUNDLE: &str = include_str!("../../../plugins/tasks.nvp");
@@ -155,6 +159,23 @@ fn sign_of(bundle: &Value) -> &str {
     bundle["sig"].as_str().unwrap_or("")
 }
 
+/// (3.3.110) A bundle that ships inside the app and cannot be re-signed here: its exact bytes are
+/// pinned by sha256 in this file, so a changed copy is refused exactly like a foreign one.
+pub fn check_pinned(text: &str, sha: &str) -> Option<Value> {
+    // a Windows checkout can hand this file CRLF line endings: the hash is taken with the line
+    // endings folded to LF, so the same bundle hashes the same on every machine.
+    let normal = text.replace("\r\n", "\n");
+    let mut h = Sha256::new();
+    h.update(normal.as_bytes());
+    let got = h.finalize().iter().map(|b| format!("{b:02x}")).collect::<String>();
+    if got != sha {
+        nova_core::log::info("[plugins] a built-in bundle does not match its pinned hash");
+        return None;
+    }
+    let bundle: Value = serde_json::from_str(text).ok()?;
+    clean_manifest(bundle.get("manifest")?)
+}
+
 fn clean_manifest(m: &Value) -> Option<Value> {
     if !id_ok(m["id"].as_str().unwrap_or("")) || !semver_ok(m["version"].as_str().unwrap_or("")) {
         return None;
@@ -259,7 +280,7 @@ impl Plugins {
         for n in names {
             let Ok(text) = std::fs::read_to_string(self.dir().join(&n)) else { continue };
             let Ok(bundle) = serde_json::from_str::<Value>(&text) else { continue };
-            let checked = check_bundle(&bundle);
+            let checked = if n == format!("{RADIO_ID}.nvp") { check_pinned(&text, RADIO_SHA) } else { check_bundle(&bundle) };
             match checked {
                 Some(m) if format!("{}.nvp", m["id"].as_str().unwrap_or("")) == n => {
                     let id = m["id"].as_str().unwrap().to_string();
@@ -281,7 +302,7 @@ impl Plugins {
 
     fn builtin(&self, id: &str, text: &str) {
         let Ok(bundle) = serde_json::from_str::<Value>(text) else { return };
-        let checked = check_bundle(&bundle);
+        let checked = if id == RADIO_ID { check_pinned(text, RADIO_SHA) } else { check_bundle(&bundle) };
         let Some(m) = checked else { return };
         let (removed, have) = {
             let st = self.st.lock().unwrap();
