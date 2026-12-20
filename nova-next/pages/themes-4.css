@@ -189,8 +189,16 @@ body[data-theme="glass"] .topbar .clock-time span { color: rgba(240, 246, 255, .
 body[data-theme="lg2222"] #bd {
   opacity: 1 !important;
   filter: url(#lg2222);
-  transform: scale(1.36);
-  transform-origin: 50% 50%;
+  /* (3.3.105) the capture is drawn larger than the card and hangs off its edges, which the card
+     clips. The three passes each pull a pixel up to 82px, and on the card's own box every one of
+     them sampled past the edge of the painting: that drew a hard square edge with a red/green/blue
+     fringe inside the rounded card. With the margin there is wallpaper on every side of the card. */
+  width: 136% !important;
+  height: 136% !important;
+  left: -18% !important;
+  top: -18% !important;
+  max-width: none !important;
+  max-height: none !important;
 }
 /* the sheet of glass itself: 12% white over the refraction, and the snippet's four shadows */
 body[data-theme="lg2222"] .clip {

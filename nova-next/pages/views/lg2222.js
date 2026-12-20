@@ -23,8 +23,11 @@
   svg.style.position = 'absolute';
   const filter = document.createElementNS(NS, 'filter');
   filter.setAttribute('id', 'lg2222');
-  filter.setAttribute('x', '0'); filter.setAttribute('y', '0');
-  filter.setAttribute('width', '100%'); filter.setAttribute('height', '100%');
+  // (3.3.105) the region is wider than the element: at exactly the element's box the three passes
+  // were cut off at its bounds, which drew a hard 90-degree rectangle with a colour fringe inside
+  // the rounded card. The card's own radius clips the result now.
+  filter.setAttribute('x', '-12%'); filter.setAttribute('y', '-12%');
+  filter.setAttribute('width', '124%'); filter.setAttribute('height', '124%');
   filter.setAttribute('color-interpolation-filters', 'sRGB');
   const feImage = document.createElementNS(NS, 'feImage');
   feImage.setAttribute('x', '0'); feImage.setAttribute('y', '0');
@@ -77,8 +80,11 @@
   let builtFor = '';
   let timer = 0;
   function build() {
-    const w = Math.round(island.clientWidth || bd.clientWidth || 236);
-    const h = Math.round(island.clientHeight || bd.clientHeight || 32);
+    // (3.3.105) the capture element is 136% of the card and hangs off it (themes-4.css), so the map
+    // is drawn for that box: a map smaller than the element left the margin undisplaced, and the
+    // seam between the two was the hard edge and the colour fringe.
+    const w = Math.round((island.clientWidth || 236) * 1.36);
+    const h = Math.round((island.clientHeight || 32) * 1.36);
     const key = w + 'x' + h;
     if (!w || !h || key === builtFor) return;
     builtFor = key;
