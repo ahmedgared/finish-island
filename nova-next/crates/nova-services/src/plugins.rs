@@ -151,7 +151,7 @@ fn check_settings(list: &Value) -> Vec<Value> {
 /// A bundle is {manifest, sig}; returns the clean manifest, or None.
 pub fn check_bundle(bundle: &Value) -> Option<Value> {
     let m = bundle.get("manifest")?;
-    if !m.is_object() || !nova_sign::verify(m, sign_of(bundle)) {
+    if !m.is_object() || !nova_sign::verify(m, Some(sign_of(bundle))) {
         return None;
     }
     clean_manifest(m)

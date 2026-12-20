@@ -21,7 +21,7 @@
 //! data folder - never in this repository, never in a settings file that is copied or shown.
 use std::sync::{Arc, Mutex};
 
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 
 use crate::ctx::{now_ms, Ctx, Wake};
 
@@ -100,7 +100,7 @@ impl Tracker {
         self.ctx.store().load(SECRETS).map(|v| s(&v, "trackerKey")).unwrap_or_default()
     }
 
-    pub fn set_key(&self, key: &str) -> Value {
+    pub fn set_key(self: &Arc<Self>, key: &str) -> Value {
         let k: String = key.trim().chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(80).collect();
         let mut all = self.ctx.store().load(SECRETS).unwrap_or_else(|| json!({}));
         if !all.is_object() {
