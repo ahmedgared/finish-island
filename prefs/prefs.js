@@ -40,8 +40,9 @@ const THEMES = [
   ['ember', 'Ember', 'Warm dark, amber'],
   ['mint', 'Mint', 'Deep teal, green'],
   ['glass', 'Liquid Glass', 'Clear glass over your desktop'],
+  ['lg2222', 'Liquid Glass 2222', 'Refracted glass, the snippet'],
 ];
-const GLASS_THEMES = ['original', 'outline', 'snow', 'glass'];
+const GLASS_THEMES = ['original', 'outline', 'snow', 'glass', 'lg2222'];
 $('#themes').innerHTML = THEMES.map(([id, name, desc]) => `
   <button class="th-card" role="radio" data-theme="${id}" aria-checked="false">
     <!-- (3.3.102) the id belongs on the stage too: every palette - this page's, the service's, and the
