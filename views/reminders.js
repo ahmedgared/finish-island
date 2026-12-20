@@ -4,8 +4,9 @@
   const layer = $('.l-reminder');
   const textEl = $('#rm-text');
   const bar = $('.rm-time b');
-  const KIND_NAME = { ayah: 'آية', dhikr: 'ذكر', dua: 'دعاء' };
-  const KIND_FEATURE = { ayah: 'remindAyah', dhikr: 'remindDhikr', dua: 'remindDua' };
+  // (3.3.106) the Qur'an verse card is gone from the set: dhikr and du'a only
+  const KIND_NAME = { dhikr: 'ذكر', dua: 'دعاء' };
+  const KIND_FEATURE = { dhikr: 'remindDhikr', dua: 'remindDua' };
   const WIDTH = 500;
   const V_WIDTH = 340; // docked to a side edge
   const MAX_H = 270;
@@ -45,7 +46,7 @@
   // by the number as one ornament with the number inside
   const ayahEnds = (html) => html.replace(/(^|\s)([٠-٩]{1,3})(?=\s|$)/g, (_m, sp, n) =>
     `${sp}<i class="an">۝${n}</i>`);
-  const isQuran = (item) => item.kind === 'ayah' || item.quran;
+  const isQuran = (item) => !!item.quran;
   const words = (item) => (isQuran(item)
     ? `<span><i class="br">﴿</i>${ayahEnds(body(item.text))}<i class="br">﴾</i></span>`
     : `<span>${body(item.text)}</span>`);

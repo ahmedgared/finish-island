@@ -1944,47 +1944,6 @@ bridge.onFeatures(applyFeatures);
 // a screen recorder is running (NVIDIA Instant Replay, OBS): a glass theme turns solid until it's gone
 bridge.onRecording((on) => document.body.classList.toggle('th-rec', !!on));
 bridge.onSaver((s) => showToast('saver', s.on ? 'Battery saver is on' : 'Battery saver is off', s.pct >= 0 ? `${s.pct}%` : '', 0, 3500));
-// (3.3.91) a Ronaldo goal: the island's own card, no second notification system.
-// (3.3.98) the goal card is the SIUUUU one: the letters pop in one after another, the ball spins
-// in, and the line under it carries the baseline and its date, so the count can be checked.
-const cr7Base = (g) =>
-  g && g.baseline
-    ? ownLabel(`خط الأساس ${g.baseline} (${g.baselineAt || ''})`, `baseline ${g.baseline} (${g.baselineAt || ''})`)
-    : '';
-bridge.onTrackerGoal?.((g) => {
-  if (!g || !g.total) return;
-  const target = Number(g.target) || 1000;
-  const left = Math.max(0, target - Number(g.total));
-  const letters = ['S', 'I', 'U', 'U', 'U', 'U', '!']
-    .map((ch, i) => `<span class="cr7-siu-char" style="--d:${i * 55}ms">${ch}</span>`)
-    .join('');
-  const html =
-    `<div class="cr7-alert" dir="${document.documentElement.lang === 'ar' ? 'rtl' : 'ltr'}">` +
-    `<div class="cr7-alert-hero" aria-label="SIUUUU">${letters}<span class="cr7-ball" aria-hidden="true">&#9917;</span></div>` +
-    `<div class="cr7-alert-sub">${ownLabel('سجّل كريستيانو رونالدو!', 'Cristiano Ronaldo scored!')}</div>` +
-    `<div class="cr7-alert-num">${ownLabel(`هدف رقم ${g.total}`, `GOAL ${g.total}`)}</div>` +
-    `<div class="cr7-alert-rem">${left === 0 ? ownLabel(`وصل ${target}!`, `${target} REACHED!`) : ownLabel(`فاضل ${left} للـ${target}`, `${left} TO ${target}`)}</div>` +
-    `<div class="cr7-alert-meta">${[g.match || '', g.minute ? `${g.minute}'` : '', cr7Base(g)].filter(Boolean).join(' · ')}</div>` +
-    `</div>`;
-  if (typeof window.showCard === 'function') {
-    window.showCard({ kind: 'cr7-goal', badge: ownLabel('رونالدو 1000', 'CR7 1000'), html, ref: g.competition || '', ms: 9000 });
-  } else {
-    showToast('done', `${g.total} / ${target} · ${g.minute}'`, g.match || '', g.total / target, 5000);
-  }
-});
-// (3.3.98) a goal the provider's list no longer has: the count going down is said out loud
-bridge.onTrackerVar?.((g) => {
-  if (!g || !g.total) return;
-  const html =
-    `<div class="cr7-alert" dir="${document.documentElement.lang === 'ar' ? 'rtl' : 'ltr'}">` +
-    `<div class="cr7-alert-sub">${ownLabel('الهدف ده اتشال من القائمة الرسمية', 'That goal is no longer in the official list')}</div>` +
-    `<div class="cr7-alert-num">${ownLabel(`الإجمالي المعتمد: ${g.total}`, `Verified total: ${g.total}`)}</div>` +
-    `<div class="cr7-alert-meta">${[g.match || '', cr7Base(g)].filter(Boolean).join(' · ')}</div>` +
-    `</div>`;
-  if (typeof window.showCard === 'function') {
-    window.showCard({ kind: 'cr7-var', badge: 'VAR', html, ref: '', ms: 7000 });
-  }
-});
 // (3.3.101) on the way out the glass capture is already gone, and the clip fell back to white for the
 // last frames of the collapse (his recording: dark navy, then a light surface with ghosted icons).
 // The page paints its own solid surface the moment it hears it is hiding, so it fades in its colour.

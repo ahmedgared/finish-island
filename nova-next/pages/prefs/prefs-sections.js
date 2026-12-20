@@ -82,8 +82,8 @@
   };
   // (3.3.77) About is the last tab: Support and Credits are gone, so they are not built at all
   // (3.3.97) Plugins is a section again: the strip is built from this list alone, so a page that is
-  // not named here never gets a tab however present it is in the document. That is why the tracker
-  // card and the import button were unreachable even after the removal above was taken out.
+  // not named here never gets a tab however present it is in the document. That is why the import
+  // button was unreachable even after the removal above was taken out.
   const ORDER = ['general', 'island', 'themes-page', 'faith', 'alerts', 'games', 'connections', 'plugins', 'pro-page', 'about'];
 
   const labelOf = (p) => (p.querySelector('h1')?.textContent || p.id).trim();
@@ -192,9 +192,8 @@
     const stab = document.querySelector('.tabs [data-tab="support"]');
     if (stab) stab.remove();
     // (3.3.96) Plugins stays. 3.3.80 removed the nav entry, the page and its tab from the document,
-    // which is why the section was nowhere in the app - the tracker's card and the import button
-    // were being deleted with it on every open. The section now always shows: the list says when it
-    // cannot be read, and the tracker card says when its plugin is not there.
+    // which is why the section was nowhere in the app - the import button was being deleted with it
+    // on every open. The section now always shows: the list says when it cannot be read.
   }
   function applySource(f) {
     markSource();

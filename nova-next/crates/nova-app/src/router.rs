@@ -1045,24 +1045,6 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             });
             return;
         }
-        // (3.3.91) the Ronaldo 1000 tracker: what it holds, a look now, and the user's own key.
-        // The key never goes through a page twice: it is written to secrets.json and only its
-        // presence is reported back.
-        "tracker-get" => app.borrow().tracker.state(),
-        "tracker-refresh" => {
-            let t = app.borrow().tracker.clone();
-            later(app, id, move || {
-                t.refresh();
-                t.state()
-            });
-            Value::Null
-        }
-        "tracker-set-key" => {
-            let t = app.borrow().tracker.clone();
-            let k = arg0.get("key").and_then(Value::as_str).unwrap_or("").to_string();
-            later(app, id, move || t.set_key(&k));
-            Value::Null
-        }
         "tasks-list" => app.borrow().tasks.list(),
         "tasks-done" => {
             if let Some(id) = arg0.as_str() {

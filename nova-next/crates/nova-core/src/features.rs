@@ -137,7 +137,6 @@ pub fn defaults() -> Map<String, Value> {
         ("meetings", json!(true)),
         // reminders: dhikr, du'a, Qur'an
         ("reminders", json!(true)),
-        ("remindAyah", json!(true)),
         ("remindDhikr", json!(true)),
         ("remindDua", json!(true)),
         ("remindEvery", json!(5)), // minutes

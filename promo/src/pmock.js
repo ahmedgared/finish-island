@@ -5,7 +5,7 @@
     tabMedia: true, tabApps: true, tabShelf: true, tabPrayer: true, tabTimer: true, tabSystem: true,
     slideClock: true, slideStats: true, slidePrayer: true, mediaPill: true, mediaTitle: true, trackPeek: true,
     hudVolume: true, hudBrightness: true, battery: false, prayerAlerts: true, downloads: true, dlToasts: true, folderDownloads: true,
-    hideFullscreen: true, reminders: true, remindAyah: true, remindDhikr: true, remindDua: true, remindEvery: 5, remindFor: 30,
+    hideFullscreen: true, reminders: true, remindDhikr: true, remindDua: true, remindEvery: 5, remindFor: 30,
     quietHours: true, quietFrom: 1380, quietTo: 420, asrHanafi: false, hijriAdjust: 0, prayerAlerts: true,
     novaEyes: true, novaPrayer: true, novaFocus: true, celebrate: true, morningBrief: true, welcomeBack: true, wellbeing: true,
     netToasts: true, smartClipboard: true, water: true, waterEvery: 60, waterGoal: 8, meetings: true, privacyDots: true,

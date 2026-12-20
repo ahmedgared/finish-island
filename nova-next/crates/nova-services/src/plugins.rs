@@ -25,14 +25,8 @@ const RADIO_BUNDLE: &str = include_str!("../../../plugins/quran-radio.nvp");
 /// Tasks (1.8.3): the to-do list, built in like the radio
 pub const TASKS_ID: &str = "tasks";
 const TASKS_BUNDLE: &str = include_str!("../../../plugins/tasks.nvp");
-/// (3.3.91) Ronaldo 1000: the app's own counter, shipped as a plugin like Tasks. Its bundle cannot
-/// be signed here (the signing key is kept off this machine), so its exact bytes are pinned instead:
-/// a changed copy is refused the same way a foreign one is.
-pub const TRACKER_ID: &str = "ronaldo-1000";
-const TRACKER_BUNDLE: &str = include_str!("../../../plugins/ronaldo-1000.nvp");
-const TRACKER_SHA: &str = "d34ed4a4db5b4352b0f8a57004362fc3b3aaf4bdba81ffb04e9a2ba259a90525";
 /// The plugins that come with the app: installed and on unless the user removed them.
-const BUILTINS: &[(&str, &str)] = &[(RADIO_ID, RADIO_BUNDLE), (TASKS_ID, TASKS_BUNDLE), (TRACKER_ID, TRACKER_BUNDLE)];
+const BUILTINS: &[(&str, &str)] = &[(RADIO_ID, RADIO_BUNDLE), (TASKS_ID, TASKS_BUNDLE)];
 
 fn builtin_bundle(id: &str) -> Option<&'static str> {
     BUILTINS.iter().find(|(i, _)| *i == id).map(|(_, b)| *b)
@@ -161,34 +155,15 @@ fn sign_of(bundle: &Value) -> &str {
     bundle["sig"].as_str().unwrap_or("")
 }
 
-/// (3.3.91) A bundle that ships inside the app and cannot be re-signed here: its exact bytes are
-/// pinned by sha256 in this file, so a changed copy is refused exactly like a foreign one, and a
-/// new build is needed to change it. Used only for the tracker's own bundle.
-pub fn check_pinned(text: &str, sha: &str) -> Option<Value> {
-    // (3.3.96) a Windows checkout can hand this file CRLF line endings: the hash is taken with the
-    // line endings folded to LF, so the same bundle hashes the same on every machine, and a
-    // changed bundle still does not match.
-    let normal = text.replace("\r\n", "\n");
-    let mut h = Sha256::new();
-    h.update(normal.as_bytes());
-    let got = h.finalize().iter().map(|b| format!("{b:02x}")).collect::<String>();
-    if got != sha {
-        nova_core::log::info("[plugins] a built-in bundle does not match its pinned hash");
-        return None;
-    }
-    let bundle: Value = serde_json::from_str(text).ok()?;
-    clean_manifest(bundle.get("manifest")?)
-}
-
 fn clean_manifest(m: &Value) -> Option<Value> {
     if !id_ok(m["id"].as_str().unwrap_or("")) || !semver_ok(m["version"].as_str().unwrap_or("")) {
         return None;
     }
-    // a radio carries its stations; Tasks (1.8.3) turns the app's own to-do list on; the tracker
-    // (3.3.91) is the app's own counter, so it carries nothing but its name
+    // a radio carries its stations; Tasks (1.8.3) turns the app's own to-do list on, so it carries
+    // nothing but its name
     let content = match m["kind"].as_str() {
         Some("radio") => check_radio(m)?,
-        Some("tasks") | Some("tracker") => Map::new(),
+        Some("tasks") => Map::new(),
         _ => return None,
     };
     // (3.3.95) what a plugin says it needs, shown to the user before an imported one is switched on.
@@ -284,7 +259,7 @@ impl Plugins {
         for n in names {
             let Ok(text) = std::fs::read_to_string(self.dir().join(&n)) else { continue };
             let Ok(bundle) = serde_json::from_str::<Value>(&text) else { continue };
-            let checked = if n == format!("{TRACKER_ID}.nvp") { check_pinned(&text, TRACKER_SHA) } else { check_bundle(&bundle) };
+            let checked = check_bundle(&bundle);
             match checked {
                 Some(m) if format!("{}.nvp", m["id"].as_str().unwrap_or("")) == n => {
                     let id = m["id"].as_str().unwrap().to_string();
@@ -306,7 +281,7 @@ impl Plugins {
 
     fn builtin(&self, id: &str, text: &str) {
         let Ok(bundle) = serde_json::from_str::<Value>(text) else { return };
-        let checked = if id == TRACKER_ID { check_pinned(text, TRACKER_SHA) } else { check_bundle(&bundle) };
+        let checked = check_bundle(&bundle);
         let Some(m) = checked else { return };
         let (removed, have) = {
             let st = self.st.lock().unwrap();
