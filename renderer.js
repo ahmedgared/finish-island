@@ -979,7 +979,7 @@ function mxRow(a) {
   const pct = Math.round((a.volume ?? 1) * 100);
   row.innerHTML = `
     <span class="mx-ico">${a.icon ? `<img alt="" src="${a.icon}">` : `<i>${(a.name || '?').slice(0, 1).toUpperCase()}</i>`}</span>
-    <span class="mx-name" title="${a.path || a.name}">${a.name}</span>
+    <span class="mx-name">${a.name}</span>
     <button class="mx-mute${a.muted ? ' on' : ''}" aria-label="كتم">
       <svg class="s" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>
     </button>
@@ -1985,7 +1985,15 @@ bridge.onTrackerVar?.((g) => {
     window.showCard({ kind: 'cr7-var', badge: 'VAR', html, ref: '', ms: 7000 });
   }
 });
-bridge.onVisibility((v) => { state.visible = !!v; });
+// (3.3.101) on the way out the glass capture is already gone, and the clip fell back to white for the
+// last frames of the collapse (his recording: dark navy, then a light surface with ghosted icons).
+// The page paints its own solid surface the moment it hears it is hiding, so it fades in its colour.
+bridge.onVisibility((v) => {
+  state.visible = !!v;
+  const el = document.getElementById('island');
+  if (el) el.classList.toggle('hiding', !v);
+  render();
+});
 bridge.features().then(applyFeatures);
 $('#open-settings').addEventListener('click', () => bridge.openSettings());
 // (3.3.49) the Pro area's button opens the page that manages the subscription

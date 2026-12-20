@@ -690,7 +690,8 @@ body.gaming #island .clip { opacity: var(--game-op, .92); transition: opacity .3
 
 /* (3.3.39) the player's tab gets a taller panel, so the artwork can be the big thing in it,
    the way the reference panel has it. Only while that tab is open; every other panel keeps 276. */
-body.tab-media #island.expanded { --h: 308px; }
+/* (3.3.101) the island is 308 px tall for every tab now (style.css), so the player no longer asks
+   for a taller card of its own and switching tabs no longer resizes it. */
 body.tab-media #v-media .media { gap: 4px; padding-bottom: 6px; }
 body.tab-media #v-media .media > .art-wrap { width: 104px; height: 104px; }
 body.tab-media #v-media .media .m-wave { top: 44%; height: 52%; }
