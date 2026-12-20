@@ -54,6 +54,8 @@ contextBridge.exposeInMainWorld('nova', {
   onReminderNow: on('reminder-now'),
   // (3.3.91) the Ronaldo 1000 tracker: its goal notification, and what it holds
   onTrackerGoal: on('tracker-goal'),
+  // (3.3.98) a goal the provider's list took away (VAR)
+  onTrackerVar: on('tracker-var'),
   onTracker: on('tracker'),
   trackerGet: () => ipcRenderer.invoke('tracker-get'),
   trackerRefresh: () => ipcRenderer.invoke('tracker-refresh'),

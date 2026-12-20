@@ -39,13 +39,14 @@ pub const TEAM_ID: i64 = 2939;
 pub const TSDB_TEAM: i64 = 136022;
 const TSDB: &str = "https://www.thesportsdb.com/api/v1/json";
 pub const TARGET: i64 = 1000;
-/// Goals before the tracker existed: 990 official senior goals for club and country as of
-/// 2026-12-20, from Wikipedia's article on him ("over 990 official senior career goals"), the same
-/// figure the page states in its lead. Kept as the default and shown with its source in the card;
-/// the user can correct it in the plugin's settings if he counts differently.
-pub const BASELINE: i64 = 990;
-pub const BASELINE_AT: &str = "2026-12-20";
-pub const BASELINE_SRC: &str = "https://en.wikipedia.org/wiki/Cristiano_Ronaldo";
+/// Goals before the tracker existed: 991 official senior goals for club and country as of
+/// 2026-12-19. The number and its date come from the bundle the user sent (manifest
+/// `baselineGoals: 991`, `baselineAsOf: 2026-12-19`); Wikipedia's article only says "over 990",
+/// which cannot tell 990 from 991, so the dated figure is the one used. Every card shows this
+/// baseline and its date, so a wrong number is visible instead of silent.
+pub const BASELINE: i64 = 991;
+pub const BASELINE_AT: &str = "2026-12-19";
+pub const BASELINE_SRC: &str = "the plugin bundle he sent (manifest baselineGoals 991, baselineAsOf 2026-12-19)";
 /// How often the provider is asked: rarely when there is no match near, once a minute while one is
 /// being played. The free plan allows 100 requests a day, so the schedule has to be the budget.
 const IDLE_MS: u64 = 30 * 60 * 1000;
@@ -248,6 +249,7 @@ impl Tracker {
             let found = goals_from(ev["response"].as_array().cloned().unwrap_or_default().as_slice(), &fx, now_ms());
             let mut st = self.st.lock().unwrap();
             let mut all: Vec<Value> = st["goals"].as_array().cloned().unwrap_or_default();
+            let counted_before = all.iter().filter(|g| n(g, "fixture") == id).count();
             let known: std::collections::HashSet<String> = all.iter().map(goal_key).collect();
             let mut fresh: Vec<Value> = Vec::new();
             for g in found {
@@ -267,8 +269,19 @@ impl Tracker {
                 .map(|e| format!("{id}:{}:{}", n(&e["time"], "elapsed"), PLAYER_ID))
                 .collect();
             all.retain(|g| n(g, "fixture") != id || now_keys.contains(&goal_key(g)));
+            let counted_after = all.iter().filter(|g| n(g, "fixture") == id).count();
             st["goals"] = json!(all);
             drop(st);
+            // (3.3.98) a goal this fixture had a moment ago is gone from the provider's list: it was
+            // taken away (VAR). The island says so, so the count going down is explained, not silent.
+            if counted_after < counted_before {
+                let st = self.state();
+                self.ctx.send("tracker-var", json!({
+                    "total": st["total"], "remaining": st["remaining"],
+                    "match": st["match"]["home"].as_str().map(|h| format!("{h} - {}", st["match"]["away"].as_str().unwrap_or(""))).unwrap_or_default(),
+                    "baseline": st["baseline"], "baselineAt": st["baselineAt"],
+                }));
+            }
         }
         self.save();
         // the island is told only about a goal it has not seen
@@ -280,8 +293,9 @@ impl Tracker {
             if seen != k {
                 self.mark_seen(&k);
                 self.ctx.send("tracker-goal", json!({
-                    "total": st["total"], "remaining": st["remaining"],
+                    "total": st["total"], "remaining": st["remaining"], "target": TARGET,
                     "minute": g["minute"], "match": g["match"], "competition": g["competition"],
+                    "baseline": st["baseline"], "baselineAt": st["baselineAt"],
                 }));
             }
         }

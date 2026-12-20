@@ -30,6 +30,15 @@
     $('tr-last').textContent = last
       ? T(`${last.minute}' ضد ${last.match || ''} · ${last.competition || ''}`, `${last.minute}' vs ${last.match || ''} · ${last.competition || ''}`)
       : T('لسه مفيش هدف اتسجل من ساعة التثبيت', 'no goal since it was installed');
+    // (3.3.98) the baseline and its date, always on the card: 991 as of 2026-12-19 came from the
+    // bundle he sent, and a number that is wrong is then visible here instead of silent
+    $('tr-base-label').textContent = T('خط الأساس', 'Baseline');
+    const base = Number(st.baseline) || 0;
+    const at = st.baselineAt || '';
+    $('tr-base').textContent = base
+      ? T(`${base} هدف حتى ${at}`, `${base} goals as of ${at}`)
+      : T('مش متسجل', 'not set');
+    $('tr-base').title = st.baselineSrc || '';
     const m = st.match || st.next;
     $('tr-match').textContent = m
       ? `${m.home} - ${m.away}${m.minute ? ` · ${m.minute}'` : ''}${m.competition ? ` · ${m.competition}` : ''}`

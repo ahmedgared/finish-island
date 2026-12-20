@@ -745,6 +745,67 @@ body.fs #island .clip, body.fs #island { box-shadow: none !important; }
 /* off-screen copy used to measure how tall a text needs the card to be */
 .rm-measure { position: absolute; left: -9999px; top: 0; visibility: hidden; display: block; flex: none; }
 
+/* ============ (3.3.98) the Ronaldo goal card ============ */
+/* Taken from the bundle he sent: the SIUUUU letters pop in one by one with a moving gold sheen,
+   the ball spins in after them, and every line under it fades up in order. The card is the
+   island's own reminder card, so it keeps the same glass, the same timer bar and the same close. */
+.l-reminder.cr7-goal { --rm-rgb: 250, 204, 21; }
+.l-reminder.cr7-var { --rm-rgb: 255, 107, 107; }
+.l-reminder.cr7-goal .glow, .l-reminder.cr7-var .glow { opacity: 1; }
+.l-reminder.cr7-goal::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    radial-gradient(65% 90% at 8% 10%, rgba(22, 163, 74, .22), transparent 62%),
+    radial-gradient(65% 90% at 92% 95%, rgba(220, 38, 38, .22), transparent 62%),
+    linear-gradient(110deg, transparent 30%, rgba(250, 204, 21, .14) 50%, transparent 70%);
+  background-size: 100% 100%, 100% 100%, 240% 100%;
+  animation: cr7-sweep 1.35s ease-out 1 both;
+}
+.l-reminder.cr7-goal .rm-badge svg, .l-reminder.cr7-var .rm-badge svg { display: none; }
+.l-reminder.cr7-goal .rm-text.ui, .l-reminder.cr7-var .rm-text.ui { font-family: var(--font, "Segoe UI", sans-serif); line-height: 1.25; }
+.cr7-alert { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; width: 100%; padding: 0 0 2px; }
+.cr7-alert-hero {
+  display: inline-flex; align-items: center; justify-content: center; gap: 2px; direction: ltr;
+  font-size: 29px; font-weight: 900; font-style: italic; line-height: 1.05; letter-spacing: .06em; color: #fff;
+}
+.cr7-siu-char {
+  display: inline-block;
+  background-image: linear-gradient(115deg, #ffffff 0%, #fef08a 38%, #facc15 58%, #ffffff 100%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  opacity: 0; transform: translateY(12px) scale(.72) rotate(-4deg);
+  animation: cr7-siu-pop .52s cubic-bezier(.22, 1.4, .36, 1) var(--d, 0ms) forwards,
+             cr7-siu-shimmer 2.2s ease-in-out .55s infinite;
+}
+.cr7-ball { display: inline-block; margin-left: 7px; font-style: normal; font-size: 22px; opacity: 0; transform: scale(.4) rotate(-90deg); animation: cr7-ball-in .62s cubic-bezier(.22, 1.35, .36, 1) .36s forwards; }
+.cr7-alert-sub { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, .94); opacity: 0; transform: translateY(6px); animation: cr7-fade-up .38s ease-out .26s forwards; }
+.cr7-alert-num { font-size: 16px; font-weight: 800; letter-spacing: .03em; color: #facc15; font-variant-numeric: tabular-nums; opacity: 0; transform: translateY(6px) scale(.94); animation: cr7-fade-up .4s cubic-bezier(.22, 1.25, .36, 1) .38s forwards; }
+.cr7-alert-rem { font-size: 12.5px; font-weight: 700; color: rgba(255, 255, 255, .9); font-variant-numeric: tabular-nums; opacity: 0; transform: translateY(6px); animation: cr7-fade-up .38s ease-out .48s forwards; }
+.cr7-alert-meta { font-size: 11px; color: var(--text-2); margin-top: 1px; font-variant-numeric: tabular-nums; opacity: 0; transform: translateY(4px); animation: cr7-fade-up .35s ease-out .56s forwards; }
+@keyframes cr7-siu-pop {
+  0% { opacity: 0; transform: translateY(12px) scale(.72) rotate(-4deg); }
+  65% { opacity: 1; transform: translateY(-3px) scale(1.08) rotate(1deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+}
+@keyframes cr7-siu-shimmer { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes cr7-ball-in {
+  0% { opacity: 0; transform: scale(.35) rotate(-140deg); }
+  70% { opacity: 1; transform: scale(1.16) rotate(12deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes cr7-fade-up { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes cr7-sweep { 0% { background-position: 0 0, 0 0, -100% 0; } 100% { background-position: 0 0, 0 0, 140% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .l-reminder.cr7-goal::before, .cr7-siu-char, .cr7-ball, .cr7-alert-sub, .cr7-alert-num, .cr7-alert-rem, .cr7-alert-meta {
+    animation: none !important; opacity: 1 !important; transform: none !important;
+  }
+  .cr7-siu-char { color: #fef08a; background: none; }
+}
+
 /* header: the settings gear took the room of the weather (still in the pill and System tab) */
 .topbar .wx-mini { display: none !important; }
 .clock-time b, .clock-time span { white-space: nowrap; }
