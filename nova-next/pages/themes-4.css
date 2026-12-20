@@ -112,3 +112,50 @@ body[data-theme="matcha"] .eq i { background: #4f7a34; }
 body[data-theme="graphite"] .tab.active, body[data-theme="porcelain"] .tab.active,
 body[data-theme="papyrus"] .tab.active, body[data-theme="sand"] .tab.active,
 body[data-theme="matcha"] .tab.active { color: var(--th-text); }
+
+/* 3.3.103: Liquid Glass, the header strip. Over a bright wallpaper the strip had nothing of its
+   own to sit on: the tabs were white at 74% on a 16%-white pill, the scrim was 14% at the top of
+   the card, and the whole row dissolved into the desktop behind it. The header now carries a
+   frosted band of its own - a dark scrim plus a blur of the captured desktop under it - the icon
+   pill is smoked glass instead of white, and the icons take a cool light tint with a shadow so
+   they read on a bright wallpaper and on a dark one. The glass itself is untouched. */
+body[data-theme="glass"] .l-expanded .topbar { position: relative; }
+body[data-theme="glass"] .l-expanded .topbar::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  left: -18px; right: -18px; top: -10px; bottom: -9px;
+  border-radius: var(--r, 34px) var(--r, 34px) 0 0;
+  background: linear-gradient(180deg, rgba(10, 14, 22, .26), rgba(10, 14, 22, .16));
+  -webkit-backdrop-filter: blur(18px) saturate(160%) brightness(1.02);
+  backdrop-filter: blur(18px) saturate(160%) brightness(1.02);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -1px 0 rgba(255, 255, 255, .12);
+}
+/* (3.3.103) the shape that lays the header out as its own parts has no header box to frost */
+html[data-mode="m1"] body[data-theme="glass"] .l-expanded .topbar::before { display: none; }
+/* the icon row: smoked glass, not a white pill on a bright wallpaper */
+body[data-theme="glass"] .topbar .seg {
+  background: rgba(12, 16, 24, .34);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .20), 0 1px 2px rgba(0, 0, 0, .18);
+}
+body[data-theme="glass"] .topbar .tab { color: #e8f0ff; }
+body[data-theme="glass"] .topbar .tab svg { filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .55)); }
+body[data-theme="glass"] .topbar .tab:hover:not(.active) { color: #fff; }
+/* the tab that is on sits on a light thumb: the glyph goes dark there, as it does in the light
+   themes, because white on that thumb was the icon that disappeared */
+body[data-theme="glass"] .topbar .seg-thumb {
+  background: rgba(255, 255, 255, .88);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .28), inset 0 .5px 0 rgba(255, 255, 255, .9);
+}
+body[data-theme="glass"] .topbar .tab.active { color: #0b1220; }
+body[data-theme="glass"] .topbar .tab.active svg { filter: none; }
+/* the rest of the strip: the app chip, the bell and the gear, the clock */
+body[data-theme="glass"] .topbar .chip {
+  color: #f2f7ff; background: rgba(255, 255, 255, .16);
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .22);
+}
+body[data-theme="glass"] .topbar .gear { color: #e8f0ff; }
+body[data-theme="glass"] .topbar .gear svg { filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .55)); }
+body[data-theme="glass"] .topbar .gear:hover { color: #fff; }
+body[data-theme="glass"] .topbar .clock-time b { color: #f6f9ff; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+body[data-theme="glass"] .topbar .clock-time span { color: rgba(240, 246, 255, .78); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
