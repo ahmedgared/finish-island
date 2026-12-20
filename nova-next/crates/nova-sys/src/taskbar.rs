@@ -330,6 +330,9 @@ impl Debounce {
             return None;
         }
         let material = match (&read, &self.accepted) {
+            // the first measurement after the strip was turned on (or after the taskbar came back):
+            // there is nothing to compare it with, and it is not a wobble
+            (Some(_), None) => true,
             (Some(a), Some(b)) => {
                 a.dpi != b.dpi
                     || a.at_end != b.at_end
