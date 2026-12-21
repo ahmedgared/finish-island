@@ -43,6 +43,12 @@ pub fn take(rect: RECT) {
     nova_sys::appbar::set_taskbar_autohide(true);
 }
 
+/// The strip is ours right now: the dock measures from the screen's edge instead of the work area
+/// it just shrank.
+pub fn reserved() -> bool {
+    nova_sys::appbar::reserved()
+}
+
 /// Put both back. Safe anywhere, including when nothing was taken.
 pub fn restore() {
     if let Some(hwnd) = crate::dock::hwnd() {
