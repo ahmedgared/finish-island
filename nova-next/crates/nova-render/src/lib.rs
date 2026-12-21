@@ -1,5 +1,6 @@
 pub mod backdrop;
 pub mod clock;
+pub mod clock_face;
 pub mod date_faces;
 pub mod desktop;
 pub mod faces;

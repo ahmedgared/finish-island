@@ -5,14 +5,15 @@
 //! dock read (Open-Meteo, the place the app resolved). No reading, no card - it says it is waiting
 //! instead of drawing a number it made up.
 use serde_json::Value;
-use windows::core::Result;
-use windows::Win32::Graphics::Direct2D::Common::*;
-use windows::Win32::Graphics::Direct2D::*;
-use windows::Win32::Graphics::DirectWrite::*;
+use windows::core::{Interface, Result};
+use windows::Win32::Graphics::Direct2D::{Common::*, *};
 
-use crate::font::UI;
-use crate::paint::{rect, rgba, P};
-use crate::widget::{Ctx, Face};
+use crate::{
+    paint::*,
+    widget::{Ctx, Face},
+};
+
+pub type Read = Box<dyn Fn() -> Value>;
 
 /// What the sky is, in his language, from the weather code the app already stores.
 fn sky(code: u32, day: bool) -> &'static str {
@@ -31,11 +32,11 @@ fn sky(code: u32, day: bool) -> &'static str {
 }
 
 pub struct WeatherCard {
-    read: Box<dyn Fn() -> Value>,
+    read: Read,
 }
 
 impl WeatherCard {
-    pub fn new(read: Box<dyn Fn() -> Value>) -> Self {
+    pub fn new(read: Read) -> WeatherCard {
         WeatherCard { read }
     }
 
@@ -61,76 +62,59 @@ impl Face for WeatherCard {
         60_000
     }
     fn draw(&mut self, ctx: &Ctx) -> Result<()> {
-        let rt = ctx.rt;
-        let (w, h) = self.size();
         let p = P::new(ctx);
-        unsafe {
-            // the card: the glass tint over the acrylic, and a hairline edge
-            let tint = rt.CreateSolidColorBrush(&rgba(22, 26, 46, 0.42), None)?;
-            let edge = rt.CreateSolidColorBrush(&rgba(255, 255, 255, 0.10), None)?;
-            let card = D2D1_ROUNDED_RECT { rect: rect(0.5, 0.5, w - 0.5, h - 0.5), radiusX: 22.0, radiusY: 22.0 };
-            rt.FillRoundedRectangle(&card, &tint);
-            rt.DrawRoundedRectangle(&card, &edge, 1.0, None);
+        let (w, h) = self.size();
+        p.card(w, h)?;
+        let full: ID2D1Brush = p.solid(white(1.0))?.cast()?;
+        let soft: ID2D1Brush = p.solid(white(0.62))?.cast()?;
 
-            let white = p.solid(rgba(255, 255, 255, 1.0))?;
-            let soft = p.solid(rgba(255, 255, 255, 0.62))?;
-            let glow = p.solid(rgba(255, 214, 120, 0.95))?;
+        let Some((temp, code, day, city)) = self.now() else {
+            p.text("في انتظار الطقس", ui(13.0, 400), rect(0.0, 0.0, w, h), Align::Center, &soft)?;
+            return Ok(());
+        };
 
-            let Some((temp, code, day, city)) = self.now() else {
-                let f = ctx.fonts.format(UI, 13.0, DWRITE_FONT_WEIGHT_NORMAL, false)?;
-                let txt: Vec<u16> = "Weather loading".encode_utf16().collect();
-                rt.DrawText(&txt, &f, &rect(0.0, 0.0, w, h), &soft, D2D1_DRAW_TEXT_OPTIONS_NONE, Default::default());
-                return Ok(());
-            };
-
-            // the glyph: a sun with its rays by day, a crescent at night, a cloud when the sky is
-            // covered. Drawn here, so it takes the card's own colours and needs no image file.
-            let (gx, gy, gr) = (w - 42.0, 44.0, 15.0);
-            let cloudy = matches!(code, 2 | 3 | 45 | 48 | 51..=57 | 61..=67 | 71..=77 | 80..=82 | 95..=99);
-            if day {
-                p.fill_circle(gx, gy, gr, &glow);
-                for i in 0..8 {
-                    let a = (i as f32) * std::f32::consts::PI / 4.0;
-                    let (c, s) = (a.cos(), a.sin());
-                    p.line((gx + c * (gr + 5.0), gy + s * (gr + 5.0)), (gx + c * (gr + 10.0), gy + s * (gr + 10.0)), &glow, 1.8, true)?;
-                }
-            } else {
-                // the moon: a lit disc, and a second disc of the card's own tint cutting the crescent
-                let cut = p.solid(rgba(22, 26, 46, 0.92))?;
-                p.fill_circle(gx, gy, gr, &soft);
-                p.fill_circle(gx + 7.0, gy - 5.0, gr * 0.92, &cut);
+        // the glyph: a sun with its rays by day, a crescent at night, a cloud when the sky is
+        // covered. Drawn here, so it takes the card's own colours and needs no image file.
+        let (gx, gy, gr) = (w - 40.0, 42.0, 14.0);
+        let cloudy = matches!(code, 2 | 3 | 45 | 48 | 51..=57 | 61..=67 | 71..=77 | 80..=82 | 95..=99);
+        if day {
+            let glow: ID2D1Brush = p.solid(rgba(255, 214, 120, 0.95))?.cast()?;
+            p.fill_circle(gx, gy, gr, &glow);
+            for i in 0..8 {
+                let a = (i as f32) * std::f32::consts::PI / 4.0;
+                let (c, s) = (a.cos(), a.sin());
+                p.line((gx + c * (gr + 4.0), gy + s * (gr + 4.0)), (gx + c * (gr + 9.0), gy + s * (gr + 9.0)), &glow, 1.6, true)?;
             }
-            if cloudy {
-                let cloud = p.solid(rgba(255, 255, 255, 0.9))?;
-                p.fill_circle(gx - 22.0, gy + 12.0, 8.0, &cloud);
-                p.fill_circle(gx - 10.0, gy + 9.0, 10.0, &cloud);
-                p.fill_circle(gx + 2.0, gy + 13.0, 7.5, &cloud);
-                p.fill_round(rect(gx - 30.0, gy + 14.0, gx + 9.0, gy + 22.0), 4.0, &cloud);
-            }
+        } else {
+            // the moon: a lit disc, and a second disc of the card's tint cutting the crescent
+            let lit: ID2D1Brush = p.solid(white(0.85))?.cast()?;
+            let cut: ID2D1Brush = p.solid(rgba(22, 26, 46, 0.95))?.cast()?;
+            p.fill_circle(gx, gy, gr, &lit);
+            p.fill_circle(gx + 6.5, gy - 4.5, gr * 0.92, &cut);
+        }
+        if cloudy {
+            let cloud: ID2D1Brush = p.solid(white(0.9))?.cast()?;
+            p.fill_circle(gx - 20.0, gy + 11.0, 7.5, &cloud);
+            p.fill_circle(gx - 9.0, gy + 8.0, 9.5, &cloud);
+            p.fill_circle(gx + 2.0, gy + 12.0, 7.0, &cloud);
+            p.fill_round(rect(gx - 27.0, gy + 13.0, gx + 8.0, gy + 20.0), 3.5, &cloud);
+        }
 
-            // the degrees, the sky in a word, the place
-            let line = |text: &str, fmt: &IDWriteTextFormat, top: f32, bottom: f32, brush: &ID2D1SolidColorBrush| {
-                let t: Vec<u16> = text.encode_utf16().collect();
-                rt.DrawText(&t, fmt, &rect(12.0, top, w - 12.0, bottom), brush, D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT, Default::default());
-            };
-            let f_temp = ctx.fonts.format(UI, 40.0, DWRITE_FONT_WEIGHT_SEMI_BOLD, false)?;
-            let f_sky = ctx.fonts.format(UI, 13.0, DWRITE_FONT_WEIGHT_NORMAL, true)?;
-            let f_city = ctx.fonts.format(UI, 11.5, DWRITE_FONT_WEIGHT_NORMAL, true)?;
-            line(&format!("{}°", temp.round() as i64), &f_temp, 44.0, 100.0, &white);
-            line(sky(code, day), &f_sky, 98.0, 120.0, &soft);
-            line(&city, &f_city, 118.0, 140.0, &soft);
+        // the degrees, the sky in a word, the place
+        p.text(&format!("{}°", temp.round() as i64), ui(40.0, 700), rect(12.0, 40.0, w - 14.0, 98.0), Align::Right, &full)?;
+        p.text(sky(code, day), ui(13.0, 400), rect(12.0, 96.0, w - 14.0, 118.0), Align::Right, &soft)?;
+        p.text(&city, ui(11.5, 400), rect(12.0, 116.0, w - 14.0, 138.0), Align::Right, &soft)?;
 
-            // the line along the bottom, the reference's own wave
-            let wave = p.solid(rgba(147, 197, 253, 0.85))?;
-            let (x0, y0, x1) = (16.0, h - 22.0, w - 16.0);
-            let step = (x1 - x0) / 6.0;
-            let mut prev = (x0, y0);
-            for i in 1..=6 {
-                let x = x0 + step * i as f32;
-                let y = y0 + if i % 2 == 0 { 3.5 } else { -3.5 };
-                p.line(prev, (x, y), &wave, 2.0, true)?;
-                prev = (x, y);
-            }
+        // the line along the bottom, the reference's own wave
+        let wave: ID2D1Brush = p.solid(rgba(147, 197, 253, 0.85))?.cast()?;
+        let (x0, y0, x1) = (16.0, h - 22.0, w - 16.0);
+        let step = (x1 - x0) / 6.0;
+        let mut prev = (x0, y0);
+        for i in 1..=6 {
+            let x = x0 + step * i as f32;
+            let y = y0 + if i % 2 == 0 { 3.5 } else { -3.5 };
+            p.line(prev, (x, y), &wave, 2.0, true)?;
+            prev = (x, y);
         }
         Ok(())
     }
