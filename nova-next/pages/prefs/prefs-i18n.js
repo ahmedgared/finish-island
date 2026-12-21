@@ -17,6 +17,12 @@
     'Cards and PayPal': 'الكروت وباي بال',
     'IDM Nova downloads': 'تنزيلات مدير التنزيلات',
     'General': 'عام',
+    'Standing': 'الوقوف',
+    'Where the island stands': 'الجزيرة بتقف فين',
+    'Drag it to a side edge and it stands upright there; drag it back into the screen to bring it down': 'اسحبها على حرف الشمال أو اليمين تقف واقفة هناك، واسحبها راجع لجوه الشاشة تنزل تاني',
+    'Top': 'فوق',
+    'Left': 'شمال',
+    'Right': 'يمين',
     'Island': 'الجزيرة',
     // Widgets (1.8)
     'Widgets': 'الويدجات',

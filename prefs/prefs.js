@@ -4,6 +4,26 @@ const api = window.prefs;
 
 let features = {};
 
+// (3.5.1) Where the island stands. The drag is the quick way (core.rs, on the side edges); this is
+// the same choice as a row, so it can be set without moving the island.
+function islandStand() {
+  const seg = document.getElementById('island-stand');
+  if (!seg) return;
+  const paint = (g) => {
+    const cur = g && g.vertical ? (g.side === 'left' ? 'left' : 'right') : 'top';
+    for (const b of seg.querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.stand === cur));
+  };
+  seg.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-stand]');
+    if (!b) return;
+    const v = b.dataset.stand;
+    api.setGeneral('vertical', v !== 'top');
+    if (v !== 'top') api.setGeneral('side', v);
+    paint({ vertical: v !== 'top', side: v });
+  });
+  api.general().then(paint).catch(() => paint(null));
+}
+
 // ---- saved hint ----
 let savedTimer = null;
 function saved(text = 'Saved') {
@@ -504,3 +524,5 @@ api.onFeatures(showFeatures);
 api.onGeneral(showGeneral);
 api.features().then(showFeatures);
 api.general().then(showGeneral);
+
+islandStand();

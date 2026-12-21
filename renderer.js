@@ -668,8 +668,21 @@ function positionIsland() {
   const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
   let x;
   let y;
-  if (anchor.vertical) {
-    // flush against the screen edge, centered on the anchor, kept inside the window
+  // (3.5.1) standing on a side edge: the closed pill is laid out as it always is and style-3.css
+  // turns the whole island upright, so no theme has to know about the side. The box the page
+  // places is the pill before the turn, and the turn is about its middle, so the page puts the
+  // middle where the upright pill's middle belongs.
+  const V_UP = { idle: [244, 44], compact: [136, 44], toast: [168, 44] };
+  const upright = !!anchor.vertical && !!V_UP[lastMode];
+  island.classList.toggle('v-upright', upright);
+  if (upright) {
+    const [lw, lh] = V_UP[lastMode];
+    const vx = anchor.side === 'left' ? 0 : W - lh;
+    const vy = clamp(anchor.y - lw / 2, 4, H - lw - 4);
+    x = vx + lh / 2 - lw / 2;
+    y = vy + lw / 2 - lh / 2;
+  } else if (anchor.vertical) {
+    // open, on a side edge: the card comes inward flat, flush against the edge
     x = anchor.side === 'left' ? 0 : W - w;
     y = clamp(anchor.y - h / 2, 4, H - h - 4);
   } else {

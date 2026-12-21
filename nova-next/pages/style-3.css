@@ -896,3 +896,15 @@ body[data-theme="nujum"] #island > .clip::before { background-image: url("data:i
 /* nujum's own --th-deco is eight 1.3-1.8px dots, and at capsule scale they paint as pale blobs cut by
    the top edge. The star band above replaces them, so the dot layer is switched off for this theme. */
 body[data-theme="nujum"] #island > .clip::after { background: none; }
+
+/* (3.5.1) Standing on a side edge. The closed pill keeps its own design and is turned upright as a
+   whole, so every theme stands up without knowing about it: the box is the pill's own, and the
+   turn is about its middle. The glass canvas stays hidden while it stands - the capture is of the
+   desktop behind the window, and turning it would turn the desktop with it - so the pill shows its
+   theme's own surface there, and the card that opens comes back flat and inward. */
+#island.v-upright { transform: rotate(-90deg); transform-origin: center; }
+#island.v-upright.side-left { transform: rotate(90deg); }
+#island.v-upright > .clip > #bd { display: none; }
+#island.v-upright.idle { --w: 244px; --h: 44px; }
+#island.v-upright.compact { --w: 136px; --h: 44px; }
+#island.v-upright.toast { --w: 168px; --h: 44px; }

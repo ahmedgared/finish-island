@@ -85,6 +85,7 @@ pub fn general_state(app: &Rc<RefCell<App>>) -> Value {
     json!({
         "shown": !s.core.user_hidden,
         "vertical": s.core.prefs.get("vertical").and_then(Value::as_bool).unwrap_or(false),
+        "side": s.core.prefs.get("side").and_then(Value::as_str).unwrap_or("right"),
         "startWithWindows": crate::startup::starts_with_windows(),
         "version": env!("CARGO_PKG_VERSION"),
         "store": crate::startup::store(),
@@ -250,6 +251,11 @@ fn prefs_channel(app: &Rc<RefCell<App>>, channel: &str, args: &[Value], id: Opti
                     s.core.update_visibility();
                 }
                 Some("vertical") => app.borrow_mut().core.set_vertical(on),
+                // (3.5.1) Settings › Island › Where it stands
+                Some("side") => {
+                    let side = args.get(1).and_then(Value::as_str).unwrap_or("right").to_owned();
+                    app.borrow_mut().core.set_side(&side);
+                }
                 Some("startWithWindows") => crate::startup::set_start_with_windows(on),
                 Some("resetPosition") => app.borrow_mut().core.reset_position(),
                 _ => {}

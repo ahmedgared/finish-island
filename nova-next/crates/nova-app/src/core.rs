@@ -109,6 +109,7 @@ const PILL_HALF_W: f64 = 120.0; // half of the widest collapsed pill (keep in sy
 const PILL_H: f64 = 34.0;
 const FLOAT_TOP: f64 = 8.0; // gap above a floating island inside the window
 const SNAP_PX: f64 = 28.0; // distance from the top edge that docks the island
+const SIDE_SNAP_PX: f64 = 40.0; // distance from a side edge that stands the island upright there
 const CENTER_SNAP_PX: f64 = 40.0; // horizontal magnet to the screen center while docked
 // In vertical mode the anchor is the middle of the pill on the left or right screen edge.
 const V_PILL_HALF_H: f64 = 124.0;
@@ -445,6 +446,22 @@ impl Core {
         self.save_position();
     }
 
+    /// (3.5.1) Settings › Island › Where it stands: the top edge, or one of the two side edges.
+    /// "top" brings it back down flat; a side turns it upright there and keeps it there.
+    pub fn set_side(&mut self, side: &str) {
+        if side == "top" {
+            self.set_vertical(false);
+            return;
+        }
+        let side = if side == "left" { "left" } else { "right" };
+        if !self.vertical() {
+            self.set_vertical(true);
+        }
+        self.prefs.insert("side".into(), json!(side));
+        self.layout();
+        self.save_position();
+    }
+
     // Switch between the horizontal island and a vertical one docked to the nearest side.
     pub fn set_vertical(&mut self, on: bool) {
         let Some(a) = self.anchor else { return };
@@ -499,11 +516,40 @@ impl Core {
         let (ox, oy) = (d.ox, d.oy);
         let (px, py) = screen::cursor();
         let b = screen::nearest(px, py).bounds;
+        // (3.5.1) a side edge takes the island the way the top edge docks it: drag it to the left or
+        // right edge and it stands upright there; drag it back into the screen and it lies flat
+        // again. The distance is the same one the top edge uses, so the three edges feel alike.
+        let near = if px - b.x < SIDE_SNAP_PX {
+            Some("left")
+        } else if b.x + b.width - px < SIDE_SNAP_PX {
+            Some("right")
+        } else {
+            None
+        };
         if self.vertical() {
+            let off = if self.side() == "left" { px - b.x } else { b.x + b.width - px };
+            if off > SIDE_SNAP_PX * 2.0 {
+                // pulled back into the screen: flat again, under the cursor
+                self.prefs.insert("vertical".into(), json!(false));
+                self.prefs.insert("docked".into(), json!(false));
+                self.drag = Some(Drag { ox: 0.0, oy: 0.0 });
+                self.anchor = Some(Point { x: px, y: py });
+                self.layout();
+                return;
+            }
             // slides along the edge; crossing the middle of the screen moves it to the other side
             let side = if px < b.x + b.width / 2.0 { "left" } else { "right" };
             self.prefs.insert("side".into(), json!(side));
             self.anchor = Some(Point { x: px, y: py - oy });
+            self.layout();
+            return;
+        }
+        if let Some(side) = near {
+            self.prefs.insert("side".into(), json!(side));
+            self.prefs.insert("vertical".into(), json!(true));
+            self.prefs.insert("docked".into(), json!(false));
+            self.drag = Some(Drag { ox: 0.0, oy: 0.0 });
+            self.anchor = Some(Point { x: px, y: py });
             self.layout();
             return;
         }
