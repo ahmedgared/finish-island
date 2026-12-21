@@ -243,7 +243,7 @@ pub fn window_png(h: windows::Win32::Foundation::HWND, max_w: u32) -> String {
     let go = || -> Option<String> {
         use windows::Win32::{
             Foundation::{HWND, RECT},
-            Graphics::Gdi::{CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, ReleaseDC, SelectObject, HGDIOBJ},
+            Graphics::Gdi::{CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, ReleaseDC, SelectObject, HGDIOBJ, HPALETTE},
             Storage::Xps::{PrintWindow, PRINT_WINDOW_FLAGS},
             UI::WindowsAndMessaging::{GetWindowRect, IsIconic},
         };
@@ -276,7 +276,7 @@ pub fn window_png(h: windows::Win32::Foundation::HWND, max_w: u32) -> String {
             let _ = DeleteDC(mem);
             ReleaseDC(None, screen);
             let f = factory();
-            let src = if drawn { f.as_ref().and_then(|f| f.CreateBitmapFromHBITMAP(bmp, None, WICBitmapIgnoreAlpha).ok()) } else { None };
+            let src = if drawn { f.as_ref().and_then(|f| f.CreateBitmapFromHBITMAP(bmp, HPALETTE::default(), WICBitmapIgnoreAlpha).ok()) } else { None };
             let _ = DeleteObject(HGDIOBJ(bmp.0));
             let f = f?;
             let src = src?;

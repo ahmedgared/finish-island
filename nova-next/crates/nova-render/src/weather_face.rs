@@ -5,11 +5,12 @@
 //! dock read (Open-Meteo, the place the app resolved). No reading, no card - it says it is waiting
 //! instead of drawing a number it made up.
 use serde_json::Value;
-use windows::core::{Result, HSTRING};
+use windows::core::Result;
 use windows::Win32::Graphics::Direct2D::Common::*;
 use windows::Win32::Graphics::Direct2D::*;
 use windows::Win32::Graphics::DirectWrite::*;
 
+use crate::font::UI;
 use crate::paint::{rect, rgba, P};
 use crate::widget::{Ctx, Face};
 
@@ -130,7 +131,6 @@ impl Face for WeatherCard {
                 p.line(prev, (x, y), &wave, 2.0, true)?;
                 prev = (x, y);
             }
-            let _ = HSTRING::new();
         }
         Ok(())
     }
