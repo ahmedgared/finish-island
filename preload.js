@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('nova', {
   // (3.3.69) a fullscreen app is in front: the island keeps its small form
   onFullscreen: on('fullscreen'),
   onBackdrop: on('backdrop'),
+  // (3.4.0) the dock hides while the island is open
+  islandMode: (mode) => ipcRenderer.send('island-mode', mode),
   onStats: on('stats'),
   onClipboard: on('clipboard'),
   onWeather: on('weather'),

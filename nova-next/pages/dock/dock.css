@@ -18,8 +18,12 @@ body.bottom #dock { bottom: 14px; }
 body.island #dock { top: 14px; }
 
 .pill {
+  position: relative; overflow: hidden; isolation: isolate;
+  clip-path: inset(0 round var(--r));
   display: flex; align-items: center; height: var(--h); padding: 0 10px; border-radius: var(--r);
-  background: rgba(14, 20, 30, 0.62);
+  /* (3.4.0) the surface is the capture, not a colour: the tint below is only what keeps the text
+     readable over a bright wallpaper, the way the island's own card does it */
+  background: rgba(14, 20, 30, 0.18);
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.14),
     inset 1px 1.5px 0 rgba(255, 255, 255, 0.30),
@@ -78,3 +82,19 @@ body.island #dock { top: 14px; }
 .ico svg { width: 55%; height: 55%; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0.92; }
 .ico.off svg { opacity: 0.35; }
 .wx b { font-size: calc(var(--b) + 1px); }
+
+/* ---- the glass: the screen under the dock, filtered the way the island filters its card ---- */
+.bd {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
+  opacity: 0; transition: opacity 0.35s ease;
+}
+body.has-glass .bd { opacity: 1; }
+.pill > *:not(.bd):not(.tint) { position: relative; z-index: 2; }
+.tint {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(180deg, rgba(10, 16, 26, 0.34) 0%, rgba(10, 16, 26, 0.46) 55%, rgba(10, 16, 26, 0.38) 100%);
+}
+body.no-glass .tint { background: rgba(14, 20, 30, 0.80); }
+/* Liquid Glass 33: his filter, on the capture - the one element this engine really filters */
+body[data-theme="lg33"] .bd { filter: blur(1px) url(#lg33) blur(2px) saturate(1.5) brightness(1.06); }
+body[data-theme="lg33"] .tint { background: radial-gradient(120% 95% at 50% 58%, rgba(10, 16, 26, 0.52) 0%, rgba(10, 16, 26, 0.36) 46%, rgba(10, 16, 26, 0.16) 72%, rgba(10, 16, 26, 0.08) 100%); }

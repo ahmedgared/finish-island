@@ -297,6 +297,10 @@
       },
       {
         "kind": "send",
+        "channel": "island-mode"
+      },
+      {
+        "kind": "send",
         "channel": "island-ready"
       },
       {

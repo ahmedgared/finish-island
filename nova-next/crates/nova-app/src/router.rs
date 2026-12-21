@@ -105,6 +105,8 @@ pub fn set_features(app: &Rc<RefCell<App>>, patch: &Value) {
         s.glass.island_features(&s.core.features)
     };
     (app.borrow().core.send)("features", f);
+    // (3.4.0) the dock shows the same features: the same theme, the same 12/24 clock, one timer
+    crate::dock::features_event(&f);
     {
         let mut s = app.borrow_mut();
         s.core.update_ghost();
@@ -575,6 +577,11 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             if let Some(c) = arg0.as_str().filter(|c| media_cmd_ok(c)) {
                 let _ = app.borrow().sys.send(c.to_string());
             }
+            Value::Null
+        }
+        // (3.4.0) the island's mode, so the dock can step out of the way while the island is open
+        "island-mode" => {
+            crate::dock::island_mode(app, arg0.as_str().unwrap_or(""));
             Value::Null
         }
         "island-features" => {

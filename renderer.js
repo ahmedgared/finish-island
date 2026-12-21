@@ -193,6 +193,8 @@ function render() {
     if (typeof wake === 'function') wake();
     maybeGuardThemeLayers(true);
     window.dispatchEvent(new CustomEvent('island:mode', { detail: { mode, prev } }));
+    // (3.4.0) the dock steps out of the way while the island is open
+    try { bridge.islandMode?.(mode); } catch {}
   }
   island.classList.toggle('has-media', !!state.media.has);
   island.classList.toggle('playing', !!state.media.playing);
@@ -1762,12 +1764,51 @@ document.addEventListener('pointermove', (e) => {
 // ---------------- timer ----------------
 const RING = 276.46;
 
+// (3.4.0) One countdown in the whole app. The state lives in features (timerTotal, timerLeft,
+// timerEnd, timerPhase) so the dock shows the same number and can start or pause it too. The page
+// pushes on every change of state - never on a tick, so features.json is not written every second -
+// and adopts what it finds when the dock was the one that changed it.
+let lastTimerPush = '';
+function pushTimer() {
+  const t = state.timer;
+  const running = !!t.running && t.endAt > 0;
+  const v = {
+    timerTotal: Math.round(t.total || 0),
+    timerLeft: Math.round(running ? Math.max(0, (t.endAt - Date.now()) / 1000) : t.remaining || 0),
+    timerEnd: running ? Math.round(t.endAt) : 0,
+    timerPhase: t.phase || '',
+  };
+  const key = JSON.stringify(v);
+  if (key === lastTimerPush) return;
+  lastTimerPush = key;
+  try { bridge.setFeatures(v); } catch {}
+}
+function adoptTimer() {
+  const f = state.features || {};
+  const end = Number(f.timerEnd || 0);
+  const total = Number(f.timerTotal || 0);
+  const left = Number(f.timerLeft || 0);
+  const phase = f.timerPhase || null;
+  const t = state.timer;
+  const same = Math.round(t.total || 0) === total
+    && (end ? (t.running && Math.round(t.endAt) === end) : (!t.running && Math.round(t.remaining || 0) === left))
+    && (t.phase || '') === (phase || '');
+  if (same) return false;
+  state.timer = { total, remaining: left, endAt: end, running: end > 0, phase };
+  island.classList.toggle('focus-on', phase === 'focus');
+  island.classList.toggle('break-on', phase === 'break');
+  $$('[data-min]').forEach((b) => b.classList.toggle('sel', Number(b.dataset.min) * 60 === total));
+  lastTimerPush = JSON.stringify({ timerTotal: total, timerLeft: left, timerEnd: end, timerPhase: phase || '' });
+  return true;
+}
+
 function setTimer(min, phase = null) {
   state.timer = { total: min * 60, remaining: min * 60, endAt: 0, running: false, phase };
   island.classList.toggle('focus-on', phase === 'focus');
   island.classList.toggle('break-on', phase === 'break');
   $$('[data-min]').forEach((b) => b.classList.toggle('sel', Number(b.dataset.min) === min));
   drawTimer();
+  pushTimer();
   render();
 }
 
@@ -1827,6 +1868,7 @@ $('#tm-start').addEventListener('click', () => {
     t.running = true;
   }
   drawTimer();
+  pushTimer();
   render();
 });
 
@@ -1839,6 +1881,7 @@ function startPhase(phase) {
   state.timer.endAt = Date.now() + state.timer.remaining * 1000;
   state.timer.running = true;
   drawTimer();
+  pushTimer();
   render();
   // Nova puts her headband on and opens her laptop
   if (phase === 'focus' && feat('novaFocus')) {
@@ -1865,6 +1908,7 @@ $('#tm-reset').addEventListener('click', () => {
   state.timer = { total: 0, remaining: 0, endAt: 0, running: false };
   $$('[data-min]').forEach((b) => b.classList.remove('sel'));
   drawTimer();
+  pushTimer();
   render();
 });
 
@@ -1890,6 +1934,7 @@ setInterval(() => {
       playTones([[0, 784], [0.2, 988]], { peak: 0.2, decay: 0.6 });
     } else {
       setTimer(state.features.focusMin || 25, null);
+      pushTimer();
       island.classList.remove('focus-on', 'break-on');
       showToast('done', 'Break over', 'Focus', 0, 9000);
       state.toastAction = () => startPhase('focus');
@@ -1901,6 +1946,7 @@ setInterval(() => {
     state.timer = { total: 0, remaining: 0, endAt: 0, running: false };
     $$('[data-min]').forEach((b) => b.classList.remove('sel'));
     drawTimer();
+    pushTimer();
     showToast('done', 'Timer Done', '', 0, 4000);
     island.classList.add('alert');
     setTimeout(() => island.classList.remove('alert'), 1000);
@@ -1946,6 +1992,11 @@ function applyFeatures(f) {
   document.body.classList.toggle('th-solid', !getComputedStyle(document.body).getPropertyValue('--th-glass').trim());
   $$('[data-feat]').forEach((el) => el.classList.toggle('off', !feat(el.dataset.feat)));
   if ($('.info-slide.on')?.classList.contains('off')) showSlide(0);
+  // (3.4.0) the dock can start or pause the same countdown: take what it changed
+  if (typeof adoptTimer === 'function' && adoptTimer()) {
+    drawTimer();
+    render();
+  }
   refreshTabs();
   render();
   window.dispatchEvent(new CustomEvent('island:features', { detail: state.features }));

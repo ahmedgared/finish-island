@@ -114,6 +114,12 @@ pub fn defaults() -> Map<String, Value> {
         ("dockAutoHide", json!(true)),    // hide when the pointer leaves it, after 2.5 s
         ("dockSize", json!("md")),        // "sm" | "md" | "lg"
         ("dockOrder", json!("")),         // the user's own order of the tiles, as comma-separated app ids
+        // (3.4.0) the countdown, owned here so the island and the dock show the same one:
+        // timerEnd is the ms it ends at while it runs (0 when it is not running)
+        ("timerTotal", json!(0)),   // seconds it was set to
+        ("timerLeft", json!(0)),    // seconds left, while it is paused
+        ("timerEnd", json!(0)),     // ms epoch it ends at, 0 when paused or idle
+        ("timerPhase", json!("")),  // "" | "focus" | "break"
         // System tab
         ("clipboardHistory", json!(true)),
         // copied image / screenshot -> toast; on the Shelf by itself for a while, or "Add to Shelf"

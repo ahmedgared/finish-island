@@ -29,6 +29,73 @@
 
   const pad = (n) => String(n).padStart(2, '0');
 
+  // ---------------- the glass ----------------
+  // The app takes the screen under the dock and hands it here as raw pixels (BGRA), the same way
+  // the island's card gets its own. Each surface draws that frame at its own place in the window,
+  // so the pills refract what is really behind them and not a colour.
+  const bds = [...document.querySelectorAll('.bd')];
+  let glassSeen = false;
+
+  function alignGlass() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    for (const c of bds) {
+      const pill = c.parentElement;
+      if (!pill) continue;
+      if (c.width !== w || c.height !== h) {
+        c.width = w;
+        c.height = h;
+      }
+      // the capture is the whole window: move it so this pill shows the part behind itself.
+      // getBoundingClientRect, not offsetLeft/offsetTop: the dock bar is the pills' offset parent,
+      // so its own place in the window (bottom or top) would be counted twice otherwise.
+      const r = pill.getBoundingClientRect();
+      c.style.left = `${-Math.round(r.left)}px`;
+      c.style.top = `${-Math.round(r.top)}px`;
+      c.style.width = `${w}px`;
+      c.style.height = `${h}px`;
+    }
+  }
+
+  async function drawFrame(frame) {
+    if (!frame || !bds.length) return;
+    let img;
+    try {
+      if (typeof frame === 'string') {
+        img = new Image();
+        img.src = frame;
+        await img.decode();
+      } else {
+        const px = new Uint8ClampedArray(frame.bgra.buffer, frame.bgra.byteOffset, frame.bgra.byteLength);
+        for (let i = 0; i < px.length; i += 4) {
+          const b = px[i];
+          px[i] = px[i + 2];
+          px[i + 2] = b;
+          px[i + 3] = 255;
+        }
+        img = await createImageBitmap(new ImageData(px, frame.w, frame.h));
+      }
+    } catch {
+      return;
+    }
+    alignGlass();
+    for (const c of bds) {
+      const ctx = c.getContext('2d');
+      if (!ctx) continue;
+      const { width: w, height: h } = c;
+      ctx.filter = 'none';
+      ctx.clearRect(0, 0, w, h);
+      ctx.filter = 'blur(18px) saturate(170%) brightness(.95)';
+      ctx.drawImage(img, -20, -20, w + 40, h + 40);
+    }
+    img.close?.();
+    if (!glassSeen) {
+      glassSeen = true;
+      document.body.classList.add('has-glass');
+      document.body.classList.remove('no-glass');
+    }
+  }
+
   // ---------------- the clock ----------------
   function clockText(d) {
     const h24 = feats.clock24 === true;
@@ -108,26 +175,40 @@
   }
 
   // ---------------- the timer ----------------
-  const TOTAL = 25 * 60e3;
-  let timer = { end: 0, left: TOTAL, run: false };
+  // (3.4.0) The same countdown the island shows: the state lives in features, so starting it here
+  // starts it there, and pausing it there pauses it here. Nothing is counted twice.
+  const timerState = () => ({
+    total: Number(feats.timerTotal || 0),
+    end: Number(feats.timerEnd || 0),
+    left: Number(feats.timerLeft || 0),
+    phase: feats.timerPhase || '',
+  });
   function drawTimer() {
-    const left = timer.run ? Math.max(0, timer.end - Date.now()) : timer.left;
-    if (timer.run && left === 0) {
-      timer.run = false;
-      timer.left = TOTAL;
-    }
-    const m = Math.floor(left / 60e3);
-    const s = Math.floor((left % 60e3) / 1e3);
+    const t = timerState();
+    const secs = t.end ? Math.max(0, (t.end - Date.now()) / 1000) : t.left;
+    const total = t.total || (t.end ? secs : 0);
+    const m = Math.floor(secs / 60);
+    const s = Math.floor(secs % 60);
     $('#d-timer').textContent = `${pad(m)}:${pad(s)}`;
-    $('#d-tring').style.setProperty('--p', (1 - left / TOTAL).toFixed(3) + 'turn');
+    $('#d-tring').style.setProperty('--p', total ? Math.min(1, 1 - secs / total).toFixed(3) + 'turn' : '0turn');
+    $('#w-timer').classList.toggle('on', !!t.end);
   }
   function timerToggle() {
-    if (timer.run) {
-      timer.left = Math.max(0, timer.end - Date.now());
-      timer.run = false;
+    const t = timerState();
+    if (t.end) {
+      // running: pause where it is, and the island pauses with it
+      const left = Math.max(0, Math.round((t.end - Date.now()) / 1000));
+      window.dock.setFeatures({ timerEnd: 0, timerLeft: left });
+      feats.timerEnd = 0;
+      feats.timerLeft = left;
     } else {
-      timer.end = Date.now() + (timer.left || TOTAL);
-      timer.run = true;
+      const left = t.left > 0 ? t.left : (Number(feats.focusMin) || 25) * 60;
+      const total = t.total > 0 ? t.total : left;
+      const end = Date.now() + left * 1000;
+      window.dock.setFeatures({ timerTotal: total, timerLeft: left, timerEnd: end });
+      feats.timerTotal = total;
+      feats.timerLeft = left;
+      feats.timerEnd = end;
     }
     drawTimer();
   }
@@ -184,6 +265,7 @@
       box.append(b);
     }
     wireDrag();
+    alignGlass();
   }
   function wireDrag() {
     let from = null;
@@ -259,6 +341,15 @@
     if (feats.dockAutoHide !== false) hideTimer = setTimeout(() => window.dock.tell('dock-hide'), 2500);
   });
 
+  window.dock.on('features', (f) => {
+    if (!f) return;
+    feats = f;
+    drawTimer();
+    document.body.dataset.theme = f.theme || 'original';
+  });
+  window.dock.on('backdrop', drawFrame);
+  window.addEventListener('resize', alignGlass);
+
   // ---------------- the app tells us where we are ----------------
   window.dock.on('dock-layout', (d) => {
     if (!d) return;
@@ -283,6 +374,11 @@
     document.body.classList.toggle('md', feats.dockSize !== 'sm' && feats.dockSize !== 'lg');
     document.body.classList.toggle('island', feats.dockEdge === 'island');
     document.body.classList.toggle('bottom', feats.dockEdge !== 'island');
+    document.body.dataset.theme = feats.theme || 'original';
+    // a theme with no glass, or the performance switches: a solid surface, no capture needed
+    const solid = feats.noBlur === true || feats.noAnimations === true || feats.glassFreeze === true;
+    document.body.classList.toggle('no-glass', solid);
+    if (solid) document.body.classList.remove('has-glass');
     tickClock();
     drawTimer();
     await Promise.all([loadPrayer(), loadWeather(), loadApps(), loadNet()]);
@@ -305,7 +401,10 @@
   $('#w-timer').addEventListener('click', timerToggle);
   $('#w-timer').addEventListener('contextmenu', (e) => {
     e.preventDefault();
-    timer = { end: 0, left: TOTAL, run: false };
+    window.dock.setFeatures({ timerEnd: 0, timerLeft: 0, timerTotal: 0, timerPhase: '' });
+    feats.timerEnd = 0;
+    feats.timerLeft = 0;
+    feats.timerTotal = 0;
     drawTimer();
   });
 })();

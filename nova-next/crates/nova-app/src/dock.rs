@@ -21,6 +21,7 @@ use windows::{
     },
 };
 
+use crate::glass::Glass;
 use crate::{app, screen, App};
 
 /// Between the dock and the edge of the work area.
@@ -29,6 +30,9 @@ const GAP: f64 = 10.0;
 const PAD: f64 = 28.0;
 /// How far below the island's own top edge a dock pinned under the island starts.
 const UNDER_ISLAND: f64 = 58.0;
+/// The glass capture: fresh while the dock is on screen, at the same 1/3 the island uses.
+const T_GLASS: usize = 4;
+const GLASS_MS: u32 = 1200;
 
 struct Win {
     hwnd: HWND,
@@ -38,6 +42,13 @@ struct Win {
 
 thread_local! {
     static WIN: RefCell<Option<Win>> = const { RefCell::new(None) };
+    /// The dock's own capture: the island's glass takes the screen under its own window, and this
+    /// one takes the screen under the dock's, so the two never fight over one frame.
+    static GLASS: RefCell<Glass> = RefCell::new(Glass::new());
+    /// The island is open: the dock steps out of the way and comes back when it closes.
+    static ISLAND_OPEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// It was on screen when the island opened, so it comes back when the island closes.
+    static RETURN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// The height of the dock itself, by the size setting.
@@ -72,6 +83,23 @@ fn place(a: &Rc<RefCell<App>>) {
         let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), px, py, (b.width * d.scale).round() as i32, (b.height * d.scale).round() as i32, SWP_NOACTIVATE);
     }
     page.event("dock-layout", json!({ "edge": e, "size": f["dockSize"].clone(), "height": height(&f) }));
+    capture(a);
+}
+
+/// Take the screen under the dock and hand it to the dock's page, which paints it through the same
+/// filters the island's glass uses. Cheap: 1/3 scale, and the frame is only posted when it changed.
+fn capture(a: &Rc<RefCell<App>>) {
+    let Some((hwnd, page)) = WIN.with(|w| w.borrow().as_ref().map(|w| (w.hwnd, w.page.clone()))) else { return };
+    let Some(env) = a.borrow().env.clone() else { return };
+    let mut r = RECT::default();
+    unsafe {
+        if GetWindowRect(hwnd, &mut r).is_err() {
+            return;
+        }
+    }
+    let d = screen::rect_to_dip(r.left, r.top, r.right - r.left, r.bottom - r.top);
+    let display = screen::matching(d);
+    GLASS.with(|g| g.borrow_mut().capture(hwnd, &display, d.width, d.height, false, &env, &page.webview));
 }
 
 extern "system" fn wndproc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
@@ -99,6 +127,11 @@ extern "system" fn wndproc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                     place(&a);
                 }
                 return LRESULT(0);
+            }
+            WM_TIMER if wp.0 == T_GLASS => {
+                if let Some(a) = app() {
+                    capture(&a);
+                }
             }
             WM_CLOSE => {
                 hide();
@@ -171,6 +204,7 @@ pub fn show(a: &Rc<RefCell<App>>) {
             unsafe {
                 let _ = ShowWindow(w.hwnd, SW_SHOWNOACTIVATE);
                 let _ = SetWindowPos(w.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                let _ = SetTimer(Some(w.hwnd), T_GLASS, GLASS_MS, None);
             }
             w.shown = true;
         }
@@ -182,6 +216,7 @@ pub fn hide() {
     WIN.with(|w| {
         if let Some(w) = w.borrow_mut().as_mut() {
             unsafe {
+                let _ = KillTimer(Some(w.hwnd), T_GLASS);
                 let _ = ShowWindow(w.hwnd, SW_HIDE);
             }
             w.shown = false;
@@ -209,6 +244,32 @@ pub fn apply(a: &Rc<RefCell<App>>) {
     }
     if visible() {
         place(a);
+    }
+}
+
+/// A feature changed: the dock's page hears it at once (the countdown, the theme, its own four).
+pub fn features_event(f: &Value) {
+    if let Some(page) = WIN.with(|w| w.borrow().as_ref().map(|w| w.page.clone())) {
+        page.event("features", f.clone());
+    }
+}
+
+/// The island opened or closed (renderer.js, on every mode change): the dock steps out of the way
+/// while the island is open, and comes back afterwards if it was on screen.
+pub fn island_mode(a: &Rc<RefCell<App>>, mode: &str) {
+    let open = mode == "expanded" || mode == "peek" || mode == "compact" || mode == "toast" || mode == "reminder" || mode == "scene";
+    let was = ISLAND_OPEN.with(|c| c.replace(open));
+    if open == was {
+        return;
+    }
+    if open {
+        let had = visible();
+        RETURN.with(|c| c.set(had));
+        if had {
+            hide();
+        }
+    } else if RETURN.with(|c| c.replace(false)) {
+        show(a);
     }
 }
 

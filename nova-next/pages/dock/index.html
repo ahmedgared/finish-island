@@ -9,6 +9,8 @@
   <div id="dock" role="toolbar" aria-label="الرصيف">
     <!-- the widgets: clock, next prayer, the timer, the weather -->
     <div class="pill" id="p-widgets">
+      <canvas class="bd" aria-hidden="true"></canvas>
+      <div class="tint" aria-hidden="true"></div>
       <div class="w clock">
         <div class="col"><b id="d-time"></b><span id="d-date"></span></div>
       </div>
@@ -30,11 +32,15 @@
 
     <!-- his apps: the pinned ones, the open ones first, dragged into his own order -->
     <div class="pill" id="p-apps">
+      <canvas class="bd" aria-hidden="true"></canvas>
+      <div class="tint" aria-hidden="true"></div>
       <div class="tiles" id="tiles"></div>
     </div>
 
     <!-- the tray: the connection, and Settings -->
     <div class="pill" id="p-tray">
+      <canvas class="bd" aria-hidden="true"></canvas>
+      <div class="tint" aria-hidden="true"></div>
       <div class="tray">
         <button class="ico" id="t-net" title="الاتصال" aria-label="الاتصال">
           <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8 16a6 6 0 0 1 8 0"/><circle cx="12" cy="19" r="1"/></svg>
@@ -45,6 +51,7 @@
       </div>
     </div>
   </div>
+  <script src="../views/lg33.js"></script>
   <script src="dock.js"></script>
 </body>
 </html>
