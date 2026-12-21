@@ -17,7 +17,6 @@ const SERVED: &[(&str, &[&str])] = &[
     ("prefs", &["html", "css", "js"]),
     ("prefs/apps", &["png"]),
     ("mini", &["html", "css", "js"]),
-    ("dock", &["html", "css", "js"]),
 ];
 // single files outside those folders
 const EXTRA: &[&str] = &["build/icon.png", "build/icon.ico", "plugins-catalog.json"];
