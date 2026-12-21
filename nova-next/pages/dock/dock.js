@@ -295,6 +295,8 @@
         clearTimeout(prevTimer);
         clearTimeout(prevHide);
         prevTimer = setTimeout(() => {
+          // one panel at a time: the options panel gives its room to the preview
+          closeOpts();
           if (document.body.contains(b)) openPrev(a, b);
         }, 260);
       });
