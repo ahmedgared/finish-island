@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>Finish Island Dock</title>
+  <link rel="stylesheet" href="dock.css">
+</head>
+<body class="bottom md">
+  <div id="dock" role="toolbar" aria-label="الرصيف">
+    <!-- the widgets: clock, next prayer, the timer, the weather -->
+    <div class="pill" id="p-widgets">
+      <div class="w clock">
+        <div class="col"><b id="d-time"></b><span id="d-date"></span></div>
+      </div>
+      <div class="sep"></div>
+      <div class="w prayer" id="w-prayer" title="">
+        <div class="ring" id="d-ring"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></div>
+        <div class="col"><b id="d-pr-name"></b><span id="d-pr-left"></span></div>
+      </div>
+      <div class="sep"></div>
+      <div class="w timer" id="w-timer" title="اضغط للبدء أو الإيقاف · كليك يمين للتصفير">
+        <div class="ring tea" id="d-tring"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+        <div class="col"><b id="d-timer">25:00</b><span>مؤقت</span></div>
+      </div>
+      <div class="sep"></div>
+      <div class="w wx" id="w-wx" hidden>
+        <div class="col"><b id="d-wx"></b><span id="d-wx-name"></span></div>
+      </div>
+    </div>
+
+    <!-- his apps: the pinned ones, the open ones first, dragged into his own order -->
+    <div class="pill" id="p-apps">
+      <div class="tiles" id="tiles"></div>
+    </div>
+
+    <!-- the tray: the connection, and Settings -->
+    <div class="pill" id="p-tray">
+      <div class="tray">
+        <button class="ico" id="t-net" title="الاتصال" aria-label="الاتصال">
+          <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8 16a6 6 0 0 1 8 0"/><circle cx="12" cy="19" r="1"/></svg>
+        </button>
+        <button class="ico" id="t-set" title="الإعدادات" aria-label="الإعدادات">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.5-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.5l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+  <script src="dock.js"></script>
+</body>
+</html>

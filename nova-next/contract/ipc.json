@@ -41,6 +41,10 @@
       },
       {
         "kind": "event",
+        "channel": "fullscreen"
+      },
+      {
+        "kind": "event",
         "channel": "hover"
       },
       {
@@ -121,6 +125,10 @@
       },
       {
         "kind": "invoke",
+        "channel": "acct-call"
+      },
+      {
+        "kind": "invoke",
         "channel": "apps-all"
       },
       {
@@ -133,11 +141,31 @@
       },
       {
         "kind": "invoke",
+        "channel": "bt-list"
+      },
+      {
+        "kind": "invoke",
+        "channel": "bt-radio"
+      },
+      {
+        "kind": "invoke",
+        "channel": "bt-scan"
+      },
+      {
+        "kind": "invoke",
+        "channel": "bt-set"
+      },
+      {
+        "kind": "invoke",
         "channel": "cal-get"
       },
       {
         "kind": "invoke",
         "channel": "dl-snapshot"
+      },
+      {
+        "kind": "invoke",
+        "channel": "general-get"
       },
       {
         "kind": "invoke",
@@ -149,11 +177,43 @@
       },
       {
         "kind": "invoke",
+        "channel": "mixer-list"
+      },
+      {
+        "kind": "invoke",
+        "channel": "mixer-set"
+      },
+      {
+        "kind": "invoke",
         "channel": "net-get"
       },
       {
         "kind": "invoke",
+        "channel": "notif-access"
+      },
+      {
+        "kind": "invoke",
+        "channel": "notif-clear"
+      },
+      {
+        "kind": "invoke",
+        "channel": "notif-dismiss"
+      },
+      {
+        "kind": "invoke",
+        "channel": "notif-list"
+      },
+      {
+        "kind": "invoke",
+        "channel": "notif-open"
+      },
+      {
+        "kind": "invoke",
         "channel": "plugins-active"
+      },
+      {
+        "kind": "invoke",
+        "channel": "plugins-list"
       },
       {
         "kind": "invoke",
@@ -166,6 +226,14 @@
       {
         "kind": "invoke",
         "channel": "system-snapshot"
+      },
+      {
+        "kind": "invoke",
+        "channel": "theme-clear"
+      },
+      {
+        "kind": "invoke",
+        "channel": "theme-import"
       },
       {
         "kind": "send",
@@ -182,6 +250,10 @@
       {
         "kind": "send",
         "channel": "apps-reorder"
+      },
+      {
+        "kind": "send",
+        "channel": "bt-open"
       },
       {
         "kind": "send",
@@ -261,7 +333,23 @@
       },
       {
         "kind": "send",
+        "channel": "open-url"
+      },
+      {
+        "kind": "send",
         "channel": "pinned"
+      },
+      {
+        "kind": "send",
+        "channel": "plugin-enable"
+      },
+      {
+        "kind": "send",
+        "channel": "plugin-install"
+      },
+      {
+        "kind": "send",
+        "channel": "plugin-remove"
       },
       {
         "kind": "send",
@@ -335,6 +423,10 @@
       },
       {
         "kind": "invoke",
+        "channel": "acct-call"
+      },
+      {
+        "kind": "invoke",
         "channel": "bridge-status"
       },
       {
@@ -379,6 +471,14 @@
       },
       {
         "kind": "invoke",
+        "channel": "net-diag"
+      },
+      {
+        "kind": "invoke",
+        "channel": "notif-access"
+      },
+      {
+        "kind": "invoke",
         "channel": "plugin-install"
       },
       {
@@ -387,7 +487,23 @@
       },
       {
         "kind": "invoke",
+        "channel": "plugin-install-yes"
+      },
+      {
+        "kind": "invoke",
         "channel": "plugins-list"
+      },
+      {
+        "kind": "invoke",
+        "channel": "taskbar-theme"
+      },
+      {
+        "kind": "invoke",
+        "channel": "theme-clear"
+      },
+      {
+        "kind": "invoke",
+        "channel": "theme-import"
       },
       {
         "kind": "send",
@@ -412,6 +528,10 @@
       {
         "kind": "send",
         "channel": "open-support"
+      },
+      {
+        "kind": "send",
+        "channel": "open-url"
       },
       {
         "kind": "send",

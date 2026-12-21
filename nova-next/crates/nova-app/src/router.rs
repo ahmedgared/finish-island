@@ -37,6 +37,7 @@ pub enum Src {
     Mini = 2,
     Radio = 3,
     Tasks = 4,
+    Dock = 5,
 }
 
 const SRC_SLOTS: u64 = 8;
@@ -473,6 +474,16 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             }
         }
         return;
+    }
+    // (3.4.0) the dock: its own three channels, then everything else it asks for is answered below
+    // (the app list, the prayer times, the system snapshot), so the page needs no second copy of them
+    if src == Src::Dock {
+        if let Some(v) = crate::dock::channel(app, &channel, &args) {
+            if let Some(id) = id {
+                answer(app, id, v);
+            }
+            return;
+        }
     }
     if let (Src::Prefs, Some(id)) = (src, id) {
         RECORD.with(|r| {

@@ -107,6 +107,13 @@ pub fn defaults() -> Map<String, Value> {
         ("userThemeUrl", json!("")),
         ("prefsLang", json!("en")),    // the Settings window in English or Arabic (1.8: "en" | "ar")
         ("clock24", json!(false)),     // times in 24 hours on the island and the widgets (1.8; off: 12 hours)
+        // (3.4.0) the dock: one row of widgets and app tiles at the edge of the work area
+        ("dockOn", json!(true)),          // the dock is on at all
+        ("dockEdge", json!("bottom")),    // "bottom" (the work area's bottom edge) or "island" (under the island)
+        ("dockApps", json!("openFirst")), // "openFirst" | "open" (only the apps that are open) | "all" (every pinned app)
+        ("dockAutoHide", json!(true)),    // hide when the pointer leaves it, after 2.5 s
+        ("dockSize", json!("md")),        // "sm" | "md" | "lg"
+        ("dockOrder", json!("")),         // the user's own order of the tiles, as comma-separated app ids
         // System tab
         ("clipboardHistory", json!(true)),
         // copied image / screenshot -> toast; on the Shelf by itself for a while, or "Add to Shelf"

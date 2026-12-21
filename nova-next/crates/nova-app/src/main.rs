@@ -16,6 +16,7 @@ mod theme_import;
 mod btscan;
 mod bus;
 mod core;
+mod dock;
 mod files;
 mod game;
 mod glass;
@@ -75,6 +76,7 @@ const TIMER_DRAG: usize = 2;
 const TIMER_CAPTURE: usize = 3;
 const WM_WTSSESSION_CHANGE: u32 = 0x02B1;
 const HOTKEY_TOGGLE: i32 = 1;
+const HOTKEY_DOCK: i32 = 2;
 
 /// (1.8.7) WM_SHOW_ISLAND's answer from a copy that's fine (its page alive).
 const SHOWN_OK: usize = 0x4e4f5641; // "NOVA"
@@ -440,6 +442,12 @@ extern "system" fn wndproc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     a.borrow_mut().core.toggle();
                 }
             }
+            // (3.4.0) Ctrl+Alt+D: the dock, on and off
+            WM_HOTKEY if w.0 as i32 == HOTKEY_DOCK => {
+                if let Some(a) = app() {
+                    dock::toggle(&a);
+                }
+            }
             bus::WM_BUS => {
                 if let Some(a) = app() {
                     drain_bus(&a);
@@ -583,6 +591,13 @@ fn drain_bus(a: &Rc<RefCell<App>>) {
 /// After any change of features: the copy the services read, and what follows in nova.js
 /// features.onChange (stats pace, prayer recalculation, clipboard history).
 pub fn features_changed(a: &Rc<RefCell<App>>, before: &Value) {
+    // (3.4.0) the dock's own four settings: on or off, which edge, and how big, applied at once
+    {
+        let now = a.borrow().core.features.get();
+        if now["dockOn"] != before["dockOn"] || now["dockEdge"] != before["dockEdge"] || now["dockSize"] != before["dockSize"] {
+            crate::dock::apply(a);
+        }
+    }
     // (3.3.71) "stay over fullscreen" and "hide in fullscreen" decide whether the island is on
     // screen right now: apply a change at once instead of waiting for the next window in front.
     {
@@ -1009,9 +1024,14 @@ fn run() -> Result<(), String> {
             s.core.update_visibility();
             drop(s);
             tray::add(hwnd);
+            // (3.4.0) the dock comes up with the app when it is on
+            dock::show(&app_rc);
             unsafe {
                 if RegisterHotKey(Some(hwnd), HOTKEY_TOGGLE, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 'I' as u32).is_err() {
                     nova_core::log::warn("Ctrl+Alt+I is taken by another app");
+                }
+                if RegisterHotKey(Some(hwnd), HOTKEY_DOCK, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 'D' as u32).is_err() {
+                    nova_core::log::warn("Ctrl+Alt+D is taken by another app");
                 }
             }
             schedule_cursor(hwnd, 40);

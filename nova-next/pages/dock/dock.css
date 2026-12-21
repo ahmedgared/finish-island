@@ -1,0 +1,80 @@
+/* (3.4.0) The dock. Its window is transparent and the whole work area wide; this page centres the
+   three surfaces in it. The size setting only moves three numbers, so every part follows it. */
+:root { --h: 80px; --tile: 46px; --b: 15px; --s: 11px; --r: 26px; }
+body.sm { --h: 64px; --tile: 38px; --b: 13px; --s: 10px; --r: 22px; }
+body.lg { --h: 98px; --tile: 54px; --b: 17px; --s: 12px; --r: 30px; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%; background: transparent; overflow: hidden;
+  font-family: "Segoe UI", "Noto Naskh Arabic", "Noto Sans Arabic", system-ui, sans-serif;
+  color: #fff; user-select: none; cursor: default;
+}
+#dock {
+  position: fixed; left: 0; right: 0; display: flex; align-items: center; justify-content: center;
+  gap: 10px; direction: rtl; padding: 0 12px;
+}
+body.bottom #dock { bottom: 14px; }
+body.island #dock { top: 14px; }
+
+.pill {
+  display: flex; align-items: center; height: var(--h); padding: 0 10px; border-radius: var(--r);
+  background: rgba(14, 20, 30, 0.62);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    inset 1px 1.5px 0 rgba(255, 255, 255, 0.30),
+    0 14px 40px rgba(0, 0, 0, 0.34);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.w {
+  flex: 0 0 auto; position: relative; display: flex; align-items: center; gap: 9px;
+  height: calc(var(--h) - 14px); padding: 0 13px; border-radius: calc(var(--r) - 8px);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+  white-space: nowrap;
+}
+.col { flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 3px; white-space: nowrap; }
+.w b { font-size: var(--b); font-weight: 700; line-height: 1.4; }
+.w span { font-size: var(--s); opacity: 0.72; line-height: 1.45; }
+.clock { min-width: calc(var(--h) * 1.4); }
+.clock b { font-size: calc(var(--b) + 4px); line-height: 1.3; }
+.sep { width: 1px; height: calc(var(--h) * 0.5); background: rgba(255, 255, 255, 0.14); margin: 0 3px; flex: 0 0 auto; }
+
+.ring { position: relative; width: calc(var(--tile) - 12px); height: calc(var(--tile) - 12px); display: grid; place-items: center; flex: 0 0 auto; }
+.ring::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(#4ade80 var(--p, 0turn), rgba(255, 255, 255, 0.14) var(--p, 0turn));
+  -webkit-mask: radial-gradient(circle, transparent 61%, #000 62%);
+  mask: radial-gradient(circle, transparent 61%, #000 62%);
+}
+.ring.tea::before { background: conic-gradient(#fbbf24 var(--p, 0turn), rgba(255, 255, 255, 0.14) var(--p, 0turn)); }
+.ring svg { width: 55%; height: 55%; fill: none; stroke: #e8eef7; stroke-width: 1.6; stroke-linecap: round; }
+
+/* app tiles: the real icon when Windows gives one, the first letter otherwise */
+.tiles { display: flex; align-items: center; gap: 7px; }
+.tile {
+  position: relative; width: var(--tile); height: var(--tile); border-radius: calc(var(--tile) * 0.28);
+  display: grid; place-items: center; border: 0; padding: 0; cursor: pointer;
+  background: rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 3px 10px rgba(0, 0, 0, 0.26);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.tile:hover { transform: translateY(-3px); background: rgba(255, 255, 255, 0.18); }
+.tile:active { transform: translateY(-1px) scale(0.97); }
+.tile img { width: 66%; height: 66%; object-fit: contain; pointer-events: none; }
+.tile .letter { font-size: calc(var(--tile) * 0.42); font-weight: 700; opacity: 0.9; }
+.tile .dot { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.85); }
+.tile.drag { opacity: 0.4; }
+.tile.over { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7); }
+
+.tray { display: flex; align-items: center; gap: 8px; }
+.ico {
+  width: calc(var(--h) - 26px); height: calc(var(--h) - 26px); border: 0; border-radius: calc(var(--h) * 0.28);
+  background: rgba(255, 255, 255, 0.08); display: grid; place-items: center; cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+}
+.ico:hover { background: rgba(255, 255, 255, 0.16); }
+.ico svg { width: 55%; height: 55%; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0.92; }
+.ico.off svg { opacity: 0.35; }
+.wx b { font-size: calc(var(--b) + 1px); }

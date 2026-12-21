@@ -18,6 +18,26 @@
     'About': 'حول',
     'Support': 'الدعم',
     'Credits': 'الحقوق',
+    'Dock': 'الرصيف',
+    'The dock': 'الرصيف',
+    'One row of widgets and app tiles at the edge of the screen': 'صف واحد فيه الأدوات ومربعات التطبيقات على حرف الشاشة',
+    'Where it sits': 'مكانه',
+    'The bottom of the screen, or under the island': 'تحت الشاشة، أو تحت الجزيرة',
+    'Bottom of the screen': 'تحت الشاشة',
+    'Under the island': 'تحت الجزيرة',
+    'Which apps': 'أنهي تطبيقات',
+    'What the tiles hold': 'اللي بيتعرض في المربعات',
+    'Open first': 'المفتوحة الأول',
+    'Open only': 'المفتوحة بس',
+    'Every pinned app': 'كل المثبتة',
+    'Hide by itself': 'يختفي لوحده',
+    'It goes away 2.5 s after the pointer leaves it, and never while you are on it': 'بيغيب بعد 2.5 ثانية من ما الماوس يسيب، ومش بيغيب وانت عليه',
+    'Size': 'الحجم',
+    'The height of the dock and its tiles': 'ارتفاع الرصيف ومربعاته',
+    'Small': 'صغير',
+    'Medium': 'وسط',
+    'Large': 'كبير',
+    'Ctrl+Alt+D shows or hides the dock. Drag a tile to move it: the order is kept.': 'Ctrl+Alt+D يظهر أو يخفي الرصيف. اسحب المربع تحرّكه: الترتيب بيتحفظ.',
     'Games': 'الألعاب',
     'Game mode': 'وضع الألعاب',
     'A fullscreen window in front counts as a game': 'أي نافذة ملء الشاشة في المقدمة بتتحسب لعبة',
@@ -74,6 +94,7 @@
     connections: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/>',
     plugins: '<path d="M19.4 13.6a2.4 2.4 0 1 0 0-3.2H18V7a1 1 0 0 0-1-1h-3.4V4.6a2.4 2.4 0 1 0-3.2 0V6H7a1 1 0 0 0-1 1v3.4H4.6a2.4 2.4 0 1 0 0 3.2H6V17a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3.4Z"/>',
     games: '<path d="M7 12h4M9 10v4M15.5 12h.01M17.5 14h.01"/><rect x="2" y="6" width="20" height="12" rx="4"/>',
+    dock: '<rect x="2" y="13" width="7" height="7" rx="2"/><rect x="10" y="13" width="7" height="7" rx="2"/><rect x="18" y="13" width="4" height="7" rx="2"/><rect x="2" y="4" width="20" height="6" rx="3"/>',
     about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
     // (3.3.78) Pro: a four-point sparkle, the shape a paid tier usually wears
     'pro-page': '<path d="M12 2.6l2.3 6.4 6.4 2.3-6.4 2.3L12 21.4l-2.3-7.8-6.4-2.3 6.4-2.3z"/>',
@@ -84,7 +105,7 @@
   // (3.3.97) Plugins is a section again: the strip is built from this list alone, so a page that is
   // not named here never gets a tab however present it is in the document. That is why the import
   // button was unreachable even after the removal above was taken out.
-  const ORDER = ['general', 'island', 'themes-page', 'faith', 'alerts', 'games', 'connections', 'plugins', 'pro-page', 'about'];
+  const ORDER = ['general', 'island', 'dock', 'themes-page', 'faith', 'alerts', 'games', 'connections', 'plugins', 'pro-page', 'about'];
 
   const labelOf = (p) => (p.querySelector('h1')?.textContent || p.id).trim();
 
@@ -515,6 +536,95 @@
     });
   }
 
+  // ---- the Dock page (3.4.0) -------------------------------------------------------------------
+  // Four settings, each his to change and each applied without a restart: where the dock sits,
+  // which apps it holds, whether it hides itself, and how big it is. They are the same four keys
+  // the dock window reads (dockOn, dockEdge, dockApps, dockAutoHide, dockSize in features.json).
+  function dockPage(features) {
+    if (document.getElementById('dock')) return;
+    const page = document.createElement('section');
+    page.id = 'dock';
+    page.className = 'page';
+    const h1 = document.createElement('h1');
+    put(h1, 'Dock');
+    page.append(h1);
+
+    const sw = (key, title, note, on) => {
+      const r = document.createElement('label');
+      r.className = 'row';
+      const txt = document.createElement('div');
+      txt.className = 'txt';
+      const b = document.createElement('b');
+      put(b, title);
+      txt.append(b);
+      if (note) {
+        const small = document.createElement('small');
+        put(small, note);
+        txt.append(small);
+      }
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.className = 'sw';
+      input.checked = !!on;
+      input.addEventListener('change', () => window.prefs.setFeatures({ [key]: input.checked }));
+      r.append(txt, input);
+      return r;
+    };
+
+    const segRow = (title, note, key, current, options) => {
+      const r = document.createElement('div');
+      r.className = 'row';
+      const txt = document.createElement('div');
+      txt.className = 'txt';
+      const b = document.createElement('b');
+      put(b, title);
+      txt.append(b);
+      if (note) {
+        const small = document.createElement('small');
+        put(small, note);
+        txt.append(small);
+      }
+      const seg = document.createElement('div');
+      seg.className = 'seg';
+      seg.setAttribute('role', 'radiogroup');
+      for (const [value, label] of options) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('role', 'radio');
+        put(btn, label);
+        btn.setAttribute('aria-checked', String((current || options[0][0]) === value));
+        btn.addEventListener('click', () => {
+          window.prefs.setFeatures({ [key]: value });
+          for (const o of seg.querySelectorAll('button')) o.setAttribute('aria-checked', String(o === btn));
+        });
+        seg.append(btn);
+      }
+      r.append(txt, seg);
+      return r;
+    };
+
+    const g1 = document.createElement('div');
+    g1.className = 'group';
+    const c1 = document.createElement('div');
+    c1.className = 'card';
+    c1.append(sw('dockOn', 'The dock', 'One row of widgets and app tiles at the edge of the screen', features.dockOn !== false));
+    c1.append(segRow('Where it sits', 'The bottom of the screen, or under the island', 'dockEdge', features.dockEdge, [['bottom', 'Bottom of the screen'], ['island', 'Under the island']]));
+    c1.append(segRow('Which apps', 'What the tiles hold', 'dockApps', features.dockApps, [['openFirst', 'Open first'], ['open', 'Open only'], ['all', 'Every pinned app']]));
+    c1.append(sw('dockAutoHide', 'Hide by itself', 'It goes away 2.5 s after the pointer leaves it, and never while you are on it', features.dockAutoHide !== false));
+    c1.append(segRow('Size', 'The height of the dock and its tiles', 'dockSize', features.dockSize, [['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']]));
+    g1.append(c1);
+    page.append(g1);
+
+    const p = document.createElement('p');
+    p.className = 'note';
+    put(p, 'Ctrl+Alt+D shows or hides the dock. Drag a tile to move it: the order is kept.');
+    page.append(p);
+
+    content.append(page);
+    relabel();
+    strip();
+  }
+
   // ---- the Games page (3.3.38) ----------------------------------------------------------------
   // Every row here changes what the island does while a game is up. Nothing is a placeholder: the
   // detection is in nova-app/game.rs, the behaviour is in renderer.js, and each row is one of the
@@ -678,6 +788,7 @@
   }
   window.prefs?.features?.().then(folderRow);
   window.prefs?.features?.().then(gamesPage);
+  window.prefs?.features?.().then(dockPage);
   // (3.3.41) the themes page opens with the grid, the way the reference page does; the account box,
   // the import row and the Pro panel keep their place in the file but follow the grid
   const tp = document.getElementById('themes-page');

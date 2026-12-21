@@ -1,0 +1,237 @@
+// (3.4.0) The dock: one row of widgets and app tiles at the edge of the work area.
+//
+// Its own window, made the first time it is shown and destroyed when it is closed, so it costs
+// nothing while it is off. The window is the whole work area's width and the page centres the
+// three surfaces inside it, which keeps the placing in one place: the page knows what it holds,
+// the app only knows which edge and how tall.
+//
+// It lives with the island, not against it: the island stays the glance (top edge), the dock is
+// the reach (edge of the work area). When the dock sits under the island it is placed below the
+// island's pill; when it sits at the bottom it is the bottom of the work area.
+use std::{cell::RefCell, rc::Rc};
+
+use nova_web::{Bridge, Page};
+use serde_json::{json, Value};
+use windows::{
+    core::w,
+    Win32::{
+        Foundation::*,
+        System::LibraryLoader::GetModuleHandleW,
+        UI::WindowsAndMessaging::*,
+    },
+};
+
+use crate::{app, screen, App};
+
+/// Between the dock and the edge of the work area.
+const GAP: f64 = 10.0;
+/// Room above and below the surfaces for their shadow.
+const PAD: f64 = 28.0;
+/// How far below the island's own top edge a dock pinned under the island starts.
+const UNDER_ISLAND: f64 = 58.0;
+
+struct Win {
+    hwnd: HWND,
+    page: Rc<Page>,
+    shown: bool,
+}
+
+thread_local! {
+    static WIN: RefCell<Option<Win>> = const { RefCell::new(None) };
+}
+
+/// The height of the dock itself, by the size setting.
+fn height(f: &Value) -> f64 {
+    match f["dockSize"].as_str().unwrap_or("md") {
+        "sm" => 64.0,
+        "lg" => 98.0,
+        _ => 80.0,
+    }
+}
+
+fn edge(f: &Value) -> &'static str {
+    if f["dockEdge"].as_str() == Some("island") {
+        "island"
+    } else {
+        "bottom"
+    }
+}
+
+/// Where the window sits, and what the page is told about it.
+fn place(a: &Rc<RefCell<App>>) {
+    let Some((hwnd, page)) = WIN.with(|w| w.borrow().as_ref().map(|w| (w.hwnd, w.page.clone()))) else { return };
+    let f = a.borrow().core.features.get();
+    let wa = screen::primary().work_area;
+    let h = height(&f) + PAD;
+    let e = edge(&f);
+    let y = if e == "island" { wa.y + UNDER_ISLAND } else { wa.y + wa.height - h - GAP };
+    let b = screen::Rect { x: wa.x, y, width: wa.width, height: h };
+    let d = screen::matching(b);
+    let (px, py) = d.to_phys(b.x, b.y);
+    unsafe {
+        let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), px, py, (b.width * d.scale).round() as i32, (b.height * d.scale).round() as i32, SWP_NOACTIVATE);
+    }
+    page.event("dock-layout", json!({ "edge": e, "size": f["dockSize"].clone(), "height": height(&f) }));
+}
+
+extern "system" fn wndproc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    unsafe {
+        match m {
+            WM_SIZE => {
+                // the page fills the window; a resize that lands while the page is busy is retried
+                let page = match WIN.with(|w| w.try_borrow().map(|w| w.as_ref().map(|w| w.page.clone()))) {
+                    Ok(p) => p,
+                    Err(_) => {
+                        let _ = PostMessageW(Some(h), WM_SIZE, WPARAM(0), LPARAM(0));
+                        None
+                    }
+                };
+                if let Some(p) = page {
+                    let mut r = RECT::default();
+                    let _ = GetClientRect(h, &mut r);
+                    let _ = p.controller.SetBounds(r);
+                }
+            }
+            WM_DPICHANGED => {
+                let r = &*(lp.0 as *const RECT);
+                let _ = SetWindowPos(h, None, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE);
+                if let Some(a) = app() {
+                    place(&a);
+                }
+                return LRESULT(0);
+            }
+            WM_CLOSE => {
+                hide();
+                return LRESULT(0);
+            }
+            _ => {}
+        }
+        DefWindowProcW(h, m, wp, lp)
+    }
+}
+
+fn create(a: &Rc<RefCell<App>>) -> Result<(), String> {
+    let env = a.borrow().env.clone().ok_or("no WebView2")?;
+    let hwnd = unsafe {
+        let inst = GetModuleHandleW(None).map_err(|e| e.to_string())?;
+        let cls = WNDCLASSW {
+            lpfnWndProc: Some(wndproc),
+            hInstance: HINSTANCE(inst.0),
+            lpszClassName: w!("NovaIslandDock"),
+            hCursor: LoadCursorW(None, IDC_ARROW).map_err(|e| e.to_string())?,
+            ..Default::default()
+        };
+        RegisterClassW(&cls);
+        // frameless, no taskbar button, on top, and it never takes the focus from what he is doing
+        CreateWindowExW(
+            WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP | WS_EX_NOACTIVATE,
+            w!("NovaIslandDock"),
+            w!("Finish Island Dock"),
+            WS_POPUP,
+            0,
+            0,
+            1,
+            1,
+            None,
+            None,
+            Some(HINSTANCE(inst.0)),
+            None,
+        )
+        .map_err(|e| e.to_string())?
+    };
+    let mut r = RECT::default();
+    unsafe {
+        let _ = GetClientRect(hwnd, &mut r);
+    }
+    let pg = Rc::new(Page::create(&env, hwnd, r.right, r.bottom, Some(Bridge::Dock), |msg| {
+        if let Some(a) = app() {
+            crate::router::handle(&a, msg, crate::router::Src::Dock);
+        }
+    })?);
+    pg.on_console(|line| nova_core::log::error(&format!("[dock] {line}")))?;
+    pg.navigate(&format!("{}dock/index.html", nova_web::ORIGIN))?;
+    WIN.with(|w| *w.borrow_mut() = Some(Win { hwnd, page: pg, shown: false }));
+    Ok(())
+}
+
+/// Show the dock (making the window the first time), unless the setting is off.
+pub fn show(a: &Rc<RefCell<App>>) {
+    if !a.borrow().core.features.bool("dockOn") {
+        return;
+    }
+    if WIN.with(|w| w.borrow().is_none()) {
+        if let Err(e) = create(a) {
+            nova_core::log::error(&format!("[dock] can't open: {e}"));
+            return;
+        }
+    }
+    place(a);
+    WIN.with(|w| {
+        if let Some(w) = w.borrow_mut().as_mut() {
+            unsafe {
+                let _ = ShowWindow(w.hwnd, SW_SHOWNOACTIVATE);
+                let _ = SetWindowPos(w.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            }
+            w.shown = true;
+        }
+    });
+}
+
+/// Hide it, keeping the window: the next show is instant.
+pub fn hide() {
+    WIN.with(|w| {
+        if let Some(w) = w.borrow_mut().as_mut() {
+            unsafe {
+                let _ = ShowWindow(w.hwnd, SW_HIDE);
+            }
+            w.shown = false;
+        }
+    });
+}
+
+pub fn visible() -> bool {
+    WIN.with(|w| w.borrow().as_ref().is_some_and(|w| w.shown))
+}
+
+pub fn toggle(a: &Rc<RefCell<App>>) {
+    if visible() {
+        hide();
+    } else {
+        show(a);
+    }
+}
+
+/// A setting that decides where or how big the dock is has changed.
+pub fn apply(a: &Rc<RefCell<App>>) {
+    if !a.borrow().core.features.bool("dockOn") {
+        hide();
+        return;
+    }
+    if visible() {
+        place(a);
+    }
+}
+
+/// Messages from the dock page (dock/preload.js).
+pub fn channel(a: &Rc<RefCell<App>>, channel: &str, _args: &[Value]) -> Option<Value> {
+    match channel {
+        // the pointer left and the auto-hide time ran out
+        "dock-hide" => {
+            hide();
+            None
+        }
+        // the page has drawn itself: place it now that it knows its own height
+        "dock-ready" => {
+            place(a);
+            None
+        }
+        // the page reads the same features the island does (the 12/24-hour clock, its own four)
+        "features-get" => Some(a.borrow().core.features.get()),
+        // the page asks where it is and how big, in case it loaded after a change
+        "dock-state" => {
+            let f = a.borrow().core.features.get();
+            Some(json!({ "edge": edge(&f), "size": f["dockSize"].clone(), "height": height(&f) }))
+        }
+        _ => None,
+    }
+}
