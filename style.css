@@ -154,8 +154,11 @@ body.fs #island .clip, body.fs #island { box-shadow: none !important; }
 
 /* ============ idle info pill ============ */
 .info-slide {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 0 14px; opacity: 0; filter: blur(6px); transform: translateY(6px);
+  /* (3.3.111) one centred group, not two ends: space-between pushed the temperature and the icon
+     against one edge and the date and time against the other, and the pill read as empty in the
+     middle. Centred with even room on both sides, in either direction. */
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 0 12px; opacity: 0; filter: blur(6px); transform: translateY(6px);
   transition: opacity .35s ease, filter .35s ease, transform .5s var(--spring);
 }
 .info-slide.on { opacity: 1; filter: none; transform: none; }
