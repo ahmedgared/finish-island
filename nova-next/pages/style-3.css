@@ -897,14 +897,43 @@ body[data-theme="nujum"] #island > .clip::before { background-image: url("data:i
    the top edge. The star band above replaces them, so the dot layer is switched off for this theme. */
 body[data-theme="nujum"] #island > .clip::after { background: none; }
 
-/* (3.5.1) Standing on a side edge. The closed pill keeps its own design and is turned upright as a
-   whole, so every theme stands up without knowing about it: the box is the pill's own, and the
-   turn is about its middle. The glass canvas stays hidden while it stands - the capture is of the
-   desktop behind the window, and turning it would turn the desktop with it - so the pill shows its
-   theme's own surface there, and the card that opens comes back flat and inward. */
-#island.v-upright { transform: rotate(-90deg); transform-origin: center; }
-#island.v-upright.side-left { transform: rotate(90deg); }
-#island.v-upright > .clip > #bd { display: none; }
-#island.v-upright.idle { --w: 244px; --h: 44px; }
-#island.v-upright.compact { --w: 136px; --h: 44px; }
-#island.v-upright.toast { --w: 168px; --h: 44px; }
+/* (3.5.1) Standing on a side edge: the pill has its own upright layout instead of being the flat
+   one turned on its side. Time on top, then the date, then the weather, each on its own line and
+   reading top to bottom; the slides that follow (stats, prayer, timer) stack the same way, and the
+   icons stay upright. The glass needs nothing special: the window is tall and flush to the edge, so
+   the capture under it is upright exactly like the flat island's. */
+body #island.v-upright.idle { --w: 84px; --h: 260px; --r: 42px; }
+body #island.v-upright.compact { --w: 84px; --h: 150px; --r: 42px; }
+body #island.v-upright.toast { --w: 84px; --h: 180px; --r: 42px; }
+body #island.v-upright .info-slide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 16px 6px;
+}
+body #island.v-upright .info-slide .side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+body #island.v-upright .info-slide .side.i-wx { flex-direction: row; gap: 6px; }
+body #island.v-upright .info-slide .s { width: 17px; height: 17px; flex: none; }
+body #island.v-upright #i-time { font-size: 23px; line-height: 1.05; letter-spacing: 0; }
+body #island.v-upright #i-date {
+  font-size: 10.5px;
+  line-height: 1.3;
+  text-align: center;
+  white-space: normal;
+  max-width: 72px;
+}
+body #island.v-upright .info-slide .i-strong { font-size: 13px; }
+body #island.v-upright .info-slide .i-soft { font-size: 10px; }

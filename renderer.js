@@ -639,7 +639,7 @@ const DIMS = {
   idle: [236, 32], compact: [300, 32], toast: [340, 34], peek: [400, 78], expanded: [548, 232],
 };
 const COMPACT_WIDE = 380; // compact with a title (media / download)
-const VDIMS = { ...DIMS, idle: [44, 244], compact: [44, 136], toast: [44, 168] };
+const VDIMS = { ...DIMS, idle: [84, 260], compact: [84, 150], toast: [84, 180] };
 let anchor = { x: window.innerWidth / 2, y: 8, docked: false, vertical: false, side: 'right' };
 
 function positionIsland() {
@@ -668,21 +668,10 @@ function positionIsland() {
   const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
   let x;
   let y;
-  // (3.5.1) standing on a side edge: the closed pill is laid out as it always is and style-3.css
-  // turns the whole island upright, so no theme has to know about the side. The box the page
-  // places is the pill before the turn, and the turn is about its middle, so the page puts the
-  // middle where the upright pill's middle belongs.
-  const V_UP = { idle: [244, 44], compact: [136, 44], toast: [168, 44] };
-  const upright = !!anchor.vertical && !!V_UP[lastMode];
-  island.classList.toggle('v-upright', upright);
-  if (upright) {
-    const [lw, lh] = V_UP[lastMode];
-    const vx = anchor.side === 'left' ? 0 : W - lh;
-    const vy = clamp(anchor.y - lw / 2, 4, H - lw - 4);
-    x = vx + lh / 2 - lw / 2;
-    y = vy + lw / 2 - lh / 2;
-  } else if (anchor.vertical) {
-    // open, on a side edge: the card comes inward flat, flush against the edge
+  if (anchor.vertical) {
+    // (3.5.1) standing on a side edge: a tall narrow pill, flush against the edge, centred on the
+    // anchor and kept inside the window. It is laid out upright (style-3.css), not turned: the text
+    // and the icons read straight, and the glass under it is captured upright like the flat one.
     x = anchor.side === 'left' ? 0 : W - w;
     y = clamp(anchor.y - h / 2, 4, H - h - 4);
   } else {
