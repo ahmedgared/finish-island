@@ -15,7 +15,7 @@ use windows::{
     core::{HSTRING, PCWSTR},
     Win32::{
         Foundation::{CloseHandle, HWND, LPARAM, RECT},
-        System::Threading::{OpenProcess, WaitForSingleObject, INFINITE, SYNCHRONIZE},
+        System::Threading::{OpenProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE},
         UI::{
             Shell::{SHAppBarMessage, ABE_BOTTOM, ABM_GETSTATE, ABM_NEW, ABM_REMOVE, ABM_SETPOS, ABM_SETSTATE, APPBARDATA, ABS_AUTOHIDE},
             WindowsAndMessaging::FindWindowW,
@@ -90,7 +90,7 @@ pub fn set_taskbar_autohide(on: bool) -> bool {
 /// Wait for another process to end (the watchdog's whole job). False when the handle is refused.
 pub fn wait_for(pid: u32) -> bool {
     unsafe {
-        let Ok(h) = OpenProcess(SYNCHRONIZE, false, pid) else { return false };
+        let Ok(h) = OpenProcess(PROCESS_SYNCHRONIZE, false, pid) else { return false };
         let _ = WaitForSingleObject(h, INFINITE);
         let _ = CloseHandle(h);
         true
