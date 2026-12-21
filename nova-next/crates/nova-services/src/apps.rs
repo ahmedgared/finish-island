@@ -216,6 +216,29 @@ impl Apps {
         let _ = std::process::Command::new("explorer.exe").arg(format!("shell:AppsFolder\\{id}")).spawn();
     }
 
+    /// (3.6.0) One app's open windows, each with a picture of itself: what the dock's preview popup
+    /// shows when the pointer rests on a tile. The catalog lock is let go before the windows are
+    /// asked, because drawing them takes as long as the app takes to draw.
+    pub fn windows(&self, id: &str) -> Value {
+        let found = self.catalog.lock().unwrap().iter().find(|x| s(x, "id") == id).cloned();
+        let Some(a) = found else { return json!([]) };
+        Value::Array(nova_sys::appwin::preview(&Self::clean(id), &Self::clean(&Self::exe_of(&a)), 420))
+    }
+
+    /// (3.6.0) The buttons under a preview: bring that one window forward, or put them all down.
+    pub fn window_action(&self, id: &str, h: isize, action: &str) -> Value {
+        let found = self.catalog.lock().unwrap().iter().find(|x| s(x, "id") == id).cloned();
+        let Some(a) = found else { return json!({ "ok": false }) };
+        let exe = Self::clean(&Self::exe_of(&a));
+        let id = Self::clean(id);
+        let ok = match action {
+            "min" => nova_sys::appwin::minimize(&id, &exe),
+            "focus" if h != 0 => nova_sys::appwin::focus_window(h),
+            _ => nova_sys::appwin::focus(&id, &exe) == "focused",
+        };
+        json!({ "ok": ok })
+    }
+
     /// Pinned apps with a window open (the dot under their icon), asked when the Apps tab opens.
     pub fn running(&self) -> Value {
         let mut busy = self.running_busy.lock().unwrap();

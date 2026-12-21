@@ -114,6 +114,11 @@ pub fn defaults() -> Map<String, Value> {
         ("dockAutoHide", json!(true)),    // hide when the pointer leaves it, after 2.5 s
         ("dockSize", json!("md")),        // "sm" | "md" | "lg"
         ("dockOrder", json!("")),         // the user's own order of the tiles, as comma-separated app ids
+        // (3.6.0) the dock's own options panel: two rows of tiles, how solid the glass is, and which
+        // widgets the bar carries. All three are his, and all three apply without a restart.
+        ("dockRows", json!("1")),         // "1" | "2" rows of app tiles
+        ("dockAlpha", json!(1.0)),        // 0.35 - 1: how strong the bar's own tint is
+        ("dockWidgets", json!("clock,prayer,weather,timer")), // which widgets the bar shows
         // (3.5.0) the dock as the taskbar: it takes the bottom edge (the strip is reserved and the
         // Windows taskbar goes on auto-hide) instead of floating over it. Off until he asks.
         ("dockTaskbar", json!(false)),

@@ -234,3 +234,66 @@ pub fn start_icon(aumid: &str, size: i32) -> Option<(String, [u8; 3])> {
         Some((format!("data:image/png;base64,{}", crate::media::base64(&png)), color_of(&px)))
     }
 }
+
+/// (3.6.0) A window's own picture, for the dock's preview popup. PrintWindow asks the window to
+/// draw itself into a bitmap and WIC scales that to `max_w` and writes the PNG. A window that will
+/// not draw itself (some games, DRM video, a minimised one) comes back empty, and the dock draws
+/// the app's icon in its place rather than a picture it invented.
+pub fn window_png(h: windows::Win32::Foundation::HWND, max_w: u32) -> String {
+    let go = || -> Option<String> {
+        use windows::Win32::{
+            Foundation::{HWND, RECT},
+            Graphics::Gdi::{CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, ReleaseDC, SelectObject, HGDIOBJ},
+            Storage::Xps::{PrintWindow, PRINT_WINDOW_FLAGS},
+            UI::WindowsAndMessaging::{GetWindowRect, IsIconic},
+        };
+        unsafe {
+            if IsIconic(h).as_bool() {
+                return None;
+            }
+            let mut r = RECT::default();
+            GetWindowRect(h, &mut r).ok()?;
+            let (w, ht) = (r.right - r.left, r.bottom - r.top);
+            if w < 16 || ht < 16 {
+                return None;
+            }
+            let screen = GetDC(None);
+            if screen.is_invalid() {
+                return None;
+            }
+            let mem = CreateCompatibleDC(Some(screen));
+            let bmp = CreateCompatibleBitmap(screen, w, ht);
+            if bmp.is_invalid() {
+                let _ = DeleteDC(mem);
+                ReleaseDC(None, screen);
+                return None;
+            }
+            let old = SelectObject(mem, HGDIOBJ(bmp.0));
+            // 2 is PW_RENDERFULLCONTENT: ask the window to draw itself with its own content, which
+            // is what makes a browser or an Electron app come back as a picture and not a black box
+            let drawn = PrintWindow(h, mem, PRINT_WINDOW_FLAGS(2)).as_bool();
+            SelectObject(mem, old);
+            let _ = DeleteDC(mem);
+            ReleaseDC(None, screen);
+            let f = factory();
+            let src = if drawn { f.as_ref().and_then(|f| f.CreateBitmapFromHBITMAP(bmp, None, WICBitmapIgnoreAlpha).ok()) } else { None };
+            let _ = DeleteObject(HGDIOBJ(bmp.0));
+            let f = f?;
+            let src = src?;
+            let (mut sw, mut sh) = (0u32, 0u32);
+            src.GetSize(&mut sw, &mut sh).ok()?;
+            if sw == 0 || sh == 0 {
+                return None;
+            }
+            let scale = (max_w as f32 / sw as f32).min(1.0);
+            let dw = ((sw as f32 * scale) as u32).max(1);
+            let dh = ((sh as f32 * scale) as u32).max(1);
+            let scaler = f.CreateBitmapScaler().ok()?;
+            scaler.Initialize(&src, dw, dh, WICBitmapInterpolationModeFant).ok()?;
+            let conv = f.CreateFormatConverter().ok()?;
+            conv.Initialize(&scaler, &GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone, None, 0.0, WICBitmapPaletteTypeCustom).ok()?;
+            to_png(&f, &conv.cast().ok()?)
+        }
+    };
+    go().unwrap_or_default()
+}

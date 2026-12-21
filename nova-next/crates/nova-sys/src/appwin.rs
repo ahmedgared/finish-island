@@ -186,3 +186,53 @@ pub fn running(apps: &[(String, String)]) -> Vec<String> {
     let wins = windows_list();
     apps.iter().filter(|(id, exe)| { let exe = full_exe(exe); wins.iter().any(|e| matches(e, id, &exe)) }).map(|(id, _)| id.clone()).collect()
 }
+
+/// (3.6.0) An app's own windows, front to back with their titles: what the dock lists when the
+/// pointer rests on a tile. Only windows the taskbar would show, matched the same way the dots are.
+pub fn windows(id: &str, exe: &str) -> Vec<(HWND, String)> {
+    let exe = full_exe(exe);
+    windows_list()
+        .into_iter()
+        .filter(|e| matches(e, id, &exe))
+        .map(|e| {
+            let mut buf = [0u16; 512];
+            let n = unsafe { GetWindowTextW(e.h, &mut buf) } as usize;
+            (e.h, String::from_utf16_lossy(&buf[..n.min(buf.len())]))
+        })
+        .collect()
+}
+
+/// (3.6.0) The app's windows as the preview popup shows them: the title, and a picture of the
+/// window itself (`w` px wide). A window that will not draw itself comes back with no picture and
+/// the page draws the app's icon in its place - never a made-up thumbnail.
+pub fn preview(id: &str, exe: &str, w: u32) -> Vec<serde_json::Value> {
+    windows(id, exe)
+        .into_iter()
+        .take(6)
+        .map(|(h, title)| serde_json::json!({ "h": h.0 as i64, "title": title, "thumb": crate::icons::window_png(h, w) }))
+        .collect()
+}
+
+/// Bring one named window to the front (the preview the user picked, not "the next one").
+pub fn focus_window(h: isize) -> bool {
+    let h = HWND(h as *mut _);
+    if h.is_invalid() {
+        return false;
+    }
+    activate(h);
+    true
+}
+
+/// The app's own minimise button, for every window it has open.
+pub fn minimize(id: &str, exe: &str) -> bool {
+    let list = windows(id, exe);
+    if list.is_empty() {
+        return false;
+    }
+    for (h, _) in list {
+        unsafe {
+            let _ = ShowWindow(h, SW_MINIMIZE);
+        }
+    }
+    true
+}

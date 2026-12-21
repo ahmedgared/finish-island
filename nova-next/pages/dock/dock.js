@@ -1,4 +1,4 @@
-// (3.4.0) The dock's page. Three surfaces in one row: the widgets, his app tiles, and the tray.
+// (3.6.0) The dock's page. One bar: the two commands, his app tiles, the widgets, the tray.
 // Everything it shows comes from the app's own channels, so the dock never invents a number:
 // the clock and the next prayer are the island's own, the weather is the island's own, and the
 // tiles are the same pinned apps with the same real icons the Apps tab shows.
@@ -101,8 +101,11 @@
     const h24 = feats.clock24 === true;
     return new Intl.DateTimeFormat(LOC, { hour: h24 ? '2-digit' : 'numeric', minute: '2-digit', hour12: !h24 }).format(d);
   }
+  // the reference's own line: "الاثنين، 22 ديسمبر" - the weekday, then the day and the month
   function dateText(d) {
-    return new Intl.DateTimeFormat(LOC, { weekday: 'short', day: 'numeric', month: 'short' }).format(d);
+    const wd = new Intl.DateTimeFormat(LOC, { weekday: 'long' }).format(d);
+    const dm = new Intl.DateTimeFormat(LOC, { day: 'numeric', month: 'long' }).format(d);
+    return `${wd}، ${dm}`;
   }
   function tickClock() {
     const d = new Date();
@@ -142,13 +145,15 @@
     const prev = list[i - 1] || { t: next.t - 3 * 3600e3 };
     const span = Math.max(1, next.t - prev.t);
     const done = Math.min(1, Math.max(0, (now - prev.t) / span));
-    $('#d-ring').style.setProperty('--p', done.toFixed(3) + 'turn');
-    // the name and its time on one line, the countdown under it: the reference's own split
-    $('#d-pr-name').textContent = `${NAMES[next.k] || next.k} ${clockText(next.t)}`;
-    const ms = next.t - now;
-    const h = Math.floor(ms / 3600e3);
-    const m = Math.floor((ms % 3600e3) / 60e3);
-    $('#d-pr-left').textContent = h ? `بعد ${h}:${pad(m)}` : `بعد ${m} د`;
+    // the reference's own split: the prayer and "بعد" on the top line, the countdown under it,
+    // and the line that fills between the two prayers beneath both
+    $('#d-pr-name').textContent = `${NAMES[next.k] || next.k} بعد`;
+    const ms = Math.max(0, next.t - now);
+    const hh = Math.floor(ms / 3600e3);
+    const mm = Math.floor((ms % 3600e3) / 60e3);
+    const ss = Math.floor((ms % 60e3) / 1000);
+    $('#d-pr-left').textContent = `${pad(hh)}:${pad(mm)}:${pad(ss)}`;
+    $('#d-pr-bar').style.width = `${(done * 100).toFixed(1)}%`;
     $('#w-prayer').title = `${NAMES[next.k]} ${clockText(next.t)}`;
   }
   async function loadPrayer() {
@@ -167,11 +172,35 @@
         $('#w-wx').hidden = false;
         $('#d-wx').textContent = `${Math.round(w.temp)}°`;
         $('#d-wx-name').textContent = WMO(w.code) || 'الآن';
-        $('#w-wx').title = `${Math.round(w.temp)}° · ${WMO(w.code) || ''}`.trim();
+        $('#d-wx-city').textContent = w.city || '';
+        wxGlyph(Number(w.code), w.isDay !== false);
+        $('#w-wx').title = `${Math.round(w.temp)}° · ${WMO(w.code) || ''}${w.city ? ' · ' + w.city : ''}`.trim();
       } else {
         $('#w-wx').hidden = true;
       }
     } catch {}
+  }
+
+  // the weather glyph: one shape per kind, drawn here so it follows the theme's stroke
+  const SUN = '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.2M12 19.4v2.2M2.4 12h2.2M19.4 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/>';
+  const MOON = '<path d="M12 3.2a6 6 0 0 0 8.8 8.8A9 9 0 1 1 12 3.2Z"/>';
+  const CLOUD = '<path d="M7 18h9.5a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.5-1.2A3.6 3.6 0 0 0 7 18Z"/>';
+  const RAIN = CLOUD + '<path d="M8.5 20.5 7.5 22M12 20.5 11 22M15.5 20.5 14.5 22"/>';
+  const SNOW = CLOUD + '<path d="M8.5 20.6v2M11.5 20.6v2M14.5 20.6v2"/>';
+  const FOG = '<path d="M6 9.5h11M4.5 13h14M6 16.5h11"/>';
+  const STORM = CLOUD + '<path d="m12.6 18.6-2.2 4h3l-1 2.4"/>';
+  function wxGlyph(code, day) {
+    const c = Number(code);
+    let d = day ? SUN : MOON;
+    if (c === 0) d = day ? SUN : MOON;
+    else if (c <= 2) d = CLOUD + (day ? SUN : MOON);
+    else if (c === 3) d = CLOUD;
+    else if (c === 45 || c === 48) d = FOG;
+    else if (c >= 71 && c <= 77) d = SNOW;
+    else if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) d = RAIN;
+    else if (c >= 95) d = STORM;
+    const el = $('#d-wx-ico');
+    if (el) el.innerHTML = d;
   }
 
   // ---------------- the timer ----------------
@@ -191,6 +220,9 @@
     const s = Math.floor(secs % 60);
     $('#d-timer').textContent = `${pad(m)}:${pad(s)}`;
     $('#d-tring').style.setProperty('--p', total ? Math.min(1, 1 - secs / total).toFixed(3) + 'turn' : '0turn');
+    // the reference's bar has no timer in it, so the widget is there only while one is running
+    const live = !!t.end || (t.left > 0 && t.phase !== 'done');
+    $('#w-timer').hidden = !live;
     $('#w-timer').classList.toggle('on', !!t.end);
   }
   function timerToggle() {
@@ -257,6 +289,20 @@
         d.className = 'dot';
         b.append(d);
       }
+      // (3.6.0) resting on a tile shows the app's windows; a short wait, so passing over the bar
+      // does not open one popup after another
+      b.addEventListener('mouseenter', () => {
+        clearTimeout(prevTimer);
+        clearTimeout(prevHide);
+        prevTimer = setTimeout(() => {
+          if (document.body.contains(b)) openPrev(a, b);
+        }, 260);
+      });
+      b.addEventListener('mouseleave', () => {
+        clearTimeout(prevTimer);
+        clearTimeout(prevHide);
+        prevHide = setTimeout(closePrev, 200);
+      });
       b.addEventListener('click', () => window.dock.tell('apps-launch', a.id));
       b.addEventListener('contextmenu', (e) => {
         e.preventDefault();
@@ -329,7 +375,258 @@
       $('#t-net').title = ok ? 'متصل' : 'مفيش اتصال';
     } catch {}
   }
+
+  // the battery and the speaker, from the app's own reading - the same numbers the island shows
+  function paintStatus(s) {
+    if (!s) return;
+    const pct = Number(s.battery);
+    const batt = $('#d-batt');
+    if (Number.isFinite(pct) && pct >= 0) {
+      $('#d-batt-pct').textContent = `${Math.round(pct)}%`;
+      // the fill inside the outline is the level, capped so it never leaves the shell
+      const fill = $('#d-batt-fill');
+      fill.style.width = `${Math.max(1, Math.min(100, pct)) * 0.16}px`;
+      batt.classList.toggle('low', pct <= 20 && !s.charging);
+      batt.classList.toggle('charging', !!s.charging);
+      batt.title = `${Math.round(pct)}%${s.charging ? ' · على الشاحن' : ''}`;
+    } else {
+      // a desktop with no battery: no number to invent, so none is shown
+      $('#d-batt-pct').textContent = '';
+      $('#d-batt-fill').style.width = '0px';
+      batt.title = 'مفيش بطارية';
+    }
+    const muted = !!s.muted || Number(s.volume) === 0;
+    $('#t-vol').classList.toggle('mute', muted);
+    const vol = Number(s.volume);
+    $('#t-vol').title = muted ? 'الصوت مكتوم · اضغط تشغّل' : `الصوت ${Math.round((Number.isFinite(vol) ? vol : 1) * 100)}% · اضغط تكتم`;
+  }
+  async function loadStatus() {
+    try {
+      paintStatus(await window.dock.call('dock-status'));
+    } catch {}
+  }
+
   $('#t-set').addEventListener('click', () => window.dock.tell('open-settings'));
+  // the rocket: the island's own quick actions (mute, focus, prayer, settings) live in its panel
+  $('#t-quick').addEventListener('click', () => window.dock.call('dock-island'));
+  // the connection: the same panel, where the network view is
+  $('#t-net').addEventListener('click', () => window.dock.call('dock-island'));
+  // the speaker: mute and back, the device's own volume, no second control to keep in step
+  $('#t-vol').addEventListener('click', async () => {
+    try {
+      paintStatus(await window.dock.call('dock-mute'));
+    } catch {}
+  });
+  // the chevron: out of the way now, back with Ctrl+Alt+D
+  $('#t-hide').addEventListener('click', () => window.dock.tell('dock-hide'));
+
+  // ---------------- the preview popup ----------------
+  // (3.6.0) Resting on a tile asks the app for that app's own windows, with a picture of each, and
+  // shows them above the bar with the three actions under them. The popup is drawn inside the
+  // dock's window, so the app gives the window the room above the bar while it is open.
+  const prev = $('#prev');
+  let prevApp = null;
+  let prevTimer = 0;
+  let prevHide = 0;
+  const PEEK = 232;
+
+  async function openPrev(a, tile) {
+    if (!a) return;
+    // the room first: the popup lives inside the dock's window, which is only as tall as the bar
+    try {
+      await window.dock.call('dock-peek', { on: true, h: PEEK });
+    } catch {}
+    let list = [];
+    try {
+      list = (await window.dock.call('apps-windows', a.id)) || [];
+    } catch {}
+    prevApp = a;
+    $('#prev-name').textContent = a.name || '';
+    $('#prev-count').textContent = list.length ? (list.length === 1 ? 'نافذة واحدة' : `${list.length} نوافذ`) : 'مقفول';
+    const box = $('#prev-list');
+    box.textContent = '';
+    for (const w of list) {
+      // a div, not a button: a button lays its own content out and clipped the title strip
+      const b = document.createElement('div');
+      b.className = 'win';
+      b.setAttribute('role', 'button');
+      b.tabIndex = 0;
+      b.title = w.title || '';
+      if (w.thumb) {
+        const img = document.createElement('img');
+        img.className = 'shot';
+        img.src = w.thumb;
+        img.alt = '';
+        b.append(img);
+      } else {
+        // the window would not draw itself (a game, DRM video, a minimised one): the app's own
+        // icon when Windows gave us one, its first letter otherwise - never a picture we made up
+        const d = document.createElement('div');
+        d.className = 'no-shot';
+        if (a.icon) {
+          const ic = document.createElement('img');
+          ic.src = a.icon;
+          ic.alt = '';
+          d.append(ic);
+        } else {
+          const sp = document.createElement('span');
+          sp.textContent = (a.name || '?').trim().charAt(0);
+          d.append(sp);
+        }
+        b.append(d);
+      }
+      const cap = document.createElement('span');
+      cap.className = 'cap';
+      cap.textContent = w.title || a.name || '';
+      b.append(cap);
+      b.addEventListener('click', () => act('focus', a, w.h));
+      box.append(b);
+    }
+    // the popup is as wide as the windows it holds (a card is 148 px and 8 px apart, 24 px of padding)
+    const want = Math.max(340, Math.min(760, list.length * 156 + 24));
+    prev.style.width = `${want}px`;
+    prev.hidden = false;
+    // centred over the tile it belongs to, and kept inside the window
+    const r = tile.getBoundingClientRect();
+    const pw = prev.offsetWidth || 360;
+    const mid = r.left + r.width / 2;
+    const left = Math.min(Math.max(8, mid - pw / 2), Math.max(8, window.innerWidth - pw - 8));
+    prev.style.left = `${left}px`;
+    // the real height may differ from the guess: ask for the room it actually needs
+    const need = prev.offsetHeight + 18;
+    if (Math.abs(need - PEEK) > 8) {
+      try {
+        await window.dock.call('dock-peek', { on: true, h: need });
+      } catch {}
+    }
+  }
+
+  function closePrev() {
+    if (prev.hidden) return;
+    prev.hidden = true;
+    prevApp = null;
+    try {
+      window.dock.call('dock-peek', { on: false });
+    } catch {}
+  }
+
+  function act(what, a, h) {
+    if (!a) return;
+    if (what === 'pin') {
+      // a tile in the dock is pinned already, so "تثبيت" puts it first - the one place it can go
+      order = [a.id, ...order.filter((x) => x !== a.id)];
+      feats.dockOrder = order.join(',');
+      window.dock.setFeatures({ dockOrder: feats.dockOrder });
+      renderTiles();
+    } else {
+      window.dock.call('apps-window', a.id, h || 0, what);
+    }
+    closePrev();
+  }
+
+  prev.addEventListener('mouseenter', () => {
+    clearTimeout(prevHide);
+  });
+  prev.addEventListener('mouseleave', () => {
+    clearTimeout(prevHide);
+    prevHide = setTimeout(closePrev, 220);
+  });
+  prev.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (b) act(b.dataset.act, prevApp, 0);
+  });
+
+  // ---------------- «خيارات الرصيف» ----------------
+  // (3.6.0) Right-click the bar and the panel opens above it. Every control writes the app's own
+  // setting through features-set, so the Settings window shows the same thing a moment later.
+  const opts = $('#opts');
+  const WIDGETS = ['clock', 'prayer', 'weather', 'timer'];
+
+  function widgetList() {
+    return String(feats.dockWidgets ?? WIDGETS.join(',')).split(',').filter(Boolean);
+  }
+
+  function paintOpts() {
+    $('#o-hide').setAttribute('aria-checked', String(feats.dockAutoHide !== false));
+    const rows = feats.dockRows === '2' ? '2' : '1';
+    for (const b of $('#o-rows').children) b.classList.toggle('on', b.dataset.v === rows);
+    const size = ['sm', 'md', 'lg'].includes(feats.dockSize) ? feats.dockSize : 'md';
+    for (const b of $('#o-size').children) b.classList.toggle('on', b.dataset.v === size);
+    const alpha = Math.round(Math.min(1, Math.max(0.35, Number(feats.dockAlpha ?? 1))) * 100);
+    $('#o-alpha').value = String(alpha);
+    const on = widgetList();
+    for (const b of $('#o-widgets').children) b.classList.toggle('on', on.includes(b.dataset.w));
+  }
+
+  function applyLook() {
+    document.body.classList.toggle('rows2', feats.dockRows === '2');
+    const alpha = Math.min(1, Math.max(0.35, Number(feats.dockAlpha ?? 1)));
+    document.body.style.setProperty('--alpha', String(alpha));
+    const on = widgetList();
+    document.body.classList.toggle('no-clock', !on.includes('clock'));
+    document.body.classList.toggle('no-prayer', !on.includes('prayer'));
+    document.body.classList.toggle('no-wx', !on.includes('weather'));
+    if (!on.includes('timer')) $('#w-timer').hidden = true;
+  }
+
+  function setOpt(patch) {
+    Object.assign(feats, patch);
+    window.dock.setFeatures(patch);
+    applyLook();
+    paintOpts();
+    alignGlass();
+  }
+
+  async function openOpts() {
+    closePrev();
+    try {
+      await window.dock.call('dock-peek', { on: true, h: 300 });
+    } catch {}
+    paintOpts();
+    opts.hidden = false;
+  }
+  function closeOpts() {
+    if (opts.hidden) return;
+    opts.hidden = true;
+    try {
+      window.dock.call('dock-peek', { on: false });
+    } catch {}
+  }
+
+  $('#o-hide').addEventListener('click', () => setOpt({ dockAutoHide: feats.dockAutoHide === false }));
+  $('#o-rows').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-v]');
+    if (b) setOpt({ dockRows: b.dataset.v });
+  });
+  $('#o-size').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-v]');
+    if (b) setOpt({ dockSize: b.dataset.v });
+  });
+  $('#o-alpha').addEventListener('input', (e) => setOpt({ dockAlpha: Number(e.target.value) / 100 }));
+  $('#o-widgets').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-w]');
+    if (!b) return;
+    const now = widgetList();
+    const next = now.includes(b.dataset.w) ? now.filter((w) => w !== b.dataset.w) : [...now, b.dataset.w];
+    // the same order every time, so the bar never reshuffles itself
+    setOpt({ dockWidgets: WIDGETS.filter((w) => next.includes(w)).join(',') });
+  });
+
+  // the bar's own right-click: the panel, not the page's menu
+  $('#dock').addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (opts.hidden) openOpts();
+    else closeOpts();
+  });
+  document.addEventListener('mousedown', (e) => {
+    if (!opts.hidden && !opts.contains(e.target) && !$('#dock').contains(e.target)) closeOpts();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeOpts();
+      closePrev();
+    }
+  });
 
   // ---------------- auto-hide ----------------
   function armAutoHide() {
@@ -340,12 +637,18 @@
     clearTimeout(hideTimer);
     if (feats.dockAutoHide !== false) hideTimer = setTimeout(() => window.dock.tell('dock-hide'), 2500);
   });
+  // the dock went away (or lost its popup's room): the popup goes with it
+  window.dock.on('dock-layout', (d) => {
+    if (d && !d.peek) closePrev();
+  });
 
   window.dock.on('features', (f) => {
     if (!f) return;
     feats = f;
     drawTimer();
     document.body.dataset.theme = f.theme || 'original';
+    applyLook();
+    if (!opts.hidden) paintOpts();
   });
   window.dock.on('backdrop', drawFrame);
   window.addEventListener('resize', alignGlass);
@@ -375,13 +678,14 @@
     document.body.classList.toggle('island', feats.dockEdge === 'island');
     document.body.classList.toggle('bottom', feats.dockEdge !== 'island');
     document.body.dataset.theme = feats.theme || 'original';
+    applyLook();
     // a theme with no glass, or the performance switches: a solid surface, no capture needed
     const solid = feats.noBlur === true || feats.noAnimations === true || feats.glassFreeze === true;
     document.body.classList.toggle('no-glass', solid);
     if (solid) document.body.classList.remove('has-glass');
     tickClock();
     drawTimer();
-    await Promise.all([loadPrayer(), loadWeather(), loadApps(), loadNet()]);
+    await Promise.all([loadPrayer(), loadWeather(), loadApps(), loadNet(), loadStatus()]);
     window.dock.tell('dock-ready');
 
     setInterval(tickClock, 5000);
@@ -389,6 +693,7 @@
     setInterval(drawTimer, 1000);
     setInterval(loadRunning, 5000);
     setInterval(loadNet, 30000);
+    setInterval(loadStatus, 30000);
     setInterval(loadWeather, 10 * 60e3);
     setInterval(loadPrayer, 60e3);
     setInterval(async () => {

@@ -49,14 +49,24 @@ thread_local! {
     static ISLAND_OPEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// It was on screen when the island opened, so it comes back when the island closes.
     static RETURN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// (3.6.0) How much room above the bar the preview popup needs right now. The window grows by
+    /// this much while a popup is open and shrinks back after, so the popup is drawn inside the
+    /// dock's own window and the rest of the screen is untouched.
+    static PEEK: std::cell::Cell<f64> = const { std::cell::Cell::new(0.0) };
 }
 
-/// The height of the dock itself, by the size setting.
+/// The height of the dock itself, by the size setting - and half again for two rows of tiles,
+/// because the bar is as tall as what it holds.
 fn height(f: &Value) -> f64 {
-    match f["dockSize"].as_str().unwrap_or("md") {
+    let one = match f["dockSize"].as_str().unwrap_or("md") {
         "sm" => 64.0,
         "lg" => 98.0,
         _ => 80.0,
+    };
+    if f["dockRows"].as_str() == Some("2") {
+        one * 1.5
+    } else {
+        one
     }
 }
 
@@ -109,7 +119,9 @@ fn place(a: &Rc<RefCell<App>>) {
     // shrank is the wrong place to measure from: the screen's own edge stays put
     let d0 = screen::primary();
     let wa = if crate::dockbar::reserved() { d0.bounds } else { d0.work_area };
-    let h = height(&f) + PAD;
+    // (3.6.0) a preview popup is open: the window reaches up to hold it, and the bar stays put at
+    // the bottom because the extra height only goes upward
+    let h = height(&f) + PAD + PEEK.with(|p| p.get());
     let e = edge(&f);
     let y = if e == "island" { wa.y + UNDER_ISLAND } else { wa.y + wa.height - h - GAP };
     let b = screen::Rect { x: wa.x, y, width: wa.width, height: h };
@@ -118,7 +130,7 @@ fn place(a: &Rc<RefCell<App>>) {
     unsafe {
         let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), px, py, (b.width * d.scale).round() as i32, (b.height * d.scale).round() as i32, SWP_NOACTIVATE);
     }
-    page.event("dock-layout", json!({ "edge": e, "size": f["dockSize"].clone(), "height": height(&f) }));
+    page.event("dock-layout", json!({ "edge": e, "size": f["dockSize"].clone(), "height": height(&f), "peek": PEEK.with(|p| p.get()) }));
     capture(a);
 }
 
@@ -313,7 +325,7 @@ pub fn island_mode(a: &Rc<RefCell<App>>, mode: &str) {
 }
 
 /// Messages from the dock page (dock/preload.js).
-pub fn channel(a: &Rc<RefCell<App>>, channel: &str, _args: &[Value]) -> Option<Value> {
+pub fn channel(a: &Rc<RefCell<App>>, channel: &str, args: &[Value]) -> Option<Value> {
     match channel {
         // the pointer left and the auto-hide time ran out
         "dock-hide" => {
@@ -327,6 +339,42 @@ pub fn channel(a: &Rc<RefCell<App>>, channel: &str, _args: &[Value]) -> Option<V
         }
         // the page reads the same features the island does (the 12/24-hour clock, its own four)
         "features-get" => Some(a.borrow().core.features.get()),
+        // (3.6.0) the bar's own readings: the battery the island already tracks, and the speaker's
+        // volume and mute straight from the device, so the tray never shows a number it invented
+        "dock-status" => {
+            let (pct, ac) = a.borrow().glass.battery;
+            let volume = nova_sys::audio::volume().ok();
+            let muted = nova_sys::audio::muted().unwrap_or(false);
+            Some(json!({ "battery": pct, "charging": ac, "volume": volume, "muted": muted }))
+        }
+        // the speaker in the tray: mute and back. The device's own volume, no second control.
+        "dock-mute" => {
+            let muted = nova_sys::audio::muted().unwrap_or(false);
+            let ok = nova_sys::audio::set_mute(!muted).is_ok();
+            Some(json!({ "ok": ok, "muted": !muted, "volume": nova_sys::audio::volume().ok() }))
+        }
+        // the rocket and the connection in the tray: the island comes down, where its own quick
+        // actions and views are. Hidden first (the tray menu's own show), then shown.
+        "dock-island" => {
+            let mut s = a.borrow_mut();
+            if s.core.user_hidden {
+                s.core.user_hidden = false;
+            }
+            s.core.update_visibility();
+            None
+        }
+        // (3.6.0) the page opens or closes a preview popup: give it the room it asks for, and take
+        // the room back when it closes. Clamped so a bad number can't make a window off-screen.
+        "dock-peek" => {
+            let on = args.first().and_then(|v| v.get("on")).and_then(Value::as_bool).unwrap_or(false);
+            let want = args.first().and_then(|v| v.get("h")).and_then(Value::as_f64).unwrap_or(0.0);
+            let want = if on { want.clamp(0.0, 320.0) } else { 0.0 };
+            if (PEEK.with(|p| p.get()) - want).abs() > 0.5 {
+                PEEK.with(|p| p.set(want));
+                place(a);
+            }
+            Some(json!({ "peek": PEEK.with(|p| p.get()) }))
+        }
         // the page asks where it is and how big, in case it loaded after a change
         "dock-state" => {
             let f = a.borrow().core.features.get();

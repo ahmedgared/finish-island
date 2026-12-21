@@ -7,50 +7,142 @@
 </head>
 <body class="bottom md">
   <div id="dock" role="toolbar" aria-label="الرصيف">
-    <!-- the widgets: clock, next prayer, the timer, the weather -->
-    <div class="pill" id="p-widgets">
+    <!-- (3.6.0) one bar, the way the reference draws it. Read right to left: the two commands, his
+         apps, the widgets, the tray. The groups are inside the one surface, so it reads as a bar
+         and not as three floating pills. -->
+    <div class="bar" id="bar">
       <canvas class="bd" aria-hidden="true"></canvas>
       <div class="tint" aria-hidden="true"></div>
-      <div class="w clock">
-        <div class="col"><b id="d-time"></b><span id="d-date"></span></div>
-      </div>
-      <div class="sep"></div>
-      <div class="w prayer" id="w-prayer" title="">
-        <div class="ring" id="d-ring"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></div>
-        <div class="col"><b id="d-pr-name"></b><span id="d-pr-left"></span></div>
-      </div>
-      <div class="sep"></div>
-      <div class="w timer" id="w-timer" title="اضغط للبدء أو الإيقاف · كليك يمين للتصفير">
-        <div class="ring tea" id="d-tring"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
-        <div class="col"><b id="d-timer">25:00</b><span>مؤقت</span></div>
-      </div>
-      <div class="sep"></div>
-      <div class="w wx" id="w-wx" hidden>
-        <div class="col"><b id="d-wx"></b><span id="d-wx-name"></span></div>
-      </div>
-    </div>
 
-    <!-- his apps: the pinned ones, the open ones first, dragged into his own order -->
-    <div class="pill" id="p-apps">
-      <canvas class="bd" aria-hidden="true"></canvas>
-      <div class="tint" aria-hidden="true"></div>
-      <div class="tiles" id="tiles"></div>
-    </div>
-
-    <!-- the tray: the connection, and Settings -->
-    <div class="pill" id="p-tray">
-      <canvas class="bd" aria-hidden="true"></canvas>
-      <div class="tint" aria-hidden="true"></div>
-      <div class="tray">
-        <button class="ico" id="t-net" title="الاتصال" aria-label="الاتصال">
-          <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8 16a6 6 0 0 1 8 0"/><circle cx="12" cy="19" r="1"/></svg>
+      <!-- the start of the bar: the island's quick actions, and Settings -->
+      <div class="grp g-cmd">
+        <button class="ico flat" id="t-quick" title="الأوامر السريعة · افتح الجزيرة" aria-label="الأوامر السريعة">
+          <svg viewBox="0 0 24 24"><path d="M12 3c3 2 4.5 5 4.5 8.5 0 2-1 3.6-2 4.6h-5c-1-1-2-2.6-2-4.6C7.5 8 9 5 12 3Z"/><path d="M9.6 16.2 8 21l3.2-1.6M14.4 16.2 16 21l-3.2-1.6"/><circle cx="12" cy="10" r="1.6"/></svg>
         </button>
         <button class="ico" id="t-set" title="الإعدادات" aria-label="الإعدادات">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.5-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.5l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/></svg>
         </button>
       </div>
+
+      <div class="sep"></div>
+
+      <!-- his apps: the pinned ones, the open ones first, dragged into his own order -->
+      <div class="grp g-apps"><div class="tiles" id="tiles"></div></div>
+
+      <!-- the countdown, only while one is running -->
+      <div class="w timer" id="w-timer" hidden title="اضغط للبدء أو الإيقاف · كليك يمين للتصفير">
+        <div class="ring tea" id="d-tring"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+        <div class="col"><b id="d-timer">25:00</b><span>مؤقت</span></div>
+      </div>
+
+      <div class="sep"></div>
+
+      <!-- the next prayer: its name and the countdown to it, with the line that fills between two -->
+      <div class="w prayer" id="w-prayer">
+        <div class="glyph"><svg viewBox="0 0 24 24"><path d="M6 20v-6.6M18 20v-6.6"/><path d="M8.6 20v-3.9a3.4 3.4 0 0 1 6.8 0V20"/><path d="M12 4.4c1.6 1.3 2.4 2.6 2.4 4H9.6c0-1.4.8-2.7 2.4-4Z"/><path d="M3.4 20h17.2"/></svg></div>
+        <div class="col">
+          <span id="d-pr-name"></span>
+          <b id="d-pr-left" class="num"></b>
+          <div class="pbar"><i id="d-pr-bar"></i></div>
+        </div>
+      </div>
+
+      <!-- the weather, in the place the app resolved -->
+      <div class="w wx" id="w-wx" hidden>
+        <div class="glyph"><svg id="d-wx-ico" viewBox="0 0 24 24"></svg></div>
+        <div class="col">
+          <b id="d-wx"></b>
+          <span id="d-wx-name"></span>
+          <span id="d-wx-city"></span>
+        </div>
+      </div>
+
+      <div class="sep"></div>
+
+      <!-- the clock and the Arabic date -->
+      <div class="w clock">
+        <div class="col"><b id="d-time"></b><span id="d-date"></span></div>
+        <div class="glyph"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
+      </div>
+
+      <div class="sep"></div>
+
+      <!-- the tray: the island, the connection, the speaker, the battery -->
+      <div class="grp tray">
+        <button class="ico flat" id="t-hide" title="إخفاء الرصيف" aria-label="إخفاء الرصيف">
+          <svg viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></svg>
+        </button>
+        <button class="ico flat" id="t-net" title="الاتصال" aria-label="الاتصال">
+          <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8 16a6 6 0 0 1 8 0"/><circle cx="12" cy="19" r="1"/></svg>
+        </button>
+        <button class="ico flat" id="t-vol" title="الصوت" aria-label="الصوت">
+          <svg viewBox="0 0 24 24"><path d="M11 5 6.6 9H3v6h3.6L11 19V5Z"/><path class="wave" d="M15 9.4a3.6 3.6 0 0 1 0 5.2"/><path class="wave far" d="M17.6 7a7 7 0 0 1 0 10"/><path class="cross" d="m15 9.6 5 4.8M20 9.6l-5 4.8"/></svg>
+        </button>
+        <div class="batt" id="d-batt" title="البطارية">
+          <svg viewBox="0 0 26 14"><rect x="1" y="1.6" width="20" height="10.8" rx="3"/><path d="M23 5.4v3.2"/></svg>
+          <i id="d-batt-fill"></i>
+          <span id="d-batt-pct">—</span>
+        </div>
+      </div>
     </div>
   </div>
+
+  <!-- (3.6.0) «خيارات الرصيف»: right-click the bar and the panel opens above it. Everything in it
+       is written straight to the app's own settings, so Settings and this panel never disagree. -->
+  <div class="opts" id="opts" hidden role="dialog" aria-label="خيارات الرصيف">
+    <div class="opts-head">
+      <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M20 17h0"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg>
+      <b>خيارات الرصيف</b>
+    </div>
+
+    <div class="opt">
+      <span>إخفاء تلقائي</span>
+      <button type="button" class="sw" id="o-hide" role="switch" aria-checked="true"><i></i></button>
+    </div>
+
+    <div class="opt col-opt">
+      <span>الصفوف</span>
+      <div class="seg" id="o-rows"><button type="button" data-v="1">صف واحد</button><button type="button" data-v="2">صفّين</button></div>
+    </div>
+
+    <div class="opt col-opt">
+      <span>الشفافية</span>
+      <input type="range" id="o-alpha" min="35" max="100" step="5" value="100" aria-label="الشفافية">
+    </div>
+
+    <div class="opt col-opt">
+      <span>الحجم</span>
+      <div class="seg" id="o-size"><button type="button" data-v="sm">صغير</button><button type="button" data-v="md">متوسط</button><button type="button" data-v="lg">كبير</button></div>
+    </div>
+
+    <div class="opts-add">
+      <span class="add-title">إضافات</span>
+      <div class="chips" id="o-widgets">
+        <button type="button" data-w="clock">الساعة</button>
+        <button type="button" data-w="prayer">الصلاة</button>
+        <button type="button" data-w="weather">الطقس</button>
+        <button type="button" data-w="timer">المؤقت</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- (3.6.0) the preview popup: what the pointer finds when it rests on a tile. The app's own
+       windows, each with a picture of itself, and the three things he asked for under them. -->
+  <div class="prev" id="prev" hidden role="dialog" aria-label="نوافذ التطبيق">
+    <div class="prev-card">
+      <div class="prev-head">
+        <b id="prev-name"></b>
+        <span class="chip" id="prev-count"></span>
+      </div>
+      <div class="prev-list" id="prev-list"></div>
+      <div class="prev-acts">
+        <button type="button" data-act="pin"><svg viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M8.5 3h7l-1 5 3 3.5h-11l3-3.5-1-5Z"/><path d="M12 11.5V17"/></svg>تثبيت</button>
+        <button type="button" data-act="min"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>تصغير</button>
+        <button type="button" data-act="focus"><svg viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 12 12"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>فتح</button>
+      </div>
+    </div>
+  </div>
+
   <script src="../views/lg33.js"></script>
   <script src="dock.js"></script>
 </body>

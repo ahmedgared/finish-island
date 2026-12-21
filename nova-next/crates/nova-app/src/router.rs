@@ -683,6 +683,25 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             });
             Value::Null
         }
+        // (3.6.0) the dock's preview popup: the app's windows with a picture of each, then the one
+        // window picked (or all of them put down). Drawing a window takes as long as it takes, so
+        // both go on a worker and the answer comes back on the page's own id.
+        "apps-windows" => {
+            let a = app.borrow().apps.clone();
+            let app_id = arg0.as_str().unwrap_or("").to_string();
+            later(app, id, move || a.windows(&app_id));
+            return;
+        }
+        "apps-window" => {
+            let a = app.borrow().apps.clone();
+            let app_id = arg0.as_str().unwrap_or("").to_string();
+            let h = args.get(1).and_then(Value::as_i64).unwrap_or(0);
+            let act = args.get(2).and_then(Value::as_str).unwrap_or("focus").to_string();
+            std::thread::spawn(move || {
+                a.window_action(&app_id, h as isize, &act);
+            });
+            Value::Null
+        }
         "apps-launch" => {
             let a = app.borrow().apps.clone();
             let fresh = args.get(1).and_then(Value::as_bool).unwrap_or(false);
