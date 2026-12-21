@@ -1218,11 +1218,21 @@ setInterval(() => {
 // ---------------- clock ----------------
 function tickClock() {
   const d = new Date();
-  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  // (3.3.111) the setting decides, not a copy of it: Settings › General › Time format writes
+  // "clock24", and time-format.js keeps its own flag for every page. The flag could still be
+  // showing the old choice when the pill drew (the closed pill read 21:57 with 12-hour set), so
+  // the pill tells the formatter what the setting is before it writes the time.
+  const h24 = state.features?.clock24 === true;
+  if (window.novaClock24) window.novaClock24(h24);
+  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: !h24 });
   const date = d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
   $('#x-clock').textContent = $('#i-time').textContent = time;
   $('#x-date').textContent = $('#i-date').textContent = date;
-  $('#v-time').textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  // the narrow island: 12 hours keeps its width by dropping ص / م, so it reads 9:57, never 21:57
+  $('#v-time').textContent = h24
+    ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
+    : new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit', hour12: true })
+        .formatToParts(d).filter((p) => p.type !== 'dayPeriod').map((p) => p.value).join('').trim();
   $('#v-day').textContent = d.toLocaleDateString([], { weekday: 'short', day: 'numeric' });
 }
 tickClock();
