@@ -104,7 +104,7 @@ pub fn set_features(app: &Rc<RefCell<App>>, patch: &Value) {
         let s = app.borrow();
         s.glass.island_features(&s.core.features)
     };
-    (app.borrow().core.send)("features", f);
+    (app.borrow().core.send)("features", f.clone());
     // (3.4.0) the dock shows the same features: the same theme, the same 12/24 clock, one timer
     crate::dock::features_event(&f);
     {
