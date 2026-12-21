@@ -68,11 +68,47 @@ fn edge(f: &Value) -> &'static str {
     }
 }
 
+/// The dock's window, once it has been made.
+pub fn hwnd() -> Option<HWND> {
+    WIN.with(|w| w.borrow().as_ref().map(|w| w.hwnd))
+}
+
+/// (3.5.0) The strip the dock takes when it is the taskbar: the screen's own bottom edge, as tall
+/// as the dock's window, in physical pixels.
+fn strip(a: &Rc<RefCell<App>>) -> Option<RECT> {
+    let f = a.borrow().core.features.get();
+    let d = screen::primary();
+    let b = d.bounds;
+    let top = b.y + b.height - (height(&f) + PAD) - GAP;
+    let (l, t) = d.to_phys(b.x, top);
+    let (r, _) = d.to_phys(b.x + b.width, top);
+    let (_, bot) = d.to_phys(b.x, b.y + b.height);
+    Some(RECT { left: l, top: t, right: r, bottom: bot })
+}
+
+/// (3.5.0) The dock as the taskbar, on or off. The strip follows the settings, not the dock's
+/// visibility: it stays taken while the island has the dock out of sight, so windows do not jump
+/// every time the island opens.
+fn sync_bar(a: &Rc<RefCell<App>>) {
+    let f = a.borrow().core.features.get();
+    let want = f["dockOn"].as_bool().unwrap_or(true) && f["dockTaskbar"].as_bool().unwrap_or(false) && edge(&f) == "bottom";
+    if !want {
+        crate::dockbar::restore();
+        return;
+    }
+    if let Some(r) = strip(a) {
+        crate::dockbar::take(r);
+    }
+}
+
 /// Where the window sits, and what the page is told about it.
 fn place(a: &Rc<RefCell<App>>) {
     let Some((hwnd, page)) = WIN.with(|w| w.borrow().as_ref().map(|w| (w.hwnd, w.page.clone()))) else { return };
     let f = a.borrow().core.features.get();
-    let wa = screen::primary().work_area;
+    // (3.5.0) when the dock is the taskbar it owns the bottom strip, and the work area it just
+    // shrank is the wrong place to measure from: the screen's own edge stays put
+    let d0 = screen::primary();
+    let wa = if crate::dockbar::reserved() { d0.bounds } else { d0.work_area };
     let h = height(&f) + PAD;
     let e = edge(&f);
     let y = if e == "island" { wa.y + UNDER_ISLAND } else { wa.y + wa.height - h - GAP };
@@ -198,6 +234,7 @@ pub fn show(a: &Rc<RefCell<App>>) {
             return;
         }
     }
+    sync_bar(a);
     place(a);
     WIN.with(|w| {
         if let Some(w) = w.borrow_mut().as_mut() {
@@ -239,9 +276,11 @@ pub fn toggle(a: &Rc<RefCell<App>>) {
 /// A setting that decides where or how big the dock is has changed.
 pub fn apply(a: &Rc<RefCell<App>>) {
     if !a.borrow().core.features.bool("dockOn") {
+        crate::dockbar::restore();
         hide();
         return;
     }
+    sync_bar(a);
     if visible() {
         place(a);
     }

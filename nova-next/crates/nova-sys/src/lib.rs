@@ -5,6 +5,7 @@
 //!   toggle | next | prev | seek <sec> | vol <0-1> | mute | bright <0-100>
 //!   | pauseapp <appId> | playapp <appId> | seekapp <appId> <sec>
 //! A line goes out right after a command, so the island sees the effect at once.
+pub mod appbar;
 pub mod apps;
 pub mod art;
 pub mod appwin;

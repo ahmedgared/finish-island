@@ -17,6 +17,7 @@ mod btscan;
 mod bus;
 mod core;
 mod dock;
+mod dockbar;
 mod files;
 mod game;
 mod glass;
@@ -214,6 +215,14 @@ const APP_NOTIFY_JS: &str = r#"(n => {
 static WAKE: std::sync::OnceLock<Arc<dyn Fn() + Send + Sync>> = std::sync::OnceLock::new();
 
 fn main() {
+    // (3.5.0) the watchdog's own run: it waits for the app to end and puts the Windows taskbar back
+    // if the app did not get the chance - a crash, a kill, or the updater restarting it
+    if let Some(i) = std::env::args().position(|a| a == "--restore-taskbar") {
+        let rest: Vec<String> = std::env::args().skip(i + 1).collect();
+        let pid = rest.first().and_then(|s| s.parse().ok()).unwrap_or(0);
+        let prior = rest.get(1).map(|s| s == "1").unwrap_or(false);
+        dockbar::guard(pid, prior);
+    }
     // a failure must never be silent: a panic (panic=abort) or a startup error goes to nova.log and
     // to a message on screen, so a PC where the island doesn't appear tells us why
     std::panic::set_hook(Box::new(|info| {
@@ -498,6 +507,8 @@ extern "system" fn wndproc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 tray::remove(h);
                 // (3.3.50) never leave the taskbar tinted by an app that is gone
                 let _ = nova_sys::taskbar_theme::restore();
+                // (3.5.0) and never leave it on auto-hide, or the bottom strip taken
+                crate::dockbar::restore();
                 PostQuitMessage(0);
             }
             _ => {}
@@ -594,7 +605,7 @@ pub fn features_changed(a: &Rc<RefCell<App>>, before: &Value) {
     // (3.4.0) the dock's own four settings: on or off, which edge, and how big, applied at once
     {
         let now = a.borrow().core.features.get();
-        if now["dockOn"] != before["dockOn"] || now["dockEdge"] != before["dockEdge"] || now["dockSize"] != before["dockSize"] {
+        if now["dockOn"] != before["dockOn"] || now["dockEdge"] != before["dockEdge"] || now["dockSize"] != before["dockSize"] || now["dockTaskbar"] != before["dockTaskbar"] {
             crate::dock::apply(a);
         }
     }
@@ -766,6 +777,9 @@ fn run() -> Result<(), String> {
     }
     let dir = data_dir();
     nova_core::log::init(dir.clone(), &format!("start {} webview2 ({})", env!("CARGO_PKG_VERSION"), if startup::store() { "store" } else { "direct" }));
+    // (3.5.0) a run that starts and finds the guard's marker knows the last one did not put the
+    // Windows taskbar back: put it back before anything else happens
+    dockbar::heal_on_start();
     // one running copy: a second launch only brings the island forward
     if mock.is_none() && !startup::first_instance(if startup::installed() { "single" } else { "dev" }) {
         // the island window shows up a moment after the copy starts; a copy that never made one

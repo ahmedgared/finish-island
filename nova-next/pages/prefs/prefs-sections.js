@@ -37,6 +37,9 @@
     'Small': 'صغير',
     'Medium': 'وسط',
     'Large': 'كبير',
+    'Be the taskbar': 'يكون هو التاسك بار',
+    'Takes the bottom edge: the strip is reserved so maximised windows stop above it, and the Windows taskbar goes on auto-hide. Bottom edge only. Off by default.': 'بياخد حرف الشاشة: بيحجز شريط تحته فالنوافذ الكبيرة بتقف فوقه، وتاسك بار ويندوز بيتحول لإخفاء تلقائي. لما يكون تحت بس. مقفول في الأصل.',
+    'Turning "Be the taskbar" off puts the Windows taskbar back exactly as it was, and the screen space with it.': 'لما تقفل «يكون هو التاسك بار» تاسك بار ويندوز بيرجع زي ما كان بالظبط، والمساحة اللي كان واخدها كمان.',
     'Ctrl+Alt+D shows or hides the dock. Drag a tile to move it: the order is kept.': 'Ctrl+Alt+D يظهر أو يخفي الرصيف. اسحب المربع تحرّكه: الترتيب بيتحفظ.',
     'Games': 'الألعاب',
     'Game mode': 'وضع الألعاب',
@@ -612,12 +615,18 @@
     c1.append(segRow('Which apps', 'What the tiles hold', 'dockApps', features.dockApps, [['openFirst', 'Open first'], ['open', 'Open only'], ['all', 'Every pinned app']]));
     c1.append(sw('dockAutoHide', 'Hide by itself', 'It goes away 2.5 s after the pointer leaves it, and never while you are on it', features.dockAutoHide !== false));
     c1.append(segRow('Size', 'The height of the dock and its tiles', 'dockSize', features.dockSize, [['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']]));
+    // (3.5.0) the dock as the taskbar: off by default, and only for the bottom edge
+    c1.append(sw('dockTaskbar', 'Be the taskbar', 'Takes the bottom edge: the strip is reserved so maximised windows stop above it, and the Windows taskbar goes on auto-hide. Bottom edge only. Off by default.', features.dockTaskbar === true));
     g1.append(c1);
     page.append(g1);
 
     const p = document.createElement('p');
     p.className = 'note';
     put(p, 'Ctrl+Alt+D shows or hides the dock. Drag a tile to move it: the order is kept.');
+    const p2 = document.createElement('p');
+    p2.className = 'note';
+    put(p2, 'Turning "Be the taskbar" off puts the Windows taskbar back exactly as it was, and the screen space with it.');
+    page.append(p2);
     page.append(p);
 
     content.append(page);
