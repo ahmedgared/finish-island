@@ -30,10 +30,11 @@ pub const WIDGETS: &[(&str, &str, &str, layout::Slot)] = &[
     ("focus", "مؤقت التركيز", "Focus timer", layout::Slot::Small),
     ("water", "زجاجة الماء", "Water bottle", layout::Slot::Small),
     ("pulse", "نبض الجهاز", "PC pulse", layout::Slot::Wide),
+    ("weather", "الطقس", "Weather", layout::Slot::Small),
 ];
 
 /// The widgets people can use now (all of them); one left out shows as "coming soon".
-pub const READY: &[&str] = &["prayer", "prayers", "sun", "hijri", "day", "dates", "month", "tasks", "tasbih", "moon", "focus", "water", "pulse"];
+pub const READY: &[&str] = &["prayer", "prayers", "sun", "hijri", "day", "dates", "month", "tasks", "tasbih", "moon", "focus", "water", "pulse", "weather"];
 /// The ready groups can be used too.
 pub const GROUPS_READY: bool = true;
 
@@ -60,6 +61,7 @@ pub fn face(name: &str, dir: &Path, store: &Store) -> Option<Box<dyn Face>> {
     let cache = || json("prayer-cache.json");
     Some(match name {
         "prayer" => Box::new(NextPrayer::new(cache())),
+        "weather" => Box::new(crate::weather_face::WeatherCard::new(json("weather-cache.json"))),
         "prayers" => Box::new(PrayerRow::new(cache())),
         "sun" => Box::new(SunPath::new(cache())),
         "hijri" => Box::new(HijriDate::new(cache())),

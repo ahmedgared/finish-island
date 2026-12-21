@@ -11,4 +11,5 @@ pub mod preview;
 pub mod state;
 pub mod taskbar;
 pub mod tool_faces;
+pub mod weather_face;
 pub mod widget;
