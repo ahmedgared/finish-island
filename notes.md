@@ -1,3 +1,23 @@
+## 3.6.6 — نسخة مستقرة / stable
+
+**كارتة المعاينة بقت ثابتة: بتظهر وانت على المربع، وبتقعد طول ما انت عليه أو على الكارتة نفسها، وما بتروحش غير لما تسيبهم فعلًا.**
+
+السبب إن الكارتة لما كانت بتفتح، التطبيق كان بيكبّر نافذة الرصيف عشان ياخدلها مكان — والنافذة بتتحرك تحت إيدك، فالصفحة كانت بتفكر إنك سبت المربع، تقفل الكارتة، النافذة ترجع تصغر، إيدك تبقى على المربع تاني، تفتح… فتفضل تظهر وتختفي.
+
+دلوقتي: الصفحة بتتابع مكان المؤشر، وقبل ما تقفل أي حاجة بتشوف إيه اللي تحت المؤشر فعلاً — لو المربع أو الكارتة أو الشريط نفسه، بتفضل مفتوحة. والخروج من المربع بقى له مهلة قصيرة (٤٢٠ مللي) فلو عديت من مربع لمربع جنبه ما بيحصلش رعشة. واختفاء الشريط التلقائي ممنوع يشتغل طول ما في حاجة مفتوحة، والعداد بيبدأ من جديد مع أي تغيير.
+
+---
+
+## 3.6.6 — stable
+
+**The preview card is steady now: it opens on the tile, stays while the pointer is on the tile or on the card, and only goes when he really leaves both.**
+
+The cause: opening the card made the app give the dock's window more room, and that moves the bar under the pointer. The page read the move as "he left the tile", closed the card, the window shrank back, the pointer was over the tile again, the card reopened - so it appeared and disappeared in a loop.
+
+Now the page follows the pointer and, before closing anything, looks at what is actually under it: the tile, the card or the bar itself keeps the card open. Leaving a tile now has a short grace period (420 ms), so moving between two adjacent tiles never strobes. And the dock's auto-hide cannot fire while anything of ours is open; its countdown restarts on every change.
+
+---
+
 ## 3.6.5 — نسخة مستقرة / stable
 
 **الشكل اتظبط على المرجع: أبيض تقريبًا، نص أسود، وبيتسع الشاشة.**

@@ -85,6 +85,9 @@
   let overBar = false;
   let overPrev = false;
   let overOpts = false;
+  // (3.6.6) the tile the pointer is resting on, and how long a leave waits before it counts
+  let hoverTile = null;
+  const GRACE = 420;
 
   const pad = (n) => String(n).padStart(2, '0');
 
@@ -385,21 +388,27 @@
         d.className = 'dot';
         b.append(d);
       }
-      // (3.6.0) resting on a tile shows the app's windows; a short wait, so passing over the bar
-      // does not open one popup after another
+      // (3.6.6) resting on a tile shows the app's windows; a short wait, so passing over the bar
+      // does not open one popup after another. Leaving a tile only arms a grace period: opening
+      // the popup makes the app give the window more room, which moves the bar under the pointer,
+      // so a mouseleave on its own is not proof that he left - it used to open, close and reopen.
       b.addEventListener('mouseenter', () => {
+        hoverTile = b;
         clearTimeout(prevTimer);
         clearTimeout(prevHide);
+        armAutoHide();
         prevTimer = setTimeout(() => {
           // one panel at a time: the options panel gives its room to the preview
           closeOpts();
-          if (document.body.contains(b)) openPrev(a, b);
+          if (document.body.contains(b) && (hoverTile === b || hoverTile === null)) openPrev(a, b);
         }, 260);
       });
       b.addEventListener('mouseleave', () => {
+        if (hoverTile === b) hoverTile = null;
         clearTimeout(prevTimer);
         clearTimeout(prevHide);
-        prevHide = setTimeout(closePrev, 200);
+        // the pointer may already be inside the popup this tile just opened: that is not leaving
+        prevHide = setTimeout(keepOrClose, GRACE);
       });
       b.addEventListener('click', () => window.dock.tell('apps-launch', a.id));
       b.addEventListener('contextmenu', (e) => {
@@ -567,6 +576,40 @@
   let prevHide = 0;
   const PEEK = 232;
 
+  // (3.6.6) The hover state is the pointer's, not the window's. Giving the popup its room resizes
+  // the dock's window, which moves the bar under the pointer and fires mouseleave even though he
+  // never moved. So: track the pointer, look at what is really under it before closing anything,
+  // and give leaving a grace period so moving between two tiles never strobes.
+  const pointer = { x: -1, y: -1 };
+  document.addEventListener(
+    'pointermove',
+    (e) => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+    },
+    { passive: true }
+  );
+  function underPointer() {
+    if (pointer.x < 0 || pointer.y < 0) return 'unknown';
+    const el = document.elementFromPoint(pointer.x, pointer.y);
+    if (!el) return 'none';
+    if (prev.contains(el)) return 'prev';
+    if (el.closest && el.closest('.tile')) return 'tile';
+    if (el.closest && el.closest('#dock')) return 'bar';
+    return 'other';
+  }
+  // close only when the pointer is on none of ours; anything else keeps the popup where it is
+  function keepOrClose() {
+    if (prev.hidden) return;
+    const u = underPointer();
+    if (u === 'prev' || u === 'tile' || u === 'bar' || u === 'unknown') {
+      // still on something of ours: look again in a moment, in case it leaves without an event
+      prevHide = setTimeout(keepOrClose, GRACE);
+      return;
+    }
+    closePrev();
+  }
+
   async function openPrev(a, tile) {
     if (!a) return;
     // the room first: the popup lives inside the dock's window, which is only as tall as the bar
@@ -728,10 +771,11 @@
 
   prev.addEventListener('mouseenter', () => {
     clearTimeout(prevHide);
+    armAutoHide();
   });
   prev.addEventListener('mouseleave', () => {
     clearTimeout(prevHide);
-    prevHide = setTimeout(closePrev, 220);
+    prevHide = setTimeout(keepOrClose, GRACE);
   });
   prev.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
@@ -885,7 +929,9 @@
   // the dock went away (or lost its popup's room): the popup goes with it
   listen('dock-layout', (d) => {
     if (d && !d.peek) {
-      closePrev();
+      // the window shrinking back is not the pointer leaving: only close what he is not on
+      const u = underPointer();
+      if (u !== 'prev' && u !== 'tile' && u !== 'bar') closePrev();
       closeAll();
     }
   });
