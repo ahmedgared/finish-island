@@ -1,139 +1,200 @@
-/* (3.6.0) The dock is one bar now, the way the reference draws it: a single glass strip holding
-   everything, with a hairline between the groups instead of a gap between three pills. Read right
-   to left in Arabic: the two commands, his apps, the widgets, the tray. The size setting moves the
-   same numbers it always did, so nothing here needs a second rule per size. */
-:root { --h: 80px; --tile: 46px; --b: 15px; --s: 11px; --r: 26px; --ico: 21px; --gap: 8px; }
-body.sm { --h: 64px; --tile: 38px; --b: 13px; --s: 10px; --r: 22px; --ico: 17px; --gap: 6px; }
-body.lg { --h: 98px; --tile: 54px; --b: 17px; --s: 12px; --r: 30px; --ico: 24px; --gap: 10px; }
+/* (3.6.4) The reference's own shape: three separate pills with a gap between them - the widgets,
+   his apps, the tray - light glass over the wallpaper, generous corners, the widget text small and
+   light, and icon-only tiles with a dot under the ones that are running. */
+:root { --h: 72px; --tile: 40px; --b: 13px; --s: 11px; --r: 22px; --ico: 20px; --gap: 7px; --pgap: 14px; --px: 14px; }
+body.sm { --h: 58px; --tile: 32px; --b: 12px; --s: 10px; --r: 18px; --ico: 17px; --gap: 5px; --pgap: 10px; --px: 11px; }
+body.lg { --h: 88px; --tile: 48px; --b: 15px; --s: 12px; --r: 26px; --ico: 23px; --gap: 9px; --pgap: 18px; --px: 17px; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
   height: 100%; background: transparent; overflow: hidden;
-  font-family: "Segoe UI", "Noto Naskh Arabic", "Noto Sans Arabic", system-ui, sans-serif;
-  color: #fff; user-select: none; cursor: default;
+  font-family: "Segoe UI Variable Text", "Segoe UI", "Noto Sans Arabic", system-ui, sans-serif;
+  color: #2c3138; user-select: none; cursor: default;
 }
 #dock {
   position: fixed; left: 0; right: 0; display: flex; align-items: center; justify-content: center;
   direction: rtl; padding: 0 12px;
 }
-body.bottom #dock { bottom: 14px; }
-body.island #dock { top: 14px; }
+body.bottom #dock { bottom: 12px; }
+body.island #dock { top: 12px; }
 
-/* ---- the one surface ---- */
+/* ---- the bar: a row of separate pills, left to right the way the reference draws them ---- */
 .bar {
+  display: flex; align-items: center; gap: var(--pgap);
+  direction: ltr; height: var(--h);
+}
+
+/* one pill: the glass is the capture underneath, the white wash is what keeps the text dark and
+   readable over any wallpaper - the same trick the island's own card uses, only light */
+.pill {
   position: relative; overflow: hidden; isolation: isolate;
   clip-path: inset(0 round var(--r));
   display: flex; align-items: center; gap: var(--gap);
-  height: var(--h); padding: 0 calc(var(--gap) + 2px); border-radius: var(--r);
-  /* the surface is the capture, not a colour: the tint below is only what keeps the text readable
-     over a bright wallpaper, the way the island's own card does it */
-  background: rgba(14, 20, 30, 0.18);
+  height: var(--h); padding: 0 var(--px); border-radius: var(--r);
+  background: rgba(255, 255, 255, 0.42);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
-    inset 1px 1.5px 0 rgba(255, 255, 255, 0.30),
-    0 14px 40px rgba(0, 0, 0, 0.34);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 10px 26px rgba(20, 28, 40, 0.16),
+    0 2px 6px rgba(20, 28, 40, 0.08);
+  direction: rtl;
 }
 .grp { flex: 0 0 auto; display: flex; align-items: center; gap: var(--gap); }
-.sep { flex: 0 0 auto; width: 1px; height: calc(var(--h) * 0.46); background: rgba(255, 255, 255, 0.16); }
 
-/* ---- a widget: the clock, the prayer, the weather, the timer ---- */
+/* ---- a widget: the clock, the next prayer, the weather, the timer ---- */
 .w {
-  flex: 0 0 auto; position: relative; display: flex; align-items: center; gap: 9px;
-  height: calc(var(--h) - 16px); padding: 0 12px; border-radius: calc(var(--r) - 9px);
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  white-space: nowrap;
+  flex: 0 0 auto; position: relative; display: flex; align-items: center; gap: 8px;
+  padding: 0 2px; white-space: nowrap;
 }
 .w[hidden] { display: none; }
-.col { flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 2px; white-space: nowrap; }
-.w b { font-size: var(--b); font-weight: 700; line-height: 1.35; }
-.w b.num { font-variant-numeric: tabular-nums; letter-spacing: 0.3px; }
-.w span { font-size: var(--s); opacity: 0.7; line-height: 1.4; }
-.glyph { flex: 0 0 auto; width: var(--ico); height: var(--ico); display: grid; place-items: center; opacity: 0.92; }
-.glyph svg { width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.col { flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 1px; white-space: nowrap; }
+.w b { font-size: var(--b); font-weight: 600; line-height: 1.25; color: #262b31; letter-spacing: 0.1px; }
+.w b.num { font-variant-numeric: tabular-nums; }
+.w span { font-size: var(--s); font-weight: 400; color: #6f767f; line-height: 1.3; }
+.w span.num { font-variant-numeric: tabular-nums; }
 
-.clock { min-width: calc(var(--h) * 1.5); }
-.clock b { font-size: calc(var(--b) + 5px); line-height: 1.2; font-variant-numeric: tabular-nums; }
-.clock .col { gap: 3px; }
-.prayer .col { gap: 3px; }
-.prayer b { font-size: calc(var(--b) + 2px); }
+.clock { padding-inline-start: 4px; }
+.clock b { font-size: calc(var(--b) + 7px); font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -0.2px; }
+.clock .col { gap: 2px; }
+.prayer .col, .wx .col { gap: 2px; }
+.prayer b { font-size: calc(var(--b) + 1px); }
 /* the line that fills between the two prayers, the reference's own progress line */
-.pbar { width: 100%; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.16); overflow: hidden; margin-top: 2px; }
-.pbar i { display: block; height: 100%; width: 0%; border-radius: 2px; background: linear-gradient(90deg, #60a5fa, #93c5fd); transition: width 0.9s linear; }
-.wx .col { gap: 1px; }
-.wx b { font-size: calc(var(--b) + 4px); }
+.pbar { width: 100%; height: 3px; border-radius: 2px; background: rgba(30, 40, 55, 0.12); overflow: hidden; margin-top: 3px; }
+.pbar i { display: block; height: 100%; width: 0%; border-radius: 2px; background: #2f9e8f; transition: width 0.9s linear; }
 
-.ring { position: relative; width: calc(var(--tile) - 14px); height: calc(var(--tile) - 14px); display: grid; place-items: center; flex: 0 0 auto; }
-.ring::before {
+/* the prayer's own ring: it fills toward the next prayer, the way the reference's does */
+.ring { position: relative; width: calc(var(--h) * 0.52); height: calc(var(--h) * 0.52); display: grid; place-items: center; flex: 0 0 auto; }
+.ring svg { width: 100%; height: 100%; fill: none; stroke: #2f9e8f; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; position: relative; z-index: 2; }
+.ring.pr::before {
   content: ""; position: absolute; inset: 0; border-radius: 50%;
-  background: conic-gradient(#4ade80 var(--p, 0turn), rgba(255, 255, 255, 0.14) var(--p, 0turn));
-  -webkit-mask: radial-gradient(circle, transparent 61%, #000 62%);
-  mask: radial-gradient(circle, transparent 61%, #000 62%);
+  background: conic-gradient(#2f9e8f var(--p, 0turn), rgba(47, 158, 143, 0.16) var(--p, 0turn));
+  -webkit-mask: radial-gradient(circle, transparent 74%, #000 75%);
+  mask: radial-gradient(circle, transparent 74%, #000 75%);
 }
-.ring.tea::before { background: conic-gradient(#fbbf24 var(--p, 0turn), rgba(255, 255, 255, 0.14) var(--p, 0turn)); }
-.ring svg { width: 55%; height: 55%; fill: none; stroke: #e8eef7; stroke-width: 1.6; stroke-linecap: round; }
+.ring.pr::after { content: ""; position: absolute; inset: 22%; border-radius: 50%; background: rgba(47, 158, 143, 0.10); z-index: 1; }
 
-/* ---- app tiles: the real icon when Windows gives one, the first letter otherwise ---- */
-.tiles { display: flex; align-items: center; gap: 7px; }
-.tile {
-  position: relative; width: var(--tile); height: var(--tile); border-radius: calc(var(--tile) * 0.28);
-  display: grid; place-items: center; border: 0; padding: 0; cursor: pointer;
-  background: rgba(255, 255, 255, 0.10);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 3px 10px rgba(0, 0, 0, 0.26);
+/* the timer's own ring, amber, with the progress drawn on it */
+.ring.tea::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(#d98324 var(--p, 0turn), rgba(30, 40, 55, 0.12) var(--p, 0turn));
+  -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%);
+  mask: radial-gradient(circle, transparent 62%, #000 63%);
+}
+.ring.tea svg { width: 52%; height: 52%; stroke: #a86a1e; }
+
+/* the weather: a rounded tile of its own for the glyph, the condition in words, the place under it */
+.wx-ico {
+  flex: 0 0 auto; width: calc(var(--h) * 0.56); height: calc(var(--h) * 0.56); border-radius: calc(var(--h) * 0.18);
+  display: grid; place-items: center; background: linear-gradient(160deg, rgba(90, 150, 210, 0.22), rgba(240, 200, 140, 0.22));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+.wx-ico svg { width: 66%; height: 66%; fill: none; stroke: #4a5a6b; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.wx b { font-size: calc(var(--b) - 1px); }
+/* the day's own range under the weather: the low, the high, and where it is now - all from the
+   app's weather, nothing drawn that it did not measure */
+.wrange { position: relative; width: 100%; min-width: calc(var(--h) * 1.5); height: 3px; margin-top: 4px; border-radius: 2px; background: rgba(30, 40, 55, 0.12); }
+.wrange i { position: absolute; inset-block: 0; inset-inline-start: 0; width: 0%; border-radius: 2px; background: linear-gradient(90deg, #7fb3d9, #d9a05b); }
+.wrange em { position: absolute; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; margin-inline-start: -2.5px; border-radius: 50%; background: #2c3138; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85); }
+
+/* the reference's two round buttons: the timer's pause, and the "+" beside the countdown */
+.pbtn, .plus {
+  flex: 0 0 auto; width: calc(var(--h) * 0.44); height: calc(var(--h) * 0.44); border: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer;
+  background: #2f9e8f; box-shadow: 0 2px 8px rgba(47, 158, 143, 0.35);
   transition: transform 0.12s ease, background 0.12s ease;
 }
-.tile:hover { transform: translateY(-3px); background: rgba(255, 255, 255, 0.18); }
-.tile:active { transform: translateY(-1px) scale(0.97); }
-.tile img { width: 66%; height: 66%; object-fit: contain; pointer-events: none; }
-.tile .letter { font-size: calc(var(--tile) * 0.42); font-weight: 700; opacity: 0.9; }
-.tile .dot { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.85); }
-.tile.drag { opacity: 0.4; }
-.tile.over { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7); }
+.pbtn:hover, .plus:hover { background: #2a8f81; }
+.pbtn:active, .plus:active { transform: scale(0.94); }
+.pbtn svg { width: 58%; height: 58%; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+.pbtn.on { background: #2a8f81; box-shadow: 0 2px 8px rgba(47, 158, 143, 0.35); }
+.plus { background: rgba(30, 40, 55, 0.10); box-shadow: inset 0 0 0 1px rgba(30, 40, 55, 0.10); }
+.plus:hover { background: rgba(30, 40, 55, 0.16); }
+.plus svg { width: 58%; height: 58%; fill: none; stroke: #46505c; stroke-width: 2; stroke-linecap: round; }
 
-/* ---- the tray ---- */
-.tray { gap: calc(var(--gap) - 2px); }
-.ico {
-  width: calc(var(--h) - 28px); height: calc(var(--h) - 28px); border: 0; border-radius: calc(var(--h) * 0.28);
-  background: rgba(255, 255, 255, 0.08); display: grid; place-items: center; cursor: pointer;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+/* ---- app tiles: icon only, the running dot under the icon, no boxes of their own ---- */
+.tiles { display: flex; align-items: center; gap: 6px; direction: ltr; }
+.tile {
+  position: relative; width: var(--tile); height: var(--tile); border-radius: calc(var(--tile) * 0.26);
+  display: grid; place-items: center; border: 0; padding: 0; cursor: pointer;
+  background: transparent;
+  transition: transform 0.12s ease, background 0.12s ease;
 }
-.ico:hover { background: rgba(255, 255, 255, 0.16); }
-/* the tray's own glyphs sit on the bar with no box of their own, the way the reference draws them */
-.ico.flat { background: transparent; box-shadow: none; }
-.ico.flat:hover { background: rgba(255, 255, 255, 0.12); }
-.ico svg { width: 55%; height: 55%; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0.92; }
-.ico.off svg { opacity: 0.35; }
+.tile:hover { transform: translateY(-3px); background: rgba(255, 255, 255, 0.55); }
+.tile:active { transform: translateY(-1px) scale(0.96); }
+.tile img { width: 84%; height: 84%; object-fit: contain; pointer-events: none; }
+.tile .letter { font-size: calc(var(--tile) * 0.42); font-weight: 600; color: #333a43; }
+.tile .dot { position: absolute; bottom: -2px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; border-radius: 50%; background: rgba(44, 49, 56, 0.55); }
+.tile.drag { opacity: 0.4; }
+.tile.over { box-shadow: inset 0 0 0 2px rgba(47, 158, 143, 0.7); }
+
+/* ---- the tray: flat glyphs on the glass, the battery as a readout ---- */
+.tray { gap: calc(var(--gap) - 1px); }
+.ico {
+  width: calc(var(--h) * 0.46); height: calc(var(--h) * 0.46); border: 0; border-radius: calc(var(--h) * 0.16);
+  background: transparent; display: grid; place-items: center; cursor: pointer;
+}
+.ico:hover { background: rgba(255, 255, 255, 0.55); }
+.ico svg { width: 60%; height: 60%; fill: none; stroke: #3a424c; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; }
+.ico.off svg { opacity: 0.3; }
 .ico svg .cross { display: none; }
 .ico.mute svg .wave { display: none; }
 .ico.mute svg .cross { display: inline; }
+.grid { margin-inline-start: 2px; }
 
 /* the battery: a readout, not a button - the outline, the fill inside it, and the percent beside */
-.batt { position: relative; display: flex; align-items: center; gap: 6px; padding: 0 4px; }
-.batt svg { width: 26px; height: 14px; fill: none; stroke: rgba(255, 255, 255, 0.85); stroke-width: 1.5; stroke-linecap: round; }
+.batt { position: relative; display: flex; align-items: center; gap: 5px; padding: 0 2px; }
+.batt svg { width: 24px; height: 13px; fill: none; stroke: rgba(58, 66, 76, 0.75); stroke-width: 1.4; stroke-linecap: round; }
 .batt i {
   position: absolute; inset-inline-start: 3px; top: 50%; transform: translateY(-50%);
-  height: 7px; width: 0; max-width: 16px; border-radius: 1.5px; background: #fff; transition: width 0.3s ease, background 0.3s ease;
+  height: 6.5px; width: 0; max-width: 15px; border-radius: 1.5px; background: #3a424c; transition: width 0.3s ease, background 0.3s ease;
 }
-.batt.low i { background: #f87171; }
-.batt.charging i { background: #4ade80; }
-.batt span { font-size: var(--s); opacity: 0.85; font-variant-numeric: tabular-nums; }
+.batt.low i { background: #d05353; }
+.batt.charging i { background: #2f9e8f; }
+.batt span { font-size: var(--s); color: #5c646e; font-variant-numeric: tabular-nums; }
 
-/* ---- the glass: the screen under the dock, filtered the way the island filters its card ---- */
+/* the fault chip: the one thing that is allowed to shout */
+.fault {
+  flex: 0 0 auto; font-size: var(--s); padding: 4px 9px; border-radius: 8px; white-space: nowrap;
+  background: rgba(196, 58, 58, 0.92); color: #fff; max-width: 46vw; overflow: hidden; text-overflow: ellipsis;
+}
+.fault[hidden] { display: none; }
+
+/* ---- the glass: the screen under each pill, filtered the way the island filters its card ---- */
 .bd {
   position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
   opacity: 0; transition: opacity 0.35s ease;
 }
 body.has-glass .bd { opacity: 1; }
-.bar > *:not(.bd):not(.tint) { position: relative; z-index: 2; }
+.pill > *:not(.bd):not(.tint) { position: relative; z-index: 2; }
 .tint {
   position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
-  background: linear-gradient(180deg, rgba(10, 16, 26, 0.34) 0%, rgba(10, 16, 26, 0.46) 55%, rgba(10, 16, 26, 0.38) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.48) 60%, rgba(255, 255, 255, 0.55) 100%);
 }
-body.no-glass .tint { background: rgba(14, 20, 30, 0.80); }
+body.no-glass .tint { background: rgba(248, 250, 252, 0.88); }
 /* Liquid Glass 33: his filter, on the capture - the one element this engine really filters */
-body[data-theme="lg33"] .bd { filter: blur(1px) url(#lg33) blur(2px) saturate(1.5) brightness(1.06); }
-body[data-theme="lg33"] .tint { background: radial-gradient(120% 95% at 50% 58%, rgba(10, 16, 26, 0.52) 0%, rgba(10, 16, 26, 0.36) 46%, rgba(10, 16, 26, 0.16) 72%, rgba(10, 16, 26, 0.08) 100%); }
+body[data-theme="lg33"] .bd { filter: blur(1px) url(#lg33) blur(2px) saturate(1.35) brightness(1.08); }
+
+
+/* ---- (3.6.4) the full app list, the grid button's own sheet ---- */
+.all { position: fixed; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; z-index: 40; }
+body.bottom .all { bottom: calc(12px + var(--h) + 10px); }
+body.island .all { top: calc(12px + var(--h) + 10px); bottom: auto; }
+.all[hidden] { display: none; }
+.all-card {
+  pointer-events: auto; width: min(620px, 74vw); max-height: 44vh; display: flex; flex-direction: column; gap: 10px;
+  padding: 14px 16px 16px; border-radius: 20px;
+  background: rgba(250, 251, 253, 0.94); box-shadow: 0 18px 44px rgba(20, 28, 40, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+  direction: rtl;
+}
+.all-head { display: flex; align-items: center; gap: 8px; }
+.all-head b { font-size: 13px; font-weight: 600; color: #262b31; }
+.all-head .chip { font-size: 11px; color: #6f767f; }
+.all-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 10px 6px; overflow: auto; padding: 2px; }
+.all-item { display: flex; flex-direction: column; align-items: center; gap: 5px; border: 0; background: transparent; cursor: pointer; padding: 4px 2px; border-radius: 12px; }
+.all-item:hover { background: rgba(30, 40, 55, 0.07); }
+.all-item img, .all-item .letter { width: 32px; height: 32px; object-fit: contain; display: grid; place-items: center; }
+.all-item .letter { border-radius: 9px; background: rgba(30, 40, 55, 0.08); color: #333a43; font-size: 15px; font-weight: 600; }
+.all-item span { font-size: 10px; color: #5c646e; max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---- (3.6.0) the preview popup ----
    It is drawn inside the dock's own window: the app gives the window the room above the bar while
@@ -243,13 +304,8 @@ body.rows2 { --h: 120px; }
 body.sm.rows2 { --h: 96px; }
 body.lg.rows2 { --h: 147px; }
 body.rows2 .g-apps .tiles { flex-wrap: wrap; max-width: calc(var(--tile) * 8 + 7px * 7); justify-content: center; row-gap: 7px; }
-.bar { background: rgba(14, 20, 30, calc(0.18 * var(--alpha, 1))); }
-.tint { background: linear-gradient(180deg, rgba(10, 16, 26, calc(0.34 * var(--alpha, 1))) 0%, rgba(10, 16, 26, calc(0.46 * var(--alpha, 1))) 55%, rgba(10, 16, 26, calc(0.38 * var(--alpha, 1))) 100%); }
+/* (3.6.4) the transparency setting moves the white wash on each pill, not a dark film on one bar */
+.tint { background: linear-gradient(180deg, rgba(255, 255, 255, calc(0.66 * var(--alpha, 1))) 0%, rgba(255, 255, 255, calc(0.52 * var(--alpha, 1))) 60%, rgba(255, 255, 255, calc(0.58 * var(--alpha, 1))) 100%); }
+body.no-glass .tint { background: rgba(248, 250, 252, calc(0.90 * var(--alpha, 1))); }
 
-/* (3.6.1) the fault chip: only ever shown when the page caught something wrong in itself */
-.fault {
-  flex: 0 0 auto; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  padding: 4px 10px; border-radius: 9px; font-size: 11px;
-  background: rgba(220, 38, 38, 0.55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
-}
-.fault[hidden] { display: none; }
+/* (3.6.1) the fault chip lives with the widgets pill (see above); nothing here overrides it */

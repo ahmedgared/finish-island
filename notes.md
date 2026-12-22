@@ -1,3 +1,35 @@
+## 3.6.4 — نسخة مستقرة / stable
+
+**الرصيف بقى زي المرجع اللي بعته بالظبط: تلات بولات منفصلة، زجاج فاتح، وكل حاجة فيها شغالة.**
+
+**بولت الويدجتس:** الساعة والتاريخ تحتها، والصلاة الجاية باسمها ووقتها وتحتها «بعد ٢ س ٤ د» مع حلقة بتتملى لحد الصلاة الجاية، والطقس بأيقونته وحالة السما في سطر والعامود اللي تحته فيه المدينة والدرجة وخط رفيع بيوريك مدى اليوم (الأقل والأكتر وعلامة على الدرجة دلوقتي)، وزرار دائري بيشغّل ويوقف المؤقت، والمؤقت نفسه بحلقته وعدّه و«+» بتزوّد ٥ دقايق.
+
+**بولت التطبيقات:** مربعات أيقونات بس، من غير صناديق حواليهم، ونقطة صغيرة تحت كل تطبيق شغال، وزرار الشبكة في الآخر بيفتح قائمة كل التطبيقات في كارتة فوق الشريط.
+
+**بولت التراي:** البطارية بنسبتها، والصوت، والواي فاي، وزرار التنزيلات (بيظهر لما يكون فيه تنزيل شغال، وبيفتح مجلد التنزيلات اللي ويندوز عارفه)، وزرار سلة المحذوفات.
+
+**إصلاح الاختفاء:** الشريط ما بقاش يختفي وإنت واقف عليه أو على كارتة المعاينة. العدّاد ما بيبدأش غير لما تسيب الاتنين، وأي حركة على الشريط أو الكارتة بتصفّره — وكان بيختفي من تحت إيدك وإنت رايح ناحية مربع أو كارتة.
+
+**اللي مفيش له بيانات مابيتعرضش:** مفيش مؤقت شغال؟ الويدجت بيختفي. مفيش تنزيل؟ زرار التنزيلات بيختفي. مفيش طقس؟ بولت الطقس بيتشال. مفيش مدى حرارة من التطبيق؟ الخط ما بيترسمش بدل ما يرسم مدى مش حقيقي.
+
+---
+
+## 3.6.4 — stable
+
+**The dock now looks and works like the reference he sent: three separate pills, light glass, every part of it live.**
+
+**Widgets pill:** the clock with the date under it; the next prayer with its name, its time, and "بعد ٢ س ٤ د" under it, with a ring that fills toward the next prayer; the weather with its rounded glyph, the condition phrase on the main line, the city and degrees under it, and a thin line showing the day's own range with a marker where it is now; a round button that starts and stops the timer; and the timer itself with its ring, its countdown and a "+" that adds five minutes.
+
+**Apps pill:** icon-only tiles with no boxes around them, a small dot under every app that is running, and the grid button at the end that opens the full app list in a card above the bar.
+
+**Tray pill:** the battery with its percentage, the speaker, wi-fi, a Downloads button (shown only while something is downloading, and it opens the folder Windows knows) and the recycle bin.
+
+**The auto-hide fix:** the bar no longer disappears while the pointer is on it or on the preview popup. The countdown only starts once the pointer has left both, and any movement over either resets it - it used to vanish from under his cursor on the way to a tile or a popup.
+
+**Nothing empty is drawn:** no timer running means no timer widget; no download means no Downloads button; no weather means no weather block; and no range from the app means no range line, rather than a line that claims one.
+
+---
+
 ## 3.6.3 — نسخة مستقرة / stable
 
 **الشريط بقى فاضي من غير رسالة، والسبب اتلاقى بالظبط.** في 3.6.2 الاختفى الخطأ الأحمر، لكن الطقس والصلاة ومربعات التطبيقات فضلوا فاضيين. المشكلة ما كانتش في الصفحة ولا في الجسر: التطبيق كان بيجاوب كل سؤال من الرصيف، وبعدين يرمي الجواب في المكان الغلط.

@@ -81,6 +81,10 @@
   let running = new Set();
   let order = [];
   let hideTimer = 0;
+  // (3.6.4) what the pointer is on right now: the bar, the preview popup, or the options panel
+  let overBar = false;
+  let overPrev = false;
+  let overOpts = false;
 
   const pad = (n) => String(n).padStart(2, '0');
 
@@ -200,15 +204,16 @@
     const prev = list[i - 1] || { t: next.t - 3 * 3600e3 };
     const span = Math.max(1, next.t - prev.t);
     const done = Math.min(1, Math.max(0, (now - prev.t) / span));
-    // the reference's own split: the prayer and "بعد" on the top line, the countdown under it,
-    // and the line that fills between the two prayers beneath both
-    $('#d-pr-name').textContent = `${NAMES[next.k] || next.k} بعد`;
+    // (3.6.4) the reference's own split: the prayer and its time on the first line, "بعد X س Y د"
+    // under it, the ring filling toward the next prayer, and the thin line that fills between the two
+    $('#d-pr-name').textContent = `${NAMES[next.k] || next.k} ${clockText(next.t)}`;
     const ms = Math.max(0, next.t - now);
     const hh = Math.floor(ms / 3600e3);
     const mm = Math.floor((ms % 3600e3) / 60e3);
-    const ss = Math.floor((ms % 60e3) / 1000);
-    $('#d-pr-left').textContent = `${pad(hh)}:${pad(mm)}:${pad(ss)}`;
+    $('#d-pr-left').textContent = `بعد ${hh} س ${mm} د`;
     $('#d-pr-bar').style.width = `${(done * 100).toFixed(1)}%`;
+    const ring = $('#d-pr-ring');
+    if (ring) ring.style.setProperty('--p', done.toFixed(3) + 'turn');
     $('#w-prayer').title = `${NAMES[next.k]} ${clockText(next.t)}`;
   }
   async function loadPrayer() {
@@ -225,9 +230,23 @@
       const w = s?.weather;
       if (w && typeof w.temp === 'number') {
         $('#w-wx').hidden = false;
-        $('#d-wx').textContent = `${Math.round(w.temp)}°`;
+        // (3.6.4) the reference's weather block: the condition phrase as the main line, the place
+        // under it, and the day's own range beneath both, with a dot where it is right now
         $('#d-wx-name').textContent = WMO(w.code) || 'الآن';
-        $('#d-wx-city').textContent = w.city || '';
+        $('#d-wx-city').textContent = `${w.city || ''}${w.city ? ' · ' : ''}${Math.round(w.temp)}°`;
+        const lo = Number(w.lo);
+        const hi = Number(w.hi);
+        const fill = $('#d-wx-fill');
+        const dot = $('#d-wx-dot');
+        if (fill && dot && Number.isFinite(lo) && Number.isFinite(hi) && hi > lo) {
+          const at = Math.min(1, Math.max(0, (Number(w.temp) - lo) / (hi - lo)));
+          fill.style.width = '100%';
+          dot.style.insetInlineStart = `${(at * 100).toFixed(1)}%`;
+          $('#d-wx-range').title = `${lo}° — ${hi}°`;
+        } else if (fill && dot) {
+          // no range from the app: no line at all, rather than a line that claims one
+          fill.parentElement.hidden = true;
+        }
         wxGlyph(Number(w.code), w.isDay !== false);
         $('#w-wx').title = `${Math.round(w.temp)}° · ${WMO(w.code) || ''}${w.city ? ' · ' + w.city : ''}`.trim();
       } else {
@@ -279,6 +298,28 @@
     const live = !!t.end || (t.left > 0 && t.phase !== 'done');
     $('#w-timer').hidden = !live;
     $('#w-timer').classList.toggle('on', !!t.end);
+    // (3.6.4) the round button beside the clock is the timer's own start and stop, and it says
+    // which one it will do: two bars while it runs, a triangle while it is waiting
+    const b = $('#t-timer');
+    if (b) {
+      b.classList.toggle('on', !!t.end);
+      const icon = b.firstElementChild;
+      if (icon) icon.innerHTML = t.end ? '<path d="M9.4 6.6v10.8M14.6 6.6v10.8"/>' : '<path d="M9 6.4 17.4 12 9 17.6Z"/>';
+    }
+  }
+  // (3.6.4) the reference's "+": five more minutes on the countdown, running or waiting
+  function timerAdd() {
+    const t = timerState();
+    const step = 5 * 60;
+    const running = !!t.end;
+    const left = (running ? Math.max(0, Math.round((t.end - Date.now()) / 1000)) : t.left) + step;
+    const total = Math.max(Number(t.total) || 0, left);
+    const end = running ? Date.now() + left * 1000 : 0;
+    window.dock.setFeatures({ timerTotal: total, timerLeft: left, timerEnd: end });
+    feats.timerTotal = total;
+    feats.timerLeft = left;
+    feats.timerEnd = end;
+    drawTimer();
   }
   function timerToggle() {
     const t = timerState();
@@ -463,7 +504,31 @@
     } catch {}
   }
 
-  on('#t-set', 'click', () => window.dock.tell('open-settings'));
+  on('#t-set', 'click', openAllApps);
+  // (3.6.4) the tray's Downloads opens the folder Windows knows, and only shows while there is
+  // something in it to look at; the bin opens the recycle bin itself
+  on('#t-dl', 'click', async () => {
+    try {
+      await window.dock.call('dock-downloads');
+    } catch {}
+  });
+  on('#t-trash', 'click', async () => {
+    try {
+      await window.dock.call('dock-trash');
+    } catch {}
+  });
+  async function loadDownloads() {
+    try {
+      const d = await ask('dl-snapshot');
+      const items = Array.isArray(d?.items) ? d.items : [];
+      const live = items.filter((x) => ['downloading', 'processing', 'queued', 'paused'].includes(String(x.status)));
+      const btn = $('#t-dl');
+      if (btn) {
+        btn.hidden = live.length === 0;
+        if (live.length) btn.title = `التنزيلات · ${live.length} شغال`;
+      }
+    } catch {}
+  }
   // the rocket: the island's own quick actions (mute, focus, prayer, settings) live in its panel
   on('#t-quick', 'click', () => window.dock.call('dock-island'));
   // the connection: the same panel, where the network view is
@@ -562,6 +627,71 @@
     if (prev.hidden) return;
     prev.hidden = true;
     prevApp = null;
+    // the pointer may still be where the popup was (Escape, or the bar going away): forget it, or
+    // the bar would think he is still on something of ours and never count down again
+    overPrev = false;
+    try {
+      window.dock.call('dock-peek', { on: false });
+    } catch {}
+  }
+
+  // ---------------- (3.6.4) every app: the grid button's own sheet ----------------
+  // The app's own catalog, the same list the island's Apps tab shows. A click launches it, the
+  // sheet closes, and the room it took goes back to the window.
+  const allBox = $('#allapps');
+  const allList = $('#all-list');
+  let allOpen = false;
+  async function openAllApps() {
+    if (allOpen) {
+      closeAll();
+      return;
+    }
+    closePrev();
+    closeOpts();
+    allOpen = true;
+    allBox.hidden = false;
+    allList.textContent = '';
+    try {
+      await window.dock.call('dock-peek', { on: true, h: 300 });
+    } catch {}
+    let list = [];
+    try {
+      list = (await ask('apps-all')) || [];
+    } catch {}
+    if (!Array.isArray(list)) list = [];
+    list.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
+    for (const a of list.slice(0, 240)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'all-item';
+      b.title = a.name || '';
+      if (a.icon) {
+        const im = document.createElement('img');
+        im.src = a.icon;
+        im.alt = '';
+        b.append(im);
+      } else {
+        const s = document.createElement('span');
+        s.className = 'letter';
+        s.textContent = (a.name || '?').trim().charAt(0);
+        b.append(s);
+      }
+      const nm = document.createElement('span');
+      nm.textContent = a.name || '';
+      b.append(nm);
+      b.addEventListener('click', () => {
+        window.dock.tell('apps-launch', a.id);
+        closeAll();
+      });
+      allList.append(b);
+    }
+    $('#all-count').textContent = list.length ? `${list.length}` : 'مفيش قائمة';
+  }
+  function closeAll() {
+    if (!allOpen) return;
+    allOpen = false;
+    allBox.hidden = true;
+    overPrev = false;
     try {
       window.dock.call('dock-peek', { on: false });
     } catch {}
@@ -677,26 +807,72 @@
   });
   document.addEventListener('mousedown', (e) => {
     if (!opts.hidden && !opts.contains(e.target) && !$('#dock').contains(e.target)) closeOpts();
+    if (!allBox.hidden && !allBox.contains(e.target) && !$('#dock').contains(e.target)) closeAll();
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeOpts();
       closePrev();
+      closeAll();
     }
   });
 
   // ---------------- auto-hide ----------------
+  // (3.6.4) The bar counts down only while the pointer is over nothing of ours. Over the bar, over
+  // the preview popup, or over the options panel it never fires, and every move over either one
+  // resets the wait - the bar used to vanish under his cursor on the way to a tile or a popup.
+  const hovering = () => overBar || overPrev || overOpts || !prev.hidden || !allBox.hidden;
   function armAutoHide() {
     clearTimeout(hideTimer);
   }
-  $('#dock').addEventListener('mouseenter', () => clearTimeout(hideTimer));
-  $('#dock').addEventListener('mouseleave', () => {
+  function scheduleHide() {
     clearTimeout(hideTimer);
-    if (feats.dockAutoHide !== false) hideTimer = setTimeout(() => window.dock.tell('dock-hide'), 2500);
-  });
+    if (feats.dockAutoHide === false) return;
+    // it keeps looking while he is still on something of ours, so the wait starts for real once
+    // the pointer has left both the bar and whatever it opened
+    hideTimer = setTimeout(function tick() {
+      if (hovering()) {
+        hideTimer = setTimeout(tick, 1200);
+        return;
+      }
+      window.dock.tell('dock-hide');
+    }, 2500);
+  }
+  const dockEl = $('#dock');
+  for (const el of [dockEl, prev, opts]) {
+    if (!el) continue;
+    el.addEventListener('pointerenter', () => {
+      overBar = el === dockEl;
+      overPrev = el === prev;
+      overOpts = el === opts;
+      armAutoHide();
+    });
+    el.addEventListener('pointermove', armAutoHide);
+    el.addEventListener('pointerleave', () => {
+      // clear only the one that was left: clearing them all would forget a popup the pointer
+      // stepped into without the browser ever firing its own enter first
+      if (el === dockEl) overBar = false;
+      else if (el === prev) overPrev = false;
+      else if (el === opts) overOpts = false;
+      scheduleHide();
+    });
+  }
+  // the popup closed (or the panel did): start the countdown again if he has walked away
+  let prevWasOpen = false;
+  let optsWasOpen = false;
+  setInterval(() => {
+    const p = !prev.hidden;
+    const o = !opts.hidden;
+    if ((prevWasOpen && !p) || (optsWasOpen && !o)) scheduleHide();
+    prevWasOpen = p;
+    optsWasOpen = o;
+  }, 300);
   // the dock went away (or lost its popup's room): the popup goes with it
   listen('dock-layout', (d) => {
-    if (d && !d.peek) closePrev();
+    if (d && !d.peek) {
+      closePrev();
+      closeAll();
+    }
   });
 
   listen('features', (f) => {
@@ -748,7 +924,7 @@
     document.body.classList.toggle('no-glass', solid);
     if (solid) document.body.classList.remove('has-glass');
     drawTimer();
-    await Promise.all([loadPrayer(), loadWeather(), loadApps(), loadNet(), loadStatus()]);
+    await Promise.all([loadPrayer(), loadWeather(), loadApps(), loadNet(), loadStatus(), loadDownloads()]);
     console.log(`[dock] painted · tiles ${document.querySelectorAll('#tiles .tile').length} · prayer ${$('#d-pr-left') ? $('#d-pr-left').textContent : '-'} · clock ${$('#d-time') ? $('#d-time').textContent : '-'}`);
     window.dock.tell('dock-ready');
 
@@ -757,6 +933,7 @@
     setInterval(drawTimer, 1000);
     setInterval(loadRunning, 5000);
     setInterval(loadNet, 30000);
+    setInterval(loadDownloads, 20000);
     setInterval(loadStatus, 30000);
     setInterval(loadWeather, 10 * 60e3);
     setInterval(loadPrayer, 60e3);
@@ -768,6 +945,12 @@
   })();
 
   $('#w-timer').addEventListener('click', timerToggle);
+  // (3.6.4) the pause button in the widgets pill, and the "+" beside the countdown
+  on('#t-timer', 'click', timerToggle);
+  on('#t-add', 'click', (e) => {
+    e.stopPropagation();
+    timerAdd();
+  });
   $('#w-timer').addEventListener('contextmenu', (e) => {
     e.preventDefault();
     window.dock.setFeatures({ timerEnd: 0, timerLeft: 0, timerTotal: 0, timerPhase: '' });

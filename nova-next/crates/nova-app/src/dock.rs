@@ -387,6 +387,15 @@ pub fn channel(a: &Rc<RefCell<App>>, channel: &str, args: &[Value]) -> Option<Va
             let f = a.borrow().core.features.get();
             Some(json!({ "edge": edge(&f), "size": f["dockSize"].clone(), "height": height(&f) }))
         }
+        // (3.6.4) the tray's own two: the Downloads folder Windows knows, and the recycle bin.
+        // Both open the real thing through the shell, so neither is a button that does nothing.
+        "dock-downloads" => Some(json!({ "ok": open_shell(&nova_services::downloads::downloads_folder()) })),
+        "dock-trash" => Some(json!({ "ok": open_shell("shell:RecycleBinFolder") })),
         _ => None,
     }
+}
+
+/// Open a folder (or a shell: target) in Explorer. True when the shell took it.
+fn open_shell(target: &str) -> bool {
+    !target.is_empty() && std::process::Command::new("explorer.exe").arg(target).spawn().is_ok()
 }
