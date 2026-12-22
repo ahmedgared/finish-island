@@ -410,6 +410,21 @@
     }
     wireDrag();
     alignGlass();
+    fitTiles();
+    // once the font has settled the widths are final: fit again, so no tile is left half cut
+    setTimeout(fitTiles, 60);
+  }
+  // (3.6.5) the bar must always fit the screen: tiles that do not fit are not drawn, and the grid
+  // button at the end of the pill opens the full list where every one of them lives
+  function fitTiles() {
+    const box = $('#tiles');
+    if (!box) return;
+    const kids = [...box.children];
+    for (const k of kids) k.style.display = '';
+    for (let i = kids.length - 1; i >= 0; i--) {
+      if (box.scrollWidth <= box.clientWidth + 1) break;
+      kids[i].style.display = 'none';
+    }
   }
   function wireDrag() {
     let from = null;

@@ -1,15 +1,15 @@
 /* (3.6.4) The reference's own shape: three separate pills with a gap between them - the widgets,
    his apps, the tray - light glass over the wallpaper, generous corners, the widget text small and
    light, and icon-only tiles with a dot under the ones that are running. */
-:root { --h: 72px; --tile: 40px; --b: 13px; --s: 11px; --r: 22px; --ico: 20px; --gap: 7px; --pgap: 14px; --px: 14px; }
-body.sm { --h: 58px; --tile: 32px; --b: 12px; --s: 10px; --r: 18px; --ico: 17px; --gap: 5px; --pgap: 10px; --px: 11px; }
-body.lg { --h: 88px; --tile: 48px; --b: 15px; --s: 12px; --r: 26px; --ico: 23px; --gap: 9px; --pgap: 18px; --px: 17px; }
+:root { --h: 58px; --tile: 30px; --b: 12px; --s: 10px; --r: 29px; --ico: 18px; --gap: 6px; --pgap: 12px; --px: 12px; }
+body.sm { --h: 50px; --tile: 25px; --b: 11px; --s: 9px; --r: 25px; --ico: 16px; --gap: 5px; --pgap: 9px; --px: 10px; }
+body.lg { --h: 68px; --tile: 36px; --b: 13px; --s: 11px; --r: 34px; --ico: 21px; --gap: 8px; --pgap: 16px; --px: 15px; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
   height: 100%; background: transparent; overflow: hidden;
   font-family: "Segoe UI Variable Text", "Segoe UI", "Noto Sans Arabic", system-ui, sans-serif;
-  color: #2c3138; user-select: none; cursor: default;
+  color: #15181c; user-select: none; cursor: default;
 }
 #dock {
   position: fixed; left: 0; right: 0; display: flex; align-items: center; justify-content: center;
@@ -22,23 +22,33 @@ body.island #dock { top: 12px; }
 .bar {
   display: flex; align-items: center; gap: var(--pgap);
   direction: ltr; height: var(--h);
+  /* (3.6.5) the bar never runs off the screen: it is capped to the window and its pills shrink */
+  max-width: calc(100vw - 20px); min-width: 0;
 }
 
-/* one pill: the glass is the capture underneath, the white wash is what keeps the text dark and
-   readable over any wallpaper - the same trick the island's own card uses, only light */
+/* one pill: near-white glass, a hairline of white around it and a soft shadow - the reference's
+   own light bar, with no blue in it anywhere */
 .pill {
   position: relative; overflow: hidden; isolation: isolate;
   clip-path: inset(0 round var(--r));
   display: flex; align-items: center; gap: var(--gap);
   height: var(--h); padding: 0 var(--px); border-radius: var(--r);
-  background: rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.88);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.75),
-    0 10px 26px rgba(20, 28, 40, 0.16),
-    0 2px 6px rgba(20, 28, 40, 0.08);
-  direction: rtl;
+    inset 0 0 0 1px rgba(255, 255, 255, 0.95),
+    0 8px 22px rgba(18, 24, 34, 0.12),
+    0 1px 3px rgba(18, 24, 34, 0.06);
+  direction: rtl; min-width: 0;
 }
+/* the apps pill gives way when the screen is narrow; the widgets and the tray never do */
+.p-w { flex: 0 0 auto; }
+.p-a { flex: 0 1 auto; min-width: 0; }
+.p-t { flex: 0 0 auto; }
+/* a hairline between the widget groups, the way the reference divides them */
+.vsep { flex: 0 0 auto; width: 1px; height: 52%; background: rgba(20, 24, 30, 0.12); }
+/* the tiles are the only thing that shrinks: the grid button after them always stays on screen */
+.p-a .grp { flex: 1 1 auto; min-width: 0; }
+.p-a .grid { flex: 0 0 auto; }
 .grp { flex: 0 0 auto; display: flex; align-items: center; gap: var(--gap); }
 
 /* ---- a widget: the clock, the next prayer, the weather, the timer ---- */
@@ -48,9 +58,9 @@ body.island #dock { top: 12px; }
 }
 .w[hidden] { display: none; }
 .col { flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 1px; white-space: nowrap; }
-.w b { font-size: var(--b); font-weight: 600; line-height: 1.25; color: #262b31; letter-spacing: 0.1px; }
+.w b { font-size: var(--b); font-weight: 600; line-height: 1.25; color: #15181c; letter-spacing: 0.1px; }
 .w b.num { font-variant-numeric: tabular-nums; }
-.w span { font-size: var(--s); font-weight: 400; color: #6f767f; line-height: 1.3; }
+.w span { font-size: var(--s); font-weight: 400; color: #7b8087; line-height: 1.3; }
 .w span.num { font-variant-numeric: tabular-nums; }
 
 .clock { padding-inline-start: 4px; }
@@ -82,13 +92,12 @@ body.island #dock { top: 12px; }
 }
 .ring.tea svg { width: 52%; height: 52%; stroke: #a86a1e; }
 
-/* the weather: a rounded tile of its own for the glyph, the condition in words, the place under it */
+/* the weather's glyph: a plain icon, no coloured tile behind it */
 .wx-ico {
-  flex: 0 0 auto; width: calc(var(--h) * 0.56); height: calc(var(--h) * 0.56); border-radius: calc(var(--h) * 0.18);
-  display: grid; place-items: center; background: linear-gradient(160deg, rgba(90, 150, 210, 0.22), rgba(240, 200, 140, 0.22));
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+  flex: 0 0 auto; width: calc(var(--h) * 0.5); height: calc(var(--h) * 0.5);
+  display: grid; place-items: center; background: transparent; box-shadow: none;
 }
-.wx-ico svg { width: 66%; height: 66%; fill: none; stroke: #4a5a6b; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.wx-ico svg { width: 92%; height: 92%; fill: none; stroke: #2a2f36; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .wx b { font-size: calc(var(--b) - 1px); }
 /* the day's own range under the weather: the low, the high, and where it is now - all from the
    app's weather, nothing drawn that it did not measure */
@@ -112,7 +121,7 @@ body.island #dock { top: 12px; }
 .plus svg { width: 58%; height: 58%; fill: none; stroke: #46505c; stroke-width: 2; stroke-linecap: round; }
 
 /* ---- app tiles: icon only, the running dot under the icon, no boxes of their own ---- */
-.tiles { display: flex; align-items: center; gap: 6px; direction: ltr; }
+.tiles { display: flex; align-items: center; gap: 4px; direction: ltr; overflow: hidden; min-width: 0; }
 .tile {
   position: relative; width: var(--tile); height: var(--tile); border-radius: calc(var(--tile) * 0.26);
   display: grid; place-items: center; border: 0; padding: 0; cursor: pointer;
@@ -135,6 +144,13 @@ body.island #dock { top: 12px; }
 }
 .ico:hover { background: rgba(255, 255, 255, 0.55); }
 .ico svg { width: 60%; height: 60%; fill: none; stroke: #3a424c; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; }
+/* (3.6.5) the reference's two filled buttons: Downloads and the bin, blue with white glyphs */
+.ico.blue {
+  background: #2f6fd0; box-shadow: 0 2px 8px rgba(47, 111, 208, 0.32);
+  border-radius: calc(var(--h) * 0.2);
+}
+.ico.blue:hover { background: #2a64bd; }
+.ico.blue svg { stroke: #fff; opacity: 1; width: 54%; height: 54%; }
 .ico.off svg { opacity: 0.3; }
 .ico svg .cross { display: none; }
 .ico.mute svg .wave { display: none; }
@@ -159,18 +175,15 @@ body.island #dock { top: 12px; }
 }
 .fault[hidden] { display: none; }
 
-/* ---- the glass: the screen under each pill, filtered the way the island filters its card ---- */
-.bd {
-  position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
-  opacity: 0; transition: opacity 0.35s ease;
-}
-body.has-glass .bd { opacity: 1; }
+/* (3.6.5) the bar is near-white now, so the desktop capture underneath is not used at all */
+.bd { display: none; }
+body.has-glass .bd { opacity: 0; }
 .pill > *:not(.bd):not(.tint) { position: relative; z-index: 2; }
 .tint {
   position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.48) 60%, rgba(255, 255, 255, 0.55) 100%);
+  background: rgba(255, 255, 255, 0.9);
 }
-body.no-glass .tint { background: rgba(248, 250, 252, 0.88); }
+body.no-glass .tint { background: #ffffff; }
 /* Liquid Glass 33: his filter, on the capture - the one element this engine really filters */
 body[data-theme="lg33"] .bd { filter: blur(1px) url(#lg33) blur(2px) saturate(1.35) brightness(1.08); }
 
@@ -305,7 +318,7 @@ body.sm.rows2 { --h: 96px; }
 body.lg.rows2 { --h: 147px; }
 body.rows2 .g-apps .tiles { flex-wrap: wrap; max-width: calc(var(--tile) * 8 + 7px * 7); justify-content: center; row-gap: 7px; }
 /* (3.6.4) the transparency setting moves the white wash on each pill, not a dark film on one bar */
-.tint { background: linear-gradient(180deg, rgba(255, 255, 255, calc(0.66 * var(--alpha, 1))) 0%, rgba(255, 255, 255, calc(0.52 * var(--alpha, 1))) 60%, rgba(255, 255, 255, calc(0.58 * var(--alpha, 1))) 100%); }
-body.no-glass .tint { background: rgba(248, 250, 252, calc(0.90 * var(--alpha, 1))); }
+.tint { background: rgba(255, 255, 255, calc(0.92 * var(--alpha, 1))); }
+body.no-glass .tint { background: rgba(255, 255, 255, calc(0.98 * var(--alpha, 1))); }
 
 /* (3.6.1) the fault chip lives with the widgets pill (see above); nothing here overrides it */

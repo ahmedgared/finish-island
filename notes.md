@@ -1,3 +1,27 @@
+## 3.6.5 — نسخة مستقرة / stable
+
+**الشكل اتظبط على المرجع: أبيض تقريبًا، نص أسود، وبيتسع الشاشة.**
+
+الزجاج بقى أبيض شبه معتم (٨٨٪) بحد أبيض رفيع وظل خفيف، والنص الأساسي أسود تقريبًا والتانوي رمادي متوسط — والزرقة اتشالت خالص.
+
+الشريط ما بقاش يخرج عن الشاشة: العرض محدود بعرض الشاشة، وحجم المربعات صغر، والمربعات اللي مش بتلاقي مكان بتختفي ورا زرار الشبكة اللي بيفتح قائمة كل التطبيقات.
+
+وكمان زي المرجع: أيقونات لوحدها من غير أي خلفية ملونة، خطوط فاصلة رفيعة بين مجموعات الويدجتس، خط أصغر وشريط أقصر، أطراف البولات دايرة بالكامل، وزرار التنزيلات وسلة المحذوفات أزرار زرقاء مليانة بأيقونات بيضا.
+
+---
+
+## 3.6.5 — stable
+
+**The look is now the reference: near-white, black text, and it fits the screen.**
+
+The glass is an almost-opaque white (88%) with a hairline white border and a soft shadow; the main text is near-black and the secondary text a mid grey. The blue is gone entirely.
+
+The bar can no longer run off the screen: its width is capped to the window, the tiles are smaller, and the tiles that no longer fit step behind the grid button that opens the full app list.
+
+And the reference's own details: plain icons with no coloured shape behind them, thin hairline separators between the widget groups, smaller type on a shorter bar, fully rounded pill ends, and the Downloads and bin buttons as filled blue buttons with white glyphs.
+
+---
+
 ## 3.6.4 — نسخة مستقرة / stable
 
 **الرصيف بقى زي المرجع اللي بعته بالظبط: تلات بولات منفصلة، زجاج فاتح، وكل حاجة فيها شغالة.**

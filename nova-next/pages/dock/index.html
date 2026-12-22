@@ -21,6 +21,7 @@
 
         <!-- the order is the reference's own, left to right: clock, prayer, weather, the pause
              button, the timer. In an RTL pill the last child is the leftmost one. -->
+        <div class="vsep" aria-hidden="true"></div>
         <div class="w prayer" id="w-prayer">
           <div class="ring pr" id="d-pr-ring"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.6V12l3 1.8"/></svg></div>
           <div class="col">
@@ -30,6 +31,8 @@
           </div>
         </div>
 
+        <div class="vsep" aria-hidden="true"></div>
+
         <div class="w wx" id="w-wx" hidden>
           <div class="wx-ico"><svg id="d-wx-ico" viewBox="0 0 24 24"></svg></div>
           <div class="col">
@@ -38,6 +41,8 @@
             <div class="wrange" id="d-wx-range"><i id="d-wx-fill"></i><em id="d-wx-dot"></em></div>
           </div>
         </div>
+
+        <div class="vsep" aria-hidden="true"></div>
 
         <!-- the reference's pause button: the timer's own start and stop, in the bar -->
         <button class="pbtn" id="t-timer" title="المؤقت: تشغيل أو إيقاف" aria-label="المؤقت">
@@ -90,10 +95,10 @@
             <span id="d-batt-pct">—</span>
           </div>
           <!-- (3.6.4) the tray's own two: Downloads opens the folder Windows knows, and the bin -->
-          <button class="ico flat" id="t-dl" title="التنزيلات" aria-label="التنزيلات" hidden>
+          <button class="ico flat blue" id="t-dl" title="التنزيلات" aria-label="التنزيلات" hidden>
             <svg viewBox="0 0 24 24"><path d="M12 4v9"/><path d="m8.4 9.8 3.6 3.6 3.6-3.6"/><path d="M4.5 15.5v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3"/></svg>
           </button>
-          <button class="ico flat" id="t-trash" title="سلة المحذوفات" aria-label="سلة المحذوفات">
+          <button class="ico flat blue" id="t-trash" title="سلة المحذوفات" aria-label="سلة المحذوفات">
             <svg viewBox="0 0 24 24"><path d="M4.5 7h15"/><path d="M9.5 7V4.8h5V7"/><path d="M6.6 7l.9 12.2a1.6 1.6 0 0 0 1.6 1.5h5.8a1.6 1.6 0 0 0 1.6-1.5L17.4 7"/><path d="M10.4 11v6M13.6 11v6"/></svg>
           </button>
           <button class="ico flat" id="t-hide" title="إخفاء الرصيف" aria-label="إخفاء الرصيف">
