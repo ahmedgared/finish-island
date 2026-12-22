@@ -1,3 +1,27 @@
+## 3.6.3 — نسخة مستقرة / stable
+
+**الشريط بقى فاضي من غير رسالة، والسبب اتلاقى بالظبط.** في 3.6.2 الاختفى الخطأ الأحمر، لكن الطقس والصلاة ومربعات التطبيقات فضلوا فاضيين. المشكلة ما كانتش في الصفحة ولا في الجسر: التطبيق كان بيجاوب كل سؤال من الرصيف، وبعدين يرمي الجواب في المكان الغلط.
+
+الرصيف عنده «خانة» خاصة في مسار الردود، لكن دالة الرد ما كانش فيها سطر للخانة دي، فكل جواب كان بيتبني وبعدين يتلغي في صمت. الصفحة كانت بتستنى ٤ ثواني، ما يوصلش حاجة، فترسم فاضي — من غير أي خطأ، وده اللي شفته بالظبط.
+
+دلوقتي الرد بيروح لصفحة الرصيف نفسها. النتيجة: مربعات تطبيقاتك راجعة، والطقس والصلاة والتراي بيقروا أرقامهم الحقيقية من التطبيق.
+
+اتأكدت من ده بمقارنة كل قناة بيناديها الرصيف مع اللي التطبيق مسجله فعلاً: ١٤ قناة، كلهم موجودين، والفورمات متطابقة — العيب كان في توصيل الرد، مش في الأسماء ولا في الشكل.
+
+---
+
+## 3.6.3 — stable
+
+**The bar went quiet instead of red, and the cause is exact.** In 3.6.2 the red strip was gone but the weather, the prayer and the app tiles stayed empty. The fault was not in the page and not in the bridge: the app answered every question the dock asked, then dropped the answer in the wrong place.
+
+The dock has its own slot in the reply router, and the function that delivers a reply had no line for that slot - so each answer was built and then discarded in silence. The page waited its four seconds, got nothing, and drew nothing, with no error to show. That is exactly what you saw.
+
+Replies now go to the dock's own page. The app tiles are back, and the prayer, weather and tray read their real numbers from the app.
+
+I checked this by comparing every channel the dock calls against the ones the app registers: fourteen channels, all present, all with matching shapes. The break was in the reply's delivery, not in the names or the payloads.
+
+---
+
 ## 3.6.2 — نسخة تجريبية / prerelease
 
 **الشريط الأحمر في 3.6.1 كان بيتكلم عن عيب في الكود نفسه، واتصلح.** الرسالة `bridge: Maximum call stack size exceeded` كانت جاية من دالة `listen` جوه صفحة الرصيف: بدل ما تنادي جسر التطبيق، كانت بتنادي نفسها. كل نداء ليها كان بيرجع لنفسه لحد ما الستاك يخلص، فمافيش أي حدث من التطبيق كان بيوصل للشريط — وعشان كده الساعة والتاريخ كانوا بيظهروا (بيترسموا قبل الجسر) ومربعات التطبيقات ما كانتش بتظهر خالص.

@@ -72,6 +72,9 @@ pub fn answer(app: &Rc<RefCell<App>>, id: u64, v: Value) {
         2 => crate::mini::page(),
         3 => crate::prefs::page(app, crate::prefs::Kind::Radio),
         4 => crate::prefs::page(app, crate::prefs::Kind::Tasks),
+        // (3.6.3) the dock: its questions were answered into no page at all, so every one of them
+        // timed out on its side and the bar drew nothing but the clock it paints itself
+        5 => crate::dock::page(),
         _ => None,
     };
     if let Some(p) = page {

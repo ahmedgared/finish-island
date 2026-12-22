@@ -277,6 +277,13 @@ pub fn visible() -> bool {
     WIN.with(|w| w.borrow().as_ref().is_some_and(|w| w.shown))
 }
 
+/// (3.6.3) The dock's own page, so the router can answer an invoke where it was asked. Without
+/// this the dock's answers were computed and then dropped: the page saw every question time out,
+/// so the app tiles, the prayer and the weather had nothing to draw and no error to show.
+pub fn page() -> Option<Rc<Page>> {
+    WIN.with(|w| w.borrow().as_ref().map(|w| w.page.clone()))
+}
+
 pub fn toggle(a: &Rc<RefCell<App>>) {
     if visible() {
         hide();
