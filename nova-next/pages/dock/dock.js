@@ -28,6 +28,16 @@
 
   // (3.6.1) Every question to the app goes through here: it answers in a moment or not at all, and
   // a page that waits forever is a blank bar. A missing bridge is a fault that says so.
+  // (3.6.1) The one call that could take the whole page down was `listen(...)`: with no
+  // bridge it threw before anything was painted, and the bar stayed empty with no error anywhere.
+  const listen = (channel, cb) => {
+    try {
+      listen(channel, cb);
+    } catch (e) {
+      fail('bridge', e);
+    }
+  };
+
   const ask = (channel, ...args) =>
     new Promise((resolve) => {
       let done = false;
@@ -681,11 +691,11 @@
     if (feats.dockAutoHide !== false) hideTimer = setTimeout(() => window.dock.tell('dock-hide'), 2500);
   });
   // the dock went away (or lost its popup's room): the popup goes with it
-  window.dock.on('dock-layout', (d) => {
+  listen('dock-layout', (d) => {
     if (d && !d.peek) closePrev();
   });
 
-  window.dock.on('features', (f) => {
+  listen('features', (f) => {
     if (!f) return;
     feats = f;
     drawTimer();
@@ -693,11 +703,11 @@
     applyLook();
     if (!opts.hidden) paintOpts();
   });
-  window.dock.on('backdrop', drawFrame);
+  listen('backdrop', drawFrame);
   window.addEventListener('resize', alignGlass);
 
   // ---------------- the app tells us where we are ----------------
-  window.dock.on('dock-layout', (d) => {
+  listen('dock-layout', (d) => {
     if (!d) return;
     document.body.classList.toggle('island', d.edge === 'island');
     document.body.classList.toggle('bottom', d.edge !== 'island');
