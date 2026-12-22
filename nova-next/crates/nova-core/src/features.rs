@@ -114,6 +114,9 @@ pub fn defaults() -> Map<String, Value> {
         ("dockAutoHide", json!(true)),    // hide when the pointer leaves it, after 2.5 s
         ("dockSize", json!("md")),        // "sm" | "md" | "lg"
         ("dockOrder", json!("")),         // the user's own order of the tiles, as comma-separated app ids
+        // (3.6.7) the dock's folders: a small JSON list of {id, name, apps}. Kept as one string so
+        // the store stays a flat map, cleaned here so a bad value can never reach the page.
+        ("dockFolders", json!("")),
         // (3.6.0) the dock's own options panel: two rows of tiles, how solid the glass is, and which
         // widgets the bar carries. All three are his, and all three apply without a restart.
         ("dockRows", json!("1")),         // "1" | "2" rows of app tiles
@@ -276,6 +279,20 @@ pub fn pick(obj: &Value, defaults: &Map<String, Value>) -> Map<String, Value> {
             if v.as_str().is_some_and(|s| PRAYER_METHODS.contains(&s)) {
                 out.insert(k.clone(), v.clone());
             }
+        } else if k == "dockOrder" {
+            // (3.6.7) app ids, folder ids and commas only: this used to be dropped here without a
+            // word, so a reordered dock came back in its old order after a restart
+            if v.as_str().is_some_and(|s| s.len() <= 4096 && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, ',' | '-' | '_' | '.' | ':'))) {
+                out.insert(k.clone(), v.clone());
+            }
+        } else if k == "dockFolders" {
+            if let Some(s) = v.as_str() {
+                if s.len() <= 16384 {
+                    if let Ok(parsed) = serde_json::from_str::<Value>(s) {
+                        out.insert(k.clone(), json!(clean_folders(&parsed)));
+                    }
+                }
+            }
         } else if k == "lookJson" {
             if let Some(s) = v.as_str() {
                 if let Ok(parsed) = serde_json::from_str::<Value>(s) {
@@ -313,6 +330,35 @@ const LOOK_NUMS: &[(&str, f64, f64)] = &[
 const LOOK_COLORS: &[&str] = &["pillBg", "expBg", "textColor", "accent", "tabAccent", "progColor"];
 /// (3.3.5) the card shapes Settings may pick: the classic card, then the seven modes.
 const LOOK_MODES: &[&str] = &["classic", "m1", "m2", "m3", "m4", "m5", "m6", "m7"];
+
+/// (3.6.7) The dock's folders, cleaned before they are stored: at most 24 folders of 40 apps, an
+/// id of plain ascii, and a name of at most 24 characters. Anything else is dropped, so a folder
+/// can never carry a broken value into the page.
+pub fn clean_folders(v: &Value) -> String {
+    let mut out = Vec::new();
+    let Some(list) = v.as_array() else { return "[]".into() };
+    for f in list.iter().take(24) {
+        let Some(id) = f.get("id").and_then(Value::as_str) else { continue };
+        if id.is_empty() || id.len() > 32 || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+            continue;
+        }
+        let name: String = f.get("name").and_then(Value::as_str).unwrap_or("").chars().take(24).collect();
+        let apps: Vec<Value> = f
+            .get("apps")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .filter(|s| !s.is_empty() && s.len() <= 200)
+                    .take(40)
+                    .map(|s| json!(s))
+                    .collect()
+            })
+            .unwrap_or_default();
+        out.push(json!({ "id": id, "name": name, "apps": apps }));
+    }
+    serde_json::to_string(&Value::Array(out)).unwrap_or_else(|_| "[]".into())
+}
 
 fn clean_look(v: &Value) -> String {
     let mut out = Map::new();

@@ -345,9 +345,98 @@
   }
 
   // ---------------- the app tiles ----------------
+  // (3.6.7) Folders. One tile can hold several apps: drop a tile on another and hold it there for
+  // a moment and the two become a folder; drop a tile on a folder and it goes inside; the folder
+  // opens as a grid over the bar where it can be renamed and its apps dragged back out. The list
+  // lives in the app's own features (dockFolders), so it survives a restart like the tile order.
+  let folders = [];
+  const FKEY = (id) => `f:${id}`;
+  const folderOf = (appId) => folders.find((f) => f.apps.includes(appId));
+  function loadFolders() {
+    try {
+      const raw = feats.dockFolders || '';
+      const list = raw ? JSON.parse(raw) : [];
+      folders = Array.isArray(list)
+        ? list
+            .filter((f) => f && typeof f.id === 'string' && Array.isArray(f.apps))
+            .map((f) => ({ id: f.id, name: String(f.name || ''), apps: f.apps.filter((x) => typeof x === 'string') }))
+        : [];
+    } catch {
+      folders = [];
+    }
+  }
+  function saveFolders() {
+    const s = JSON.stringify(folders.map((f) => ({ id: f.id, name: f.name || '', apps: f.apps })));
+    feats.dockFolders = s;
+    try {
+      window.dock.setFeatures({ dockFolders: s });
+    } catch {}
+  }
+  function saveOrder() {
+    feats.dockOrder = order.join(',');
+    try {
+      window.dock.setFeatures({ dockOrder: feats.dockOrder });
+    } catch {}
+  }
+  const newFolderId = () => 'f' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+  const folderName = (f) => (f.name && f.name.trim()) || 'مجلد';
+  const folderApps = (f) => f.apps.map((id) => pinned.find((a) => a.id === id) || { id, name: id, icon: '' });
+  // the order the tiles are in right now, as the page draws them
+  const currentKeys = () => [...document.querySelectorAll('#tiles .tile')].map((x) => x.dataset.key || x.dataset.id);
+
+  function createFolder(targetId, sourceId) {
+    if (targetId === sourceId) return null;
+    const f = { id: newFolderId(), name: '', apps: [targetId, sourceId] };
+    folders.push(f);
+    const keys = order.length ? order.slice() : currentKeys();
+    const at = keys.indexOf(targetId);
+    const rest = keys.filter((k) => k !== targetId && k !== sourceId && !f.apps.includes(k));
+    rest.splice(at < 0 ? rest.length : at, 0, FKEY(f.id));
+    order = rest;
+    saveFolders();
+    saveOrder();
+    renderTiles();
+    return f;
+  }
+  function addToFolder(f, appId) {
+    if (f.apps.includes(appId)) return;
+    // an app can only be in one folder: take it out of the one it was in
+    for (const other of folders) {
+      if (other !== f) other.apps = other.apps.filter((x) => x !== appId);
+    }
+    f.apps.push(appId);
+    order = order.filter((k) => k !== appId);
+    if (!order.includes(FKEY(f.id))) order.push(FKEY(f.id));
+    saveFolders();
+    saveOrder();
+    renderTiles();
+  }
+  function removeFromFolder(f, appId) {
+    if (!f) return;
+    const at = f.apps.indexOf(appId);
+    if (at < 0) return;
+    f.apps.splice(at, 1);
+    // back to the bar, just after its folder
+    const keys = order.length ? order.slice() : currentKeys();
+    const pos = keys.indexOf(FKEY(f.id));
+    const rest = keys.filter((k) => k !== appId);
+    rest.splice(pos < 0 ? rest.length : pos + 1, 0, appId);
+    order = rest;
+    if (!f.apps.length) {
+      // an empty folder goes away by itself
+      folders = folders.filter((x) => x !== f);
+      order = order.filter((k) => k !== FKEY(f.id));
+      if (openFolderRef === f) closeFolder();
+    }
+    saveFolders();
+    saveOrder();
+    renderTiles();
+  }
+
   const shownApps = () => {
     const mode = feats.dockApps || 'openFirst';
-    let list = pinned.slice();
+    const inFolder = new Set(folders.flatMap((f) => f.apps));
+    let list = pinned.filter((a) => !inFolder.has(a.id));
     if (order.length) {
       const rank = (a) => {
         const i = order.indexOf(a.id);
@@ -361,62 +450,118 @@
     }
     return list.slice(0, 12);
   };
+
+  function appTile(a) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tile';
+    b.dataset.id = a.id;
+    b.dataset.key = a.id;
+    b.draggable = true;
+    b.title = a.name + (running.has(a.id) ? ' · مفتوح' : '');
+    if (a.icon) {
+      const img = document.createElement('img');
+      img.src = a.icon;
+      img.alt = '';
+      img.draggable = false;
+      b.append(img);
+    } else {
+      const s = document.createElement('span');
+      s.className = 'letter';
+      s.textContent = (a.name || '?').trim().charAt(0);
+      b.append(s);
+    }
+    if (running.has(a.id)) {
+      const d = document.createElement('span');
+      d.className = 'dot';
+      b.append(d);
+    }
+    // (3.6.6) resting on a tile shows the app's windows; a short wait, so passing over the bar
+    // does not open one popup after another. Leaving a tile only arms a grace period: opening
+    // the popup makes the app give the window more room, which moves the bar under the pointer,
+    // so a mouseleave on its own is not proof that he left - it used to open, close and reopen.
+    b.addEventListener('mouseenter', () => {
+      hoverTile = b;
+      clearTimeout(prevTimer);
+      clearTimeout(prevHide);
+      armAutoHide();
+      prevTimer = setTimeout(() => {
+        // one panel at a time: the options panel gives its room to the preview
+        closeOpts();
+        if (document.body.contains(b) && (hoverTile === b || hoverTile === null)) openPrev(a, b);
+      }, 260);
+    });
+    b.addEventListener('mouseleave', () => {
+      if (hoverTile === b) hoverTile = null;
+      clearTimeout(prevTimer);
+      clearTimeout(prevHide);
+      // the pointer may already be inside the popup this tile just opened: that is not leaving
+      prevHide = setTimeout(keepOrClose, GRACE);
+    });
+    b.addEventListener('click', () => window.dock.tell('apps-launch', a.id));
+    b.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      window.dock.tell('apps-launch', a.id, true);
+    });
+    return b;
+  }
+
+  // (3.6.7) a folder tile: a small stack of the first three icons in it, and a count
+  function folderTile(f) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tile folder';
+    b.dataset.folder = f.id;
+    b.dataset.key = FKEY(f.id);
+    b.draggable = true;
+    b.title = `${folderName(f)} · ${f.apps.length}`;
+    const stack = document.createElement('span');
+    stack.className = 'fstack';
+    for (const a of folderApps(f).slice(0, 3)) {
+      if (a.icon) {
+        const im = document.createElement('img');
+        im.src = a.icon;
+        im.alt = '';
+        im.draggable = false;
+        stack.append(im);
+      } else {
+        const s = document.createElement('span');
+        s.className = 'mini';
+        s.textContent = (a.name || '?').trim().charAt(0);
+        stack.append(s);
+      }
+    }
+    b.append(stack);
+    b.addEventListener('mouseenter', () => {
+      hoverTile = b;
+      clearTimeout(prevTimer);
+      clearTimeout(prevHide);
+      armAutoHide();
+    });
+    b.addEventListener('mouseleave', () => {
+      if (hoverTile === b) hoverTile = null;
+      clearTimeout(prevHide);
+      prevHide = setTimeout(keepOrClose, GRACE);
+    });
+    b.addEventListener('click', () => openFolder(f));
+    return b;
+  }
+
   function renderTiles() {
     const box = $('#tiles');
     box.textContent = '';
-    for (const a of shownApps()) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'tile';
-      b.dataset.id = a.id;
-      b.draggable = true;
-      b.title = a.name + (running.has(a.id) ? ' · مفتوح' : '');
-      if (a.icon) {
-        const img = document.createElement('img');
-        img.src = a.icon;
-        img.alt = '';
-        img.draggable = false;
-        b.append(img);
-      } else {
-        const s = document.createElement('span');
-        s.className = 'letter';
-        s.textContent = (a.name || '?').trim().charAt(0);
-        b.append(s);
-      }
-      if (running.has(a.id)) {
-        const d = document.createElement('span');
-        d.className = 'dot';
-        b.append(d);
-      }
-      // (3.6.6) resting on a tile shows the app's windows; a short wait, so passing over the bar
-      // does not open one popup after another. Leaving a tile only arms a grace period: opening
-      // the popup makes the app give the window more room, which moves the bar under the pointer,
-      // so a mouseleave on its own is not proof that he left - it used to open, close and reopen.
-      b.addEventListener('mouseenter', () => {
-        hoverTile = b;
-        clearTimeout(prevTimer);
-        clearTimeout(prevHide);
-        armAutoHide();
-        prevTimer = setTimeout(() => {
-          // one panel at a time: the options panel gives its room to the preview
-          closeOpts();
-          if (document.body.contains(b) && (hoverTile === b || hoverTile === null)) openPrev(a, b);
-        }, 260);
-      });
-      b.addEventListener('mouseleave', () => {
-        if (hoverTile === b) hoverTile = null;
-        clearTimeout(prevTimer);
-        clearTimeout(prevHide);
-        // the pointer may already be inside the popup this tile just opened: that is not leaving
-        prevHide = setTimeout(keepOrClose, GRACE);
-      });
-      b.addEventListener('click', () => window.dock.tell('apps-launch', a.id));
-      b.addEventListener('contextmenu', (e) => {
-        e.preventDefault();
-        window.dock.tell('apps-launch', a.id, true);
-      });
-      box.append(b);
+    const inFolder = new Set(folders.flatMap((f) => f.apps));
+    const items = [];
+    for (const a of shownApps()) if (!inFolder.has(a.id)) items.push({ key: a.id, a });
+    for (const f of folders) if (f.apps.length) items.push({ key: FKEY(f.id), f });
+    if (order.length) {
+      const rank = (k) => {
+        const i = order.indexOf(k);
+        return i < 0 ? 999 : i;
+      };
+      items.sort((x, y) => rank(x.key) - rank(y.key));
     }
+    for (const it of items) box.append(it.f ? folderTile(it.f) : appTile(it.a));
     wireDrag();
     alignGlass();
     fitTiles();
@@ -435,35 +580,73 @@
       kids[i].style.display = 'none';
     }
   }
+
+  // (3.6.7) drag and drop: a drop on a tile reorders, a drop on a tile he has rested on for a
+  // moment makes a folder of the two, and a drop on a folder puts the app inside it
   function wireDrag() {
     let from = null;
-    for (const t of document.querySelectorAll('.tile')) {
+    let holdTimer = 0;
+    let holdOn = null;
+    const clearHold = () => {
+      clearTimeout(holdTimer);
+      if (holdOn) holdOn.classList.remove('folder-target');
+      holdOn = null;
+    };
+    for (const t of document.querySelectorAll('#tiles .tile')) {
       t.addEventListener('dragstart', (e) => {
         from = t;
         t.classList.add('drag');
         e.dataTransfer.effectAllowed = 'move';
+        try {
+          e.dataTransfer.setData('text/plain', t.dataset.id || t.dataset.folder || '');
+        } catch {}
       });
       t.addEventListener('dragend', () => {
         t.classList.remove('drag');
-        for (const o of document.querySelectorAll('.tile.over')) o.classList.remove('over');
+        clearHold();
+        for (const o of document.querySelectorAll('.tile.over, .tile.folder-target')) o.classList.remove('over', 'folder-target');
       });
       t.addEventListener('dragover', (e) => {
         e.preventDefault();
-        if (t !== from) t.classList.add('over');
+        if (t === from) return;
+        t.classList.add('over');
+        // resting on another app tile for a moment offers to make a folder
+        if (!holdOn && from && from.dataset.id && t.dataset.id) {
+          holdOn = t;
+          holdTimer = setTimeout(() => {
+            if (holdOn === t) t.classList.add('folder-target');
+          }, 620);
+        }
       });
-      t.addEventListener('dragleave', () => t.classList.remove('over'));
+      t.addEventListener('dragleave', () => {
+        t.classList.remove('over');
+        if (holdOn === t) clearHold();
+      });
       t.addEventListener('drop', (e) => {
         e.preventDefault();
-        t.classList.remove('over');
+        const folderTarget = t.classList.contains('folder-target');
+        t.classList.remove('over', 'folder-target');
+        clearHold();
         if (!from || from === t) return;
-        const ids = [...document.querySelectorAll('.tile')].map((x) => x.dataset.id);
-        const a = ids.indexOf(from.dataset.id);
-        const b = ids.indexOf(t.dataset.id);
+        // a tile dropped on a folder goes inside it
+        if (t.dataset.folder) {
+          const f = folders.find((x) => x.id === t.dataset.folder);
+          if (f && from.dataset.id) addToFolder(f, from.dataset.id);
+          return;
+        }
+        // one app tile rested on another: a folder of the two
+        if (folderTarget && from.dataset.id && t.dataset.id) {
+          createFolder(t.dataset.id, from.dataset.id);
+          return;
+        }
+        // otherwise: the tile moves to where it was dropped
+        const keys = currentKeys();
+        const a = keys.indexOf(from.dataset.key || from.dataset.id);
+        const b = keys.indexOf(t.dataset.key || t.dataset.id);
         if (a < 0 || b < 0) return;
-        ids.splice(b, 0, ids.splice(a, 1)[0]);
-        order = ids;
-        feats.dockOrder = ids.join(',');
-        window.dock.setFeatures({ dockOrder: feats.dockOrder });
+        keys.splice(b, 0, keys.splice(a, 1)[0]);
+        order = keys;
+        saveOrder();
         renderTiles();
       });
     }
@@ -755,6 +938,118 @@
     } catch {}
   }
 
+  // ---------------- (3.6.7) a folder's own grid ----------------
+  // It opens over the bar like the full app list: every app inside it, the name editable at the
+  // top, a × on each app, and dragging one out onto the bar takes it out of the folder.
+  const folderSheet = $('#foldersheet');
+  const folderList = $('#folder-list');
+  const folderNameInput = $('#folder-name');
+  let openFolderRef = null;
+  let dragFromFolder = false;
+  function openFolder(f) {
+    if (!f) return;
+    closePrev();
+    closeOpts();
+    closeAll();
+    openFolderRef = f;
+    folderSheet.hidden = false;
+    folderNameInput.value = f.name || '';
+    renderFolderSheet();
+    try {
+      window.dock.call('dock-peek', { on: true, h: 260 });
+    } catch {}
+  }
+  function renderFolderSheet() {
+    const f = openFolderRef;
+    if (!f) return;
+    folderList.textContent = '';
+    const apps = folderApps(f);
+    $('#folder-count').textContent = `${apps.length}`;
+    for (const a of apps) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'all-item';
+      b.draggable = true;
+      b.dataset.app = a.id;
+      b.title = a.name || '';
+      if (a.icon) {
+        const im = document.createElement('img');
+        im.src = a.icon;
+        im.alt = '';
+        im.draggable = false;
+        b.append(im);
+      } else {
+        const s = document.createElement('span');
+        s.className = 'letter';
+        s.textContent = (a.name || '?').trim().charAt(0);
+        b.append(s);
+      }
+      const nm = document.createElement('span');
+      nm.textContent = a.name || '';
+      b.append(nm);
+      const x = document.createElement('span');
+      x.className = 'fx';
+      x.textContent = '×';
+      x.title = 'شيله من المجلد';
+      x.addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeFromFolder(openFolderRef, a.id);
+        renderFolderSheet();
+      });
+      b.append(x);
+      b.addEventListener('dragstart', (e) => {
+        dragFromFolder = true;
+        try {
+          e.dataTransfer.setData('text/plain', a.id);
+          e.dataTransfer.effectAllowed = 'move';
+        } catch {}
+      });
+      b.addEventListener('dragend', () => {
+        dragFromFolder = false;
+      });
+      b.addEventListener('click', () => {
+        window.dock.tell('apps-launch', a.id);
+        closeFolder();
+      });
+      folderList.append(b);
+    }
+  }
+  function closeFolder() {
+    if (folderSheet.hidden) return;
+    folderSheet.hidden = true;
+    openFolderRef = null;
+    overPrev = false;
+    try {
+      window.dock.call('dock-peek', { on: false });
+    } catch {}
+  }
+  if (folderNameInput) {
+    folderNameInput.addEventListener('input', () => {
+      const f = openFolderRef;
+      if (!f) return;
+      f.name = folderNameInput.value.slice(0, 24);
+      saveFolders();
+      renderTiles();
+    });
+    folderNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') folderNameInput.blur();
+    });
+  }
+  // dragging an app out of the folder and letting go on the bar takes it out
+  const barDrop = $('#bar');
+  if (barDrop) {
+    barDrop.addEventListener('dragover', (e) => {
+      if (dragFromFolder) e.preventDefault();
+    });
+    barDrop.addEventListener('drop', (e) => {
+      if (!dragFromFolder) return;
+      e.preventDefault();
+      const id = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || '';
+      if (id && openFolderRef) removeFromFolder(openFolderRef, id);
+      dragFromFolder = false;
+    });
+  }
+
   function act(what, a, h) {
     if (!a) return;
     if (what === 'pin') {
@@ -867,12 +1162,14 @@
   document.addEventListener('mousedown', (e) => {
     if (!opts.hidden && !opts.contains(e.target) && !$('#dock').contains(e.target)) closeOpts();
     if (!allBox.hidden && !allBox.contains(e.target) && !$('#dock').contains(e.target)) closeAll();
+    if (!folderSheet.hidden && !folderSheet.contains(e.target) && !$('#dock').contains(e.target)) closeFolder();
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeOpts();
       closePrev();
       closeAll();
+      closeFolder();
     }
   });
 
@@ -880,7 +1177,7 @@
   // (3.6.4) The bar counts down only while the pointer is over nothing of ours. Over the bar, over
   // the preview popup, or over the options panel it never fires, and every move over either one
   // resets the wait - the bar used to vanish under his cursor on the way to a tile or a popup.
-  const hovering = () => overBar || overPrev || overOpts || !prev.hidden || !allBox.hidden;
+  const hovering = () => overBar || overPrev || overOpts || !prev.hidden || !allBox.hidden || !folderSheet.hidden;
   function armAutoHide() {
     clearTimeout(hideTimer);
   }
@@ -939,10 +1236,14 @@
   listen('features', (f) => {
     if (!f) return;
     feats = f;
+    loadFolders();
     drawTimer();
     document.body.dataset.theme = f.theme || 'original';
     applyLook();
     if (!opts.hidden) paintOpts();
+    // a folder renamed or emptied on another surface still shows right here
+    if (openFolderRef) renderFolderSheet();
+    renderTiles();
   });
   listen('backdrop', drawFrame);
   window.addEventListener('resize', alignGlass);
@@ -985,6 +1286,7 @@
     document.body.classList.toggle('no-glass', solid);
     if (solid) document.body.classList.remove('has-glass');
     drawTimer();
+    loadFolders();
     await Promise.all([loadPrayer(), loadWeather(), loadApps(), loadNet(), loadStatus(), loadDownloads()]);
     console.log(`[dock] painted · tiles ${document.querySelectorAll('#tiles .tile').length} · prayer ${$('#d-pr-left') ? $('#d-pr-left').textContent : '-'} · clock ${$('#d-time') ? $('#d-time').textContent : '-'}`);
     window.dock.tell('dock-ready');

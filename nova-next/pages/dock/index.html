@@ -177,6 +177,19 @@
     </div>
   </div>
 
+  <!-- (3.6.7) a folder's own grid: its name at the top (editable), its apps under it, and a × on
+       each one. Dragging an app out onto the bar takes it out of the folder. -->
+  <div class="all" id="foldersheet" hidden role="dialog" aria-label="مجلد">
+    <div class="all-card">
+      <div class="all-head">
+        <input class="folder-name" id="folder-name" maxlength="24" aria-label="اسم المجلد" placeholder="اسم المجلد">
+        <span class="chip" id="folder-count"></span>
+      </div>
+      <div class="all-list" id="folder-list"></div>
+      <div class="all-foot">اسحب أي تطبيق بره الكارتة، أو دوس × عشان تشيله من المجلد</div>
+    </div>
+  </div>
+
   <script src="../views/lg33.js"></script>
   <script src="dock.js"></script>
 </body>

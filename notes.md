@@ -1,3 +1,19 @@
+## 3.6.7 — نسخة مستقرة / stable
+
+**المجلدات في الرصيف.** تسحب أيقونة وتحطها على أيقونة تانية وتستنى لحظة — الاتنين بيتحولوا لمجلد في نفس مكان الأيقونة اللي حطيت عليها. المجلد بيفتح شبكة فوق الشريط فيها تطبيقاته، واسمه في الأعلى تقدر تغيّره، وجنب كل تطبيق × يشيله من المجلد (أو تسحبه بره الكارتة على الشريط). ولو سحبت أيقونة على مجلد، التطبيق يدخل جواه.
+
+المجلدات بتتحفظ في إعدادات التطبيق نفسها زي ترتيب المربعات، فبترجع زي ما هي بعد ما تقفل البرنامج وتفتحه تاني. ولو فضّيت مجلد من كل تطبيقاته، بيروح لوحده.
+
+---
+
+## 3.6.7 — stable
+
+**Folders in the dock.** Drag one icon onto another and hold it there for a moment: the two become a folder in the place of the icon you dropped on. The folder opens as a grid over the bar with its apps inside, its name at the top where you can rename it, and a × on each app to take it out (or drag it out onto the bar). Drop an icon on a folder and the app goes inside.
+
+Folders are saved in the app's own settings the same way the tile order is, so they come back after a restart. Empty a folder of every app and it removes itself.
+
+---
+
 ## 3.6.6 — نسخة مستقرة / stable
 
 **كارتة المعاينة بقت ثابتة: بتظهر وانت على المربع، وبتقعد طول ما انت عليه أو على الكارتة نفسها، وما بتروحش غير لما تسيبهم فعلًا.**
