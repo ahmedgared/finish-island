@@ -30,9 +30,13 @@
   // a page that waits forever is a blank bar. A missing bridge is a fault that says so.
   // (3.6.1) The one call that could take the whole page down was `listen(...)`: with no
   // bridge it threw before anything was painted, and the bar stayed empty with no error anywhere.
+  // (3.6.2) The wrapper called itself instead of the bridge: `listen(...)` inside `listen` is
+  // infinite recursion, so every subscription died with "Maximum call stack size exceeded" and no
+  // app tile ever appeared. It now calls the bridge, and says so plainly when there is none.
   const listen = (channel, cb) => {
     try {
-      listen(channel, cb);
+      if (!window.dock || typeof window.dock.on !== 'function') throw new Error('no bridge');
+      return window.dock.on(channel, cb);
     } catch (e) {
       fail('bridge', e);
     }

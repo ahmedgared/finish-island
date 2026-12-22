@@ -1,3 +1,23 @@
+## 3.6.2 — نسخة تجريبية / prerelease
+
+**الشريط الأحمر في 3.6.1 كان بيتكلم عن عيب في الكود نفسه، واتصلح.** الرسالة `bridge: Maximum call stack size exceeded` كانت جاية من دالة `listen` جوه صفحة الرصيف: بدل ما تنادي جسر التطبيق، كانت بتنادي نفسها. كل نداء ليها كان بيرجع لنفسه لحد ما الستاك يخلص، فمافيش أي حدث من التطبيق كان بيوصل للشريط — وعشان كده الساعة والتاريخ كانوا بيظهروا (بيترسموا قبل الجسر) ومربعات التطبيقات ما كانتش بتظهر خالص.
+
+دلوقتي `listen` بتنادي `window.dock.on` فعلاً، ولو الجسر مش موجود بتقول `no bridge` بوضوح بدل ما تلف على نفسها.
+
+**النتيجة:** مربعات تطبيقاتك بترجع تظهر، والساعة والصلاة والطقس والتراي بيشتغلوا، والشريط الأحمر ما بقاش يظهر.
+
+---
+
+## 3.6.2 — prerelease
+
+**The red strip in 3.6.1 was reporting a real bug in the code, and it is fixed.** The message `bridge: Maximum call stack size exceeded` came from the `listen` helper inside the dock's own page: instead of calling the app's bridge, it called itself. Every subscription recursed into itself until the stack ran out, so no event from the app ever reached the bar - which is why the clock and date appeared (they paint before the bridge) while the app tiles never appeared at all.
+
+`listen` now calls `window.dock.on` for real, and when the bridge is absent it says `no bridge` plainly instead of looping.
+
+**The result:** your app tiles are back, the clock, prayer, weather and tray all run, and the red strip no longer appears.
+
+---
+
 ## 3.6.1 — نسخة تجريبية / prerelease
 
 **إصلاح الرصيف الفاضي.** في 3.6.0 كان الشريط بيطلع بأيقونات التراي بس، من غير ساعة ولا صلاة ولا طقس ولا مربعات تطبيقات. السبب إن صفحة الرصيف كانت بتقف قبل ما ترسم أي حاجة: أول ما تلمس الجسر أو تستنى منه رد، أي فشل كان بيسكتها كلها.
