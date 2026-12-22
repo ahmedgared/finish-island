@@ -245,3 +245,11 @@ body.lg.rows2 { --h: 147px; }
 body.rows2 .g-apps .tiles { flex-wrap: wrap; max-width: calc(var(--tile) * 8 + 7px * 7); justify-content: center; row-gap: 7px; }
 .bar { background: rgba(14, 20, 30, calc(0.18 * var(--alpha, 1))); }
 .tint { background: linear-gradient(180deg, rgba(10, 16, 26, calc(0.34 * var(--alpha, 1))) 0%, rgba(10, 16, 26, calc(0.46 * var(--alpha, 1))) 55%, rgba(10, 16, 26, calc(0.38 * var(--alpha, 1))) 100%); }
+
+/* (3.6.1) the fault chip: only ever shown when the page caught something wrong in itself */
+.fault {
+  flex: 0 0 auto; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 4px 10px; border-radius: 9px; font-size: 11px;
+  background: rgba(220, 38, 38, 0.55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+.fault[hidden] { display: none; }

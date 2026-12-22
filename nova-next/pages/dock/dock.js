@@ -4,6 +4,47 @@
 // tiles are the same pinned apps with the same real icons the Apps tab shows.
 (() => {
   const $ = (s) => document.querySelector(s);
+  // (3.6.1) One missing node must never take the whole bar down: every listener goes through here,
+  // and a page that cannot find its own markup says so instead of going quietly blank.
+  const on = (sel, ev, fn) => {
+    const el = $(sel);
+    if (el) el.addEventListener(ev, fn);
+    else console.error(`[dock] no ${sel} for ${ev}`);
+    return el;
+  };
+  // the last thing that went wrong, shown in the bar: a blank bar tells nobody anything
+  let fault = '';
+  const fail = (what, e) => {
+    fault = `${what}: ${e && e.message ? e.message : e}`;
+    console.error(`[dock] ${fault}`);
+    const chip = $('#fault');
+    if (chip) {
+      chip.textContent = fault;
+      chip.hidden = false;
+    }
+  };
+  window.addEventListener('error', (e) => fail('error', e.error || e.message));
+  window.addEventListener('unhandledrejection', (e) => fail('promise', e.reason));
+
+  // (3.6.1) Every question to the app goes through here: it answers in a moment or not at all, and
+  // a page that waits forever is a blank bar. A missing bridge is a fault that says so.
+  const ask = (channel, ...args) =>
+    new Promise((resolve) => {
+      let done = false;
+      const settle = (v) => {
+        if (!done) {
+          done = true;
+          resolve(v);
+        }
+      };
+      setTimeout(() => settle(null), 4000);
+      try {
+        Promise.resolve(window.dock.call(channel, ...args)).then(settle, () => settle(null));
+      } catch (e) {
+        fail('bridge', e);
+        settle(null);
+      }
+    });
   const LOC = 'ar-EG-u-nu-latn';
   const NAMES = { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
   const ORDER = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -158,7 +199,7 @@
   }
   async function loadPrayer() {
     try {
-      prayer = await window.dock.call('prayer-snapshot');
+      prayer = await ask('prayer-snapshot');
     } catch {}
     drawPrayer();
   }
@@ -166,7 +207,7 @@
   // ---------------- the weather ----------------
   async function loadWeather() {
     try {
-      const s = await window.dock.call('system-snapshot');
+      const s = await ask('system-snapshot');
       const w = s?.weather;
       if (w && typeof w.temp === 'number') {
         $('#w-wx').hidden = false;
@@ -350,7 +391,7 @@
   }
   async function loadApps() {
     try {
-      const [list, open] = await Promise.all([window.dock.call('apps-list'), window.dock.call('apps-running')]);
+      const [list, open] = await Promise.all([ask('apps-list'), ask('apps-running')]);
       pinned = Array.isArray(list) ? list : [];
       running = new Set(Array.isArray(open) ? open : []);
       renderTiles();
@@ -358,7 +399,7 @@
   }
   async function loadRunning() {
     try {
-      const open = await window.dock.call('apps-running');
+      const open = await ask('apps-running');
       const next = new Set(Array.isArray(open) ? open : []);
       const same = next.size === running.size && [...next].every((x) => running.has(x));
       if (!same) {
@@ -371,7 +412,7 @@
   // ---------------- the tray ----------------
   async function loadNet() {
     try {
-      const n = await window.dock.call('net-get');
+      const n = await ask('net-get');
       const ok = !!(n && n.internet);
       $('#t-net').classList.toggle('off', !ok);
       $('#t-net').title = ok ? 'متصل' : 'مفيش اتصال';
@@ -404,23 +445,23 @@
   }
   async function loadStatus() {
     try {
-      paintStatus(await window.dock.call('dock-status'));
+      paintStatus(await ask('dock-status'));
     } catch {}
   }
 
-  $('#t-set').addEventListener('click', () => window.dock.tell('open-settings'));
+  on('#t-set', 'click', () => window.dock.tell('open-settings'));
   // the rocket: the island's own quick actions (mute, focus, prayer, settings) live in its panel
-  $('#t-quick').addEventListener('click', () => window.dock.call('dock-island'));
+  on('#t-quick', 'click', () => window.dock.call('dock-island'));
   // the connection: the same panel, where the network view is
-  $('#t-net').addEventListener('click', () => window.dock.call('dock-island'));
+  on('#t-net', 'click', () => window.dock.call('dock-island'));
   // the speaker: mute and back, the device's own volume, no second control to keep in step
-  $('#t-vol').addEventListener('click', async () => {
+  on('#t-vol', 'click', async () => {
     try {
-      paintStatus(await window.dock.call('dock-mute'));
+      paintStatus(await ask('dock-mute'));
     } catch {}
   });
   // the chevron: out of the way now, back with Ctrl+Alt+D
-  $('#t-hide').addEventListener('click', () => window.dock.tell('dock-hide'));
+  on('#t-hide', 'click', () => window.dock.tell('dock-hide'));
 
   // ---------------- the preview popup ----------------
   // (3.6.0) Resting on a tile asks the app for that app's own windows, with a picture of each, and
@@ -670,9 +711,16 @@
 
   // ---------------- start ----------------
   (async () => {
+    // (3.6.1) the clock is the app's own time and needs no bridge: it is painted first, so a bar
+    // whose bridge is missing or slow still shows the time instead of going blank
+    tickClock();
+    setInterval(tickClock, 5000);
+    // (3.6.1) the app's log carries these lines: a bar that looks wrong can be read, not guessed at
+    console.log(`[dock] bridge ${window.dock ? 'ok' : 'MISSING'} · page ${location.href}`);
     try {
-      feats = (await window.dock.call('features-get')) || {};
+      feats = (await ask('features-get')) || {};
     } catch {}
+    console.log(`[dock] features keys ${Object.keys(feats).length} · theme ${feats.theme || 'original'} · size ${feats.dockSize || 'md'}`);
     order = String(feats.dockOrder || '').split(',').filter(Boolean);
     document.body.classList.toggle('sm', feats.dockSize === 'sm');
     document.body.classList.toggle('lg', feats.dockSize === 'lg');
@@ -685,9 +733,9 @@
     const solid = feats.noBlur === true || feats.noAnimations === true || feats.glassFreeze === true;
     document.body.classList.toggle('no-glass', solid);
     if (solid) document.body.classList.remove('has-glass');
-    tickClock();
     drawTimer();
     await Promise.all([loadPrayer(), loadWeather(), loadApps(), loadNet(), loadStatus()]);
+    console.log(`[dock] painted · tiles ${document.querySelectorAll('#tiles .tile').length} · prayer ${$('#d-pr-left') ? $('#d-pr-left').textContent : '-'} · clock ${$('#d-time') ? $('#d-time').textContent : '-'}`);
     window.dock.tell('dock-ready');
 
     setInterval(tickClock, 5000);
