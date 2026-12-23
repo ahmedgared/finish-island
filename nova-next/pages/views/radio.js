@@ -157,7 +157,17 @@
     if (!want || !audio.getAttribute('src')) return;
     if (live) status('جارٍ التحميل…');
     clearTimeout(stallTimer);
-    stallTimer = setTimeout(() => { if (want && (audio.paused || audio.readyState < 3)) dropped(); }, STALL_MS);
+    stallTimer = setTimeout(() => {
+      if (!want || !(audio.paused || audio.readyState < 3)) return;
+      // (3.6.9) A station that never sends a byte is not "Reconnecting..." for ever: say what it is.
+      // A live stream whose address redirects from https to plain http is refused by this engine,
+      // and that is the case that used to loop in silence.
+      const u = audio.currentSrc || audio.getAttribute('src') || '';
+      const insecure = /^https:\/\//i.test(u) && /radiojar/i.test(u);
+      try { console.error(`[radio] no audio after ${STALL_MS} ms url=${u}`); } catch (_) {}
+      status(insecure ? 'المحطة بتحوّل لاتصال غير آمن — مش هيشتغل' : 'المحطة مش بتبعت صوت');
+      dropped();
+    }, STALL_MS);
   }));
   audio.addEventListener('timeupdate', () => {
     if (!stallTimer || audio.readyState < 3) return;
