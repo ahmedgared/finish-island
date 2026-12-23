@@ -441,18 +441,6 @@ const PATCHES: &[(&str, &str, &str)] = &[
   adhanPick: (which) => ipcRenderer.invoke('adhan-pick', which),
   adhanReset: (which) => ipcRenderer.invoke('adhan-reset', which),
   widgets:"##),
-    ("views/prayer.js", r##"          ms: 45000,
-        });
-"##, r##"          ms: 45000,
-          ...(window.adhanScene?.() || {}),
-        });
-"##),
-    ("views/prayer.js", r##"          showToast('prayer', `حان الآن موعد صلاة ${NAMES[k]}`, clock(t), 0, 9000);
-          setTimeout(() => island.classList.remove('prayer-alert'), 9200);
-"##, r##"          const tms = window.adhanToast?.() || 9000;
-          showToast('prayer', `حان الآن موعد صلاة ${NAMES[k]}`, clock(t), 0, tms);
-          setTimeout(() => island.classList.remove('prayer-alert'), tms + 200);
-"##),
     ("preload.js", r##"  network: () => ipcRenderer.invoke('net-get'),
 "##, r##"  network: () => ipcRenderer.invoke('net-get'),
   onAdhanFile: on('adhan-file'),

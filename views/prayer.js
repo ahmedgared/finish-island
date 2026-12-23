@@ -111,12 +111,13 @@
   // (3.6.8) The adhan in the island's own capsule: the prayer that has just come, "حان الآن" beside
   // it, and the thin amber line filling as the adhan runs. When it is over the capsule lets go and
   // goes back to counting down to the next prayer.
+  const ADHAN_TEXT = 'حي على الفلاح';
   const ADHAN_MS = 15 * 60 * 1000;
   function startAdhan(name) {
     window.adhan = { name, until: Date.now() + ADHAN_MS };
     const pill = document.getElementById('island');
     if (pill) pill.classList.add('adhan');
-    window.nextPrayer = { name, time: 'حان الآن', left: 0 };
+    window.nextPrayer = { name, time: ADHAN_TEXT, left: 0 };
     paintAdhan();
     window.dispatchEvent(new CustomEvent('island:mode'));
   }
@@ -137,8 +138,8 @@
       window.dispatchEvent(new CustomEvent('island:mode'));
       return;
     }
-    const mins = Math.floor((ADHAN_MS - rest) / 60000);
-    window.nextPrayer = { name: a.name, time: mins > 0 ? `حان الآن · ${mins} د` : 'حان الآن', left: 0 };
+    // (3.6.8) the words stay put for the whole adhan; the amber line carries the timing
+    window.nextPrayer = { name: a.name, time: ADHAN_TEXT, left: 0 };
     if (fill) fill.style.width = `${((1 - rest / ADHAN_MS) * 100).toFixed(1)}%`;
   }
   setInterval(paintAdhan, 1000);
