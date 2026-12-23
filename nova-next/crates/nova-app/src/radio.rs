@@ -20,6 +20,30 @@ pub fn suwar() -> Value {
         .clone()
 }
 
+/// (3.6.9) A station's playable address. Live stations answer their https address with a redirect
+/// to a plain-http edge host, and the page - which lives on the app's own https origin - is not
+/// allowed to load that: it stalls for ever on "Reconnecting...". So the redirect is resolved here,
+/// on a worker thread, and the edge host is asked over https, which it serves with the same token.
+/// Anything that cannot be resolved is handed back unchanged, so a direct https station is untouched.
+pub fn resolve(url: &str) -> String {
+    let u = url.trim();
+    if !u.starts_with("https://") && !u.starts_with("http://") {
+        return u.to_string();
+    }
+    let Some(final_url) = nova_core::http::final_url(u, 6000) else { return u.to_string() };
+    if final_url.starts_with("https://") {
+        return final_url;
+    }
+    if let Some(rest) = final_url.strip_prefix("http://") {
+        let https = format!("https://{rest}");
+        // the edge host answers the same token over https: confirm it before handing it over
+        if nova_core::http::final_url(&https, 6000).is_some_and(|v| v.starts_with("https://")) {
+            return https;
+        }
+    }
+    u.to_string()
+}
+
 /// The radio's stations, if it is installed and on.
 fn stations(a: &Rc<RefCell<App>>) -> Value {
     let active = a.borrow().plugins.active();

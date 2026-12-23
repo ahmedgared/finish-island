@@ -1,3 +1,27 @@
+## 3.6.9 — نسخة مستقرة / stable
+
+**الراديو بقى يشتغل.** محطات البث المباشر (زي إذاعة القرآن من القاهرة) كان رابطها الآمن بتحوّل لرابط غير آمن (http)، والصفحة اللي جوّه التطبيق مش مسموح لها تحمّل حاجة غير آمنة — فالصوت ما كانش بيوصل أبداً، والشريط يفضل يقول «Reconnecting…» للأبد.
+
+دلوقتي التطبيق نفسه هو اللي بيتابع التحويل، ويجيب عنوان الجهاز اللي بيبعت الصوت على https بنفس المفتاح، ويدّي الصفحة عنوان تشتغل بيه.
+
+**ولو حصل أي فشل تاني، الشاشة بتقول السبب** بدل «Reconnecting…»: «المحطة بتحوّل لاتصال غير آمن — مش هيشتغل»، أو «المحطة مش بتبعت صوت»، أو سبب خطأ الوسائط نفسه، وكلها بتتكتب كمان في اللوج بسطر `[radio]`.
+
+**قائمة المحطات زي ما هي:** ٢٩٥ محطة في ست مجموعات (الإذاعات ٢، القرّاء ٢٤٦، الأذكار ٥، التفسير والسيرة ١٥، تلاوات ٥، ترجمات ٢٢) — نفس الأرقام اللي في الشريط الجانبي. مجموعة «الإذاعات» فيها محطتين بث مباشر بالتصميم، مش ناقصة.
+
+---
+
+## 3.6.9 — stable
+
+**The radio plays again.** A live station's https address answers with a redirect to a plain-http edge host, and the page inside the app is not allowed to load that: no audio ever arrived, and the pill sat on "Reconnecting…" for ever.
+
+Now the app itself follows the redirect, asks the edge host for the same token over https, and hands the page an address it can play.
+
+**Anything else that fails says why on screen** instead of "Reconnecting…": "المحطة بتحوّل لاتصال غير آمن — مش هيشتغل", "المحطة مش بتبعت صوت", or the media error itself, each also written to the log as a `[radio]` line.
+
+**The station list is unchanged and complete:** 295 stations in six groups (الإذاعات 2, القرّاء 246, الأذكار 5, التفسير والسيرة 15, تلاوات 5, ترجمات 22) - the same numbers as the sidebar. الإذاعات holds the two live broadcasts by design; it is not a short list.
+
+---
+
 ## 3.6.8 — نسخة مستقرة / stable
 
 **الرصيف اتشال من فينش آيلاند.** مش مخفي ورا إعداد — الشريط مش بيتعمل أصلاً، وصفحة إعداداته اتشالت من الإعدادات، وقنواته مبقتش موجودة، وملفات صفحته مش بتتحمّل جوه البرنامج. الكود سايبه زي ما هو عشان نطوّره بعدين زي ما قلت.

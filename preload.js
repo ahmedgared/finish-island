@@ -63,6 +63,8 @@ contextBridge.exposeInMainWorld('nova', {
   onNear: on('near'),
   clipAction: (action) => ipcRenderer.send('clip-action', action),
   network: () => ipcRenderer.invoke('net-get'),
+  // (3.6.9) a live station's real address, its redirects resolved by the app
+  radioResolve: (url) => ipcRenderer.invoke('radio-resolve', url),
   onShotSaved: on('shot-saved'),
   shotToShelf: () => ipcRenderer.send('shot-to-shelf'),
   onUpdate: on('update'),

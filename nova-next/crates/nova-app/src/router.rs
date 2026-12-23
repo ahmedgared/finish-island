@@ -645,6 +645,12 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             }
             Value::Null
         }
+        // (3.6.9) a station's playable address, redirects resolved on a worker thread
+        "radio-resolve" => {
+            let u = arg0.as_str().unwrap_or("").to_string();
+            later(app, id, move || json!(crate::radio::resolve(&u)));
+            return;
+        }
         "prayer-snapshot" => app.borrow().prayer.snapshot(),
         "net-get" => app.borrow().network.snapshot(),
         // --- apps (icons are made on a worker thread) ---

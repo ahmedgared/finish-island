@@ -68,12 +68,22 @@
     live = false;
   }
 
-  function connect() {
+  async function connect() {
     if (!want || !station) return;
     clearTimeout(retryTimer);
     live = false;
     status(fails ? 'Reconnecting…' : 'جارٍ الاتصال…');
-    audio.src = url();
+    // (3.6.9) a live station's address redirects to plain http, which this page may not load: the
+    // app resolves the redirect and hands back the https address of the edge host that serves it
+    let src = url();
+    try {
+      if (bridge.radioResolve) {
+        const r = await bridge.radioResolve(src);
+        if (typeof r === 'string' && r) src = r;
+      }
+    } catch (_) {}
+    if (!want || !station) return;
+    audio.src = src;
     audio.volume = Math.min(1, Math.max(0, (plugin.values.volume ?? 80) / 100));
     audio.play().catch(() => {});
     sync();

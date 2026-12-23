@@ -161,6 +161,80 @@ pub fn request_progress(method: &str, url: &str, headers: &str, body: Option<&[u
     }
 }
 
+/// (3.6.9) The address a URL really ends at, after its redirects, read from the request before any
+/// body is fetched. A live radio stream never ends, so this stops at the headers: it is how the app
+/// learns that a station's https address is answered by a plain-http edge host, which the page is
+/// not allowed to load. None when the URL could not be reached at all.
+pub fn final_url(url: &str, timeout_ms: i32) -> Option<String> {
+    let wurl: Vec<u16> = url.encode_utf16().chain([0]).collect();
+    let mut host = vec![0u16; 256];
+    let mut path = vec![0u16; 4096];
+    let mut parts = URL_COMPONENTS {
+        dwStructSize: std::mem::size_of::<URL_COMPONENTS>() as u32,
+        lpszHostName: windows::core::PWSTR(host.as_mut_ptr()),
+        dwHostNameLength: host.len() as u32,
+        lpszUrlPath: windows::core::PWSTR(path.as_mut_ptr()),
+        dwUrlPathLength: path.len() as u32,
+        ..Default::default()
+    };
+    let mut extra = vec![0u16; 4096];
+    parts.lpszExtraInfo = windows::core::PWSTR(extra.as_mut_ptr());
+    parts.dwExtraInfoLength = extra.len() as u32;
+    unsafe {
+        WinHttpCrackUrl(&wurl[..wurl.len() - 1], 0, &mut parts).ok()?;
+        let secure = parts.nScheme == WINHTTP_INTERNET_SCHEME_HTTPS;
+        let host_s = String::from_utf16_lossy(&host[..parts.dwHostNameLength as usize]);
+        let target = format!("{}{}", String::from_utf16_lossy(&path[..parts.dwUrlPathLength as usize]), String::from_utf16_lossy(&extra[..parts.dwExtraInfoLength as usize]));
+        let mut session = Handle(std::ptr::null_mut());
+        for kind in [WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_ACCESS_TYPE_NO_PROXY] {
+            session = Handle(WinHttpOpen(&HSTRING::from("Nova Island"), kind, PCWSTR::null(), PCWSTR::null(), 0));
+            if !session.0.is_null() {
+                break;
+            }
+        }
+        if session.0.is_null() {
+            return None;
+        }
+        let mut protos: u32 = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2 | WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_3;
+        if WinHttpSetOption(Some(session.0 as *const _), WINHTTP_OPTION_SECURE_PROTOCOLS, Some(&protos.to_ne_bytes())).is_err() {
+            protos = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2;
+            let _ = WinHttpSetOption(Some(session.0 as *const _), WINHTTP_OPTION_SECURE_PROTOCOLS, Some(&protos.to_ne_bytes()));
+        }
+        let _ = WinHttpSetTimeouts(session.0, timeout_ms, timeout_ms, timeout_ms, timeout_ms);
+        let conn = Handle(WinHttpConnect(session.0, &HSTRING::from(host_s), parts.nPort, 0));
+        if conn.0.is_null() {
+            return None;
+        }
+        let req = Handle(WinHttpOpenRequest(conn.0, &HSTRING::from("GET"), &HSTRING::from(target), PCWSTR::null(), PCWSTR::null(), std::ptr::null(), if secure { WINHTTP_FLAG_SECURE } else { WINHTTP_OPEN_REQUEST_FLAGS(0) }));
+        if req.0.is_null() {
+            return None;
+        }
+        let policy: u32 = WINHTTP_OPTION_REDIRECT_POLICY_ALWAYS;
+        let _ = WinHttpSetOption(Some(req.0 as *const _), WINHTTP_OPTION_REDIRECT_POLICY, Some(&policy.to_ne_bytes()));
+        // a stream player's own user agent, so a station answers with audio and not with a page
+        let h: Vec<u16> = "User-Agent: Nova Island\r\nIcy-MetaData: 0\r\n".encode_utf16().collect();
+        if WinHttpSendRequest(req.0, Some(&h), None, 0, 0, 0).is_err() {
+            return None;
+        }
+        if WinHttpReceiveResponse(req.0, std::ptr::null_mut()).is_err() {
+            return None;
+        }
+        // the URL this request ended at, after every redirect it was given
+        let mut buf = vec![0u16; 8192];
+        let mut size = (buf.len() * 2) as u32;
+        if WinHttpQueryOption(Some(req.0 as *const _), WINHTTP_OPTION_URL, Some(buf.as_mut_ptr() as *mut _), &mut size).is_err() {
+            return None;
+        }
+        let n = (size as usize / 2).saturating_sub(1).min(buf.len());
+        let out = String::from_utf16_lossy(&buf[..n]).trim().to_string();
+        if out.is_empty() {
+            None
+        } else {
+            Some(out)
+        }
+    }
+}
+
 pub fn get(url: &str, timeout_ms: i32) -> Result<Response, String> {
     request("GET", url, "", None, timeout_ms)
 }
