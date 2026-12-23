@@ -1,3 +1,27 @@
+## 3.6.8 — نسخة مستقرة / stable
+
+**الرصيف اتشال من فينش آيلاند.** مش مخفي ورا إعداد — الشريط مش بيتعمل أصلاً، وصفحة إعداداته اتشالت من الإعدادات، وقنواته مبقتش موجودة، وملفات صفحته مش بتتحمّل جوه البرنامج. الكود سايبه زي ما هو عشان نطوّره بعدين زي ما قلت.
+
+**الأذان بقى في الجزيرة نفسها.** عند وقت الصلاة مفيش كارتة كبيرة ولا توست: الكبسولة بتاعة الجزيرة هي اللي بتشيل الصلاة — اسمها على اليمين، «حان الآن · ٣ د» جنبها، وخط رفيع بلون عسلي بيتقلي تحتهم لحد ما الأذان يخلص، وبعدها ترجع تعد للصلاة اللي جاية.
+
+**مواقيت الصلاة ١٢ ساعة.** بدل 18:28 بقت 6:28 م، و5:14 ص، و2:49 م — في كروت الصلاة، وفي سطر العدّاد، وفي الشريط، وفي نص الأذان.
+
+**لوحة الصلاة بقت جوه الإطار.** الكروت الستة كلها جوه الحاوية المستديرة بحواف متساوية من الأربع جهات، مفيش حاجة خارجة بره ولا مقصوصة.
+
+---
+
+## 3.6.8 — stable
+
+**The dock is gone from Finish Island.** Not hidden behind a setting: its window is never created, its page is removed from Settings, its channels are no longer answered, and its page files are no longer bundled. The source stays as it is for the later pass he asked for.
+
+**The adhan lives in the island itself.** At prayer time there is no big card and no toast: the island's own capsule carries the prayer - its name on the right, "حان الآن · ٣ د" beside it, and a thin amber line filling under them for the length of the adhan. After that the capsule goes back to counting down to the next prayer.
+
+**Prayer times are 12-hour.** Instead of 18:28 it reads 6:28 م, 5:14 ص, 2:49 م - in the prayer cards, in the countdown line, in the strip and in the adhan text.
+
+**The prayer panel fits its frame.** All six cards sit inside the rounded container with even margins on all four sides; nothing hangs out and nothing is clipped.
+
+---
+
 ## 3.6.7 — نسخة مستقرة / stable
 
 **المجلدات في الرصيف.** تسحب أيقونة وتحطها على أيقونة تانية وتستنى لحظة — الاتنين بيتحولوا لمجلد في نفس مكان الأيقونة اللي حطيت عليها. المجلد بيفتح شبكة فوق الشريط فيها تطبيقاته، واسمه في الأعلى تقدر تغيّره، وجنب كل تطبيق × يشيله من المجلد (أو تسحبه بره الكارتة على الشريط). ولو سحبت أيقونة على مجلد، التطبيق يدخل جواه.

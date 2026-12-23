@@ -21,13 +21,13 @@ const SERVED: &[(&str, &[&str])] = &[
 // single files outside those folders
 const EXTRA: &[&str] = &["build/icon.png", "build/icon.ico", "plugins-catalog.json"];
 // never served: the preload files run as the bridge (PRELOAD_*), not as pages
-const SKIP: &[&str] = &["preload.js", "prefs/preload.js", "mini/preload.js", "dock/preload.js", "nova.js", "apps.js", "browser-downloads.js",
+const SKIP: &[&str] = &["dock/index.html", "dock/dock.js", "dock/dock.css", "dock/preload.js", "preload.js", "prefs/preload.js", "mini/preload.js", "nova.js", "apps.js", "browser-downloads.js",
     "calendar.js", "downloads.js", "features.js", "log.js", "mini.js", "network.js", "news.js", "plugins.js", "prayer.js",
     "prefs-window.js", "privacy.js", "settings.js", "shelf.js", "signing.js", "smartclip.js", "system.js", "updater.js"];
 
 const OVERLAY: &str = "nova-next/pages";
 // preload files in the overlay: bridges, not pages
-const OVERLAY_PRELOADS: &[&str] = &["radio/preload.js", "tasks/preload.js", "dock/preload.js"];
+const OVERLAY_PRELOADS: &[&str] = &["radio/preload.js", "tasks/preload.js"];
 const PATCHES: &[(&str, &str, &str)] = &[
     // (3.3.5) the seven card shapes: the island's own button, the Settings picker, and the box the
     // narrow panel needs (the shape sizes the card, so the island is placed against that size)
@@ -687,7 +687,7 @@ fn main() {
         writeln!(code, "    ({rel:?}, include_bytes!({path:?}), {:?}),", mime(rel)).unwrap();
     }
     code.push_str("];\n");
-    for (name, rel) in [("PRELOAD_NOVA", "preload.js"), ("PRELOAD_PREFS", "prefs/preload.js"), ("PRELOAD_MINI", "mini/preload.js"), ("PRELOAD_DOCK", "dock/preload.js"), ("PRELOAD_RADIO", "radio/preload.js"), ("PRELOAD_TASKS", "tasks/preload.js")] {
+    for (name, rel) in [("PRELOAD_NOVA", "preload.js"), ("PRELOAD_PREFS", "prefs/preload.js"), ("PRELOAD_MINI", "mini/preload.js"), ("PRELOAD_RADIO", "radio/preload.js"), ("PRELOAD_TASKS", "tasks/preload.js")] {
         let path = abs(rel);
         let bytes = fs::read(Path::new(&path)).unwrap();
         writeln!(manifest, "{:x}  {rel}", Sha256::digest(&bytes)).unwrap();

@@ -86,13 +86,63 @@
     }
   }
   // shown in the location's own time, like a mosque timetable
+  // (3.6.8) 12 hours with ص/م, as he asked: the cards, the countdown line, the strip and the adhan
+  // all read "5:14 ص" / "2:49 م". Its own formatter rather than toLocaleTimeString, because the
+  // time-format shim would put it straight back on 24 hours whenever the clock is set that way.
+  const tf12 = (() => {
+    try {
+      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', hour12: true });
+    } catch {
+      return null;
+    }
+  })();
   const clock = (d) => {
     try {
-      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', ...(zone ? { timeZone: zone } : {}) });
+      const o = { hour: 'numeric', minute: '2-digit', hour12: true, ...(zone ? { timeZone: zone } : {}) };
+      return zone ? new Intl.DateTimeFormat('ar-EG-u-nu-latn', o).format(d) : tf12 ? tf12.format(d) : d.toLocaleTimeString([], o);
     } catch {
-      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      try {
+        return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
+      } catch {
+        return d.toLocaleTimeString();
+      }
     }
   };
+  // (3.6.8) The adhan in the island's own capsule: the prayer that has just come, "حان الآن" beside
+  // it, and the thin amber line filling as the adhan runs. When it is over the capsule lets go and
+  // goes back to counting down to the next prayer.
+  const ADHAN_MS = 15 * 60 * 1000;
+  function startAdhan(name) {
+    window.adhan = { name, until: Date.now() + ADHAN_MS };
+    const pill = document.getElementById('island');
+    if (pill) pill.classList.add('adhan');
+    window.nextPrayer = { name, time: 'حان الآن', left: 0 };
+    paintAdhan();
+    window.dispatchEvent(new CustomEvent('island:mode'));
+  }
+  function paintAdhan() {
+    const a = window.adhan;
+    const pill = document.getElementById('island');
+    const fill = document.getElementById('c-adhan-fill');
+    if (!a) {
+      if (pill) pill.classList.remove('adhan');
+      if (fill) fill.style.width = '0%';
+      return;
+    }
+    const rest = a.until - Date.now();
+    if (rest <= 0) {
+      window.adhan = null;
+      if (pill) pill.classList.remove('adhan');
+      if (fill) fill.style.width = '0%';
+      window.dispatchEvent(new CustomEvent('island:mode'));
+      return;
+    }
+    const mins = Math.floor((ADHAN_MS - rest) / 60000);
+    window.nextPrayer = { name: a.name, time: mins > 0 ? `حان الآن · ${mins} د` : 'حان الآن', left: 0 };
+    if (fill) fill.style.width = `${((1 - rest / ADHAN_MS) * 100).toFixed(1)}%`;
+  }
+  setInterval(paintAdhan, 1000);
+
   const left = (ms) => {
     const s = Math.max(0, Math.floor(ms / 1000));
     const h = Math.floor(s / 3600);
@@ -157,19 +207,10 @@
         fired.add(`${id}-now`);
         note('🕌', `أذان ${NAMES[k]} ${clock(t)}`);
         chime();
-        // Nova in her prayer cap on the rug; the plain toast when she's off or there's no room
-        const iftar = k === 'maghrib' && isRamadan(d) ? ' · تقبّل الله صيامك' : '';
-        const shown = feat('novaPrayer') && window.playScene?.({
-          who: 'nova', props: ['cap', 'rug'], arms: 'fold', tone: 'gold', badge: '☾ الأذان', lang: 'ar',
-          title: 'أَقِمْ صَلَاتَكَ', quran: true,
-          sub: `حان الآن وقت صلاة <b>${NAMES[k]}</b><bdi dir="ltr">${clock(t)}</bdi>${iftar}`,
-          ms: 45000,
-        });
-        if (!shown) {
-          island.classList.add('prayer-alert');
-          showToast('prayer', `حان الآن موعد صلاة ${NAMES[k]}`, clock(t), 0, 9000);
-          setTimeout(() => island.classList.remove('prayer-alert'), 9200);
-        }
+        // (3.6.8) the adhan is the island's own capsule now: the prayer that has just come, its
+        // name on the right, "حان الآن" beside it, and the thin amber line filling under it.
+        // No toast and no second box - he asked for the pill he already likes at prayer time.
+        startAdhan(NAMES[k]);
       } else if (diff > 0 && diff <= SOON_MIN * 60000 && diff > (SOON_MIN - 1) * 60000 && !fired.has(`${id}-soon`)) {
         fired.add(`${id}-soon`);
         showToast('prayer-soon', `${NAMES[k]} بعد ${SOON_MIN} دقائق`, clock(t), 0, 5000);

@@ -161,7 +161,8 @@ impl Bridge {
             Bridge::Mini => nova_assets::PRELOAD_MINI,
             Bridge::Radio => nova_assets::PRELOAD_RADIO,
             Bridge::Tasks => nova_assets::PRELOAD_TASKS,
-            Bridge::Dock => nova_assets::PRELOAD_DOCK,
+            // (3.6.8) the dock is out of the product: its preload is no longer bundled
+            Bridge::Dock => "",
         }
     }
 

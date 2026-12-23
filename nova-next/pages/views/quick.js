@@ -10,10 +10,12 @@
   // ---- what is playing, and the next prayer beside it ----
   function paintChip() {
     const n = window.nextPrayer;
-    const show = !!n && !!chip && feat('slidePrayer') && lastMode === 'compact';
+    // (3.6.8) during the adhan the chip shows in the idle pill too: that is the whole point of the
+    // adhan state, the prayer and its amber line in the capsule he likes
+    const show = !!n && !!chip && feat('slidePrayer') && (lastMode === 'compact' || !!window.adhan);
     if (chip) {
       chip.hidden = !show;
-      if (show) chip.textContent = `${n.name} ${n.time}`;
+      if (show) chip.textContent = `${n.name} · ${n.time}`;
     }
     pill.classList.toggle('c-prayer-on', show);
   }

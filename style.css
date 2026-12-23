@@ -204,6 +204,14 @@ body.fs #island .clip, body.fs #island { box-shadow: none !important; }
 
 /* ============ compact ============ */
 .l-compact { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 8px; }
+/* (3.6.8) the adhan: the island's own capsule, a thin amber line filling under it. No toast, no
+   second box - he asked for the pill he already likes at prayer time. */
+.adhan-line { display: none; position: absolute; left: 10px; right: 10px; bottom: 5px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+.adhan-line i { display: block; height: 100%; width: 0%; border-radius: 2px; background: linear-gradient(90deg, #f0a63c, #f7c46a); transition: width 1s linear; }
+#island.adhan .adhan-line { display: block; }
+#island.adhan:not(.vertical).idle { --w: 300px; }
+#island.adhan .c-prayer { color: #f5c168; }
+#island.adhan .c-title { font-weight: 600; }
 .side { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .c-art { width: 20px; height: 20px; border-radius: 6px; object-fit: cover; background: var(--fill-2); box-shadow: 0 0 0 .5px rgba(255, 255, 255, .15); }
 .c-ico { width: 18px; height: 18px; color: var(--orange); display: none; margin-left: 4px; }
@@ -1219,7 +1227,9 @@ body.no-blur:not(.th-solid) .tint, body.no-blur:not(.th-solid) #island.expanded 
 .topbar .seg::-webkit-scrollbar { display: none; }
 
 /* 3.3.17 prayer tab rebuilt to match the newest Nova: chips row, 3x2 grid, next prayer outlined, city + Hijri footer */
-.pr { display: flex; flex-direction: column; gap: 7px; }
+/* (3.6.8) the panel must live inside the frame: it clips and scrolls here, never outside the pill.
+   He sent a screenshot of the bottom cards hanging out of the rounded container. */
+.pr { display: flex; flex-direction: column; gap: 7px; min-height: 0; overflow: hidden; padding: 2px; }
 .pr-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pr-chips { display: flex; align-items: center; gap: 6px; }
 .pr-chip { height: 26px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--text-2); background: var(--fill-1); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .08); transition: background var(--dur-fast) ease, transform .25s var(--spring); }
@@ -1228,10 +1238,11 @@ body.no-blur:not(.th-solid) .tint, body.no-blur:not(.th-solid) #island.expanded 
 .pr-chip.on { color: #30d158; background: rgba(48, 209, 88, .14); box-shadow: inset 0 0 0 1px rgba(48, 209, 88, .45); }
 .pr-eta { font-size: 11.5px; color: var(--text-2); white-space: nowrap; }
 .pr-eta #pr-count { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 11.5px; color: var(--text-1); }
-.pr-body { flex: 1; min-height: 0; display: flex; }
+.pr-body { flex: 1; min-height: 0; display: flex; overflow: hidden; }
 .pr-panel { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .pr-panel[hidden] { display: none; }
-.pr-list { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 5px; }
+.pr-list { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 5px; min-height: 0; overflow: hidden; }
+.pr-row { min-height: 28px; }
 .pr-row { height: auto; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center; border-radius: 11px; background: var(--fill-1); }
 .pr-row b { font-size: 11.5px; font-weight: 600; color: var(--text-2); }
 .pr-row span { font-size: 15px; font-weight: 700; color: var(--text-1); }

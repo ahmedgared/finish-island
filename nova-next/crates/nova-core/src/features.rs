@@ -404,6 +404,10 @@ fn settle(values: &mut Map<String, Value>) {
         values.insert("fullscreenKeep".into(), json!(true));
         values.insert("fsShown".into(), json!(true));
     }
+    // (3.6.8) the dock is out of the product: whatever an older install saved, it stays off, so
+    // nothing can bring its window back. The source is kept for the later pass he asked for.
+    values.insert("dockOn".into(), json!(false));
+    values.insert("dockTaskbar".into(), json!(false));
     // the taskbar strip: off until it is turned on in Settings › General
     if values.get("addrIsland") == Some(&json!(true)) {
         values.insert("addrIsland".into(), json!(false));

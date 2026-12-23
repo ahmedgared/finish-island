@@ -72,9 +72,7 @@ pub fn answer(app: &Rc<RefCell<App>>, id: u64, v: Value) {
         2 => crate::mini::page(),
         3 => crate::prefs::page(app, crate::prefs::Kind::Radio),
         4 => crate::prefs::page(app, crate::prefs::Kind::Tasks),
-        // (3.6.3) the dock: its questions were answered into no page at all, so every one of them
-        // timed out on its side and the bar drew nothing but the clock it paints itself
-        5 => crate::dock::page(),
+        // (3.6.8) the dock is out of the product, so its reply slot is gone with it
         _ => None,
     };
     if let Some(p) = page {
@@ -109,8 +107,6 @@ pub fn set_features(app: &Rc<RefCell<App>>, patch: &Value) {
         s.glass.island_features(&s.core.features)
     };
     (app.borrow().core.send)("features", f.clone());
-    // (3.4.0) the dock shows the same features: the same theme, the same 12/24 clock, one timer
-    crate::dock::features_event(&f);
     {
         let mut s = app.borrow_mut();
         s.core.update_ghost();
@@ -486,16 +482,7 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
         }
         return;
     }
-    // (3.4.0) the dock: its own three channels, then everything else it asks for is answered below
-    // (the app list, the prayer times, the system snapshot), so the page needs no second copy of them
-    if src == Src::Dock {
-        if let Some(v) = crate::dock::channel(app, &channel, &args) {
-            if let Some(id) = id {
-                answer(app, id, v);
-            }
-            return;
-        }
-    }
+    // (3.6.8) the dock is out of the product: its channels are not answered any more
     if let (Src::Prefs, Some(id)) = (src, id) {
         RECORD.with(|r| {
             if let Some((pending, _)) = r.borrow_mut().as_mut() {
@@ -590,7 +577,7 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
         }
         // (3.4.0) the island's mode, so the dock can step out of the way while the island is open
         "island-mode" => {
-            crate::dock::island_mode(app, arg0.as_str().unwrap_or(""));
+            // (3.6.8) nothing follows the island's mode for a dock any more
             Value::Null
         }
         "island-features" => {
