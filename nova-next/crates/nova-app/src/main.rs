@@ -214,6 +214,12 @@ const APP_NOTIFY_JS: &str = r#"(n => {
 /// The catch-up after sleep or a lost connection (network.onBack and powerMonitor 'resume').
 static WAKE: std::sync::OnceLock<Arc<dyn Fn() + Send + Sync>> = std::sync::OnceLock::new();
 
+/// (3.6.10) The thread that runs the island itself, and whether the island is up yet. A panic on a
+/// worker thread after start is a bug in one feature: it is logged and that thread ends, and the
+/// app keeps running. Before start, or on the main thread, it is fatal as it always was.
+static MAIN_THREAD: std::sync::OnceLock<std::thread::ThreadId> = std::sync::OnceLock::new();
+static STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 fn main() {
     // (3.5.0) the watchdog's own run: it waits for the app to end and puts the Windows taskbar back
     // if the app did not get the chance - a crash, a kill, or the updater restarting it
@@ -225,9 +231,18 @@ fn main() {
     }
     // a failure must never be silent: a panic (panic=abort) or a startup error goes to nova.log and
     // to a message on screen, so a PC where the island doesn't appear tells us why
+    MAIN_THREAD.set(std::thread::current().id()).ok();
     std::panic::set_hook(Box::new(|info| {
         let at = info.location().map(|l| format!(" at {}:{}", l.file(), l.line())).unwrap_or_default();
         let what = info.payload().downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| info.payload().downcast_ref::<String>().cloned()).unwrap_or_default();
+        let on_main = MAIN_THREAD.get().map(|id| *id == std::thread::current().id()).unwrap_or(true);
+        // (3.6.10) once the island is up, a worker thread's panic is logged and that thread ends;
+        // it must not end the app (the updater's notes cut did exactly that in 3.6.9)
+        if STARTED.load(std::sync::atomic::Ordering::Relaxed) && !on_main {
+            nova_core::log::write("PANIC", &format!("{what}{at}"));
+            eprintln!("nova-island: panic on a worker thread: {what}{at}");
+            return;
+        }
         fail(&format!("crash: {what}{at}"));
     }));
     if let Err(e) = run() {
@@ -1091,6 +1106,8 @@ fn run() -> Result<(), String> {
             }
         }
     }
+    // (3.6.10) the island is up: from here on a worker thread that panics is logged, not fatal
+    STARTED.store(true, std::sync::atomic::Ordering::Relaxed);
 
     // tests: close Settings after this long (memory check)
     let mut prefs_close_at = arg("--prefs-close-after").and_then(|v| v.parse::<u64>().ok()).map(|ms| Instant::now() + Duration::from_millis(ms));

@@ -24,6 +24,11 @@ pub const FEED: &str = "https://github.com/ahmedgared/finish-island/releases/lat
 /// instead of sending the user to GitHub. A release without it simply has no notes to show.
 pub const NOTES: &str = "notes.md";
 
+/// (3.6.10) How much of a release's notes the app keeps. Counted in characters, not bytes: the
+/// notes are Arabic and English, and the cap used to be applied with `String::truncate`, which cuts
+/// at a byte and panicked inside a letter (updater.rs:374 in 3.6.9, on start, every start).
+const NOTES_CHARS: usize = 20000;
+
 /// The release page for a version, for "open on GitHub" beside the notes.
 pub fn release_url(version: &str) -> String {
     format!("https://github.com/ahmedgared/finish-island/releases/tag/v{version}")
@@ -249,7 +254,7 @@ impl Updater {
             me.report_failed_update();
             let mut first = true;
             loop {
-                if !me.st.lock().unwrap().enabled {
+                if !me.st.lock().unwrap_or_else(|p| p.into_inner()).enabled {
                     me.wake.sleep(60 * 60 * 1000);
                     first = true;
                     continue;
@@ -260,14 +265,14 @@ impl Updater {
                     continue;
                 }
                 first = false;
-                me.check();
+                me.check_safely();
             }
         });
     }
 
     /// One short line per kind of failure, at most once a day; none while offline.
     fn log_error(&self, what: &str, msg: &str) {
-        let mut st = self.st.lock().unwrap();
+        let mut st = self.st.lock().unwrap_or_else(|p| p.into_inner());
         st.check_failed = true;
         st.check_reason = format!("{what}: {msg}");
         let offline = ["fetch failed", "timeout", "network unavailable", "12007", "12029", "12002"].iter().any(|w| msg.contains(w));
@@ -283,10 +288,27 @@ impl Updater {
         nova_core::log::info(&format!("update {key}"));
     }
 
+    /// (3.6.10) A check must never be able to take the app down. The notes are Arabic text off the
+    /// network, so anything inside a check that panics is caught here, written to nova.log, and
+    /// counted as a failed check: the island keeps running and the next check tries again.
+    fn check_safely(&self) {
+        let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.check()));
+        let Err(cause) = ran else { return };
+        let what = cause
+            .downcast_ref::<&str>()
+            .map(|s| s.to_string())
+            .or_else(|| cause.downcast_ref::<String>().cloned())
+            .unwrap_or_else(|| "unknown panic".to_string());
+        nova_core::log::error(&format!("update check stopped by a panic: {what}"));
+        let mut st = self.st.lock().unwrap_or_else(|p| p.into_inner());
+        st.check_failed = true;
+        st.check_reason = format!("check: {what}");
+    }
+
     fn check(&self) {
         // a ready update is offered again on every check until it is installed
         let (ready, notes) = {
-            let st = self.st.lock().unwrap();
+            let st = self.st.lock().unwrap_or_else(|p| p.into_inner());
             (st.ready.as_ref().map(|r| r.0.clone()), st.notes.clone())
         };
         if let Some(v) = ready {
@@ -294,7 +316,7 @@ impl Updater {
             return;
         }
         {
-            let mut st = self.st.lock().unwrap();
+            let mut st = self.st.lock().unwrap_or_else(|p| p.into_inner());
             st.check_failed = false;
             st.check_reason.clear();
         }
@@ -369,17 +391,16 @@ impl Updater {
         // updater up for long (it runs on its own thread, but a stuck check delays the offer)
         let notes = match nova_core::http::get(&format!("{}{}", self.feed, NOTES), 8000) {
             Ok(r) if r.ok() => {
-                let mut s = r.text();
-                if s.len() > 20000 {
-                    s.truncate(20000);
-                }
-                s
+                let body = r.text();
+                // (3.6.10) by character: the notes are Arabic, and a byte cut inside a letter
+                // panicked here and took the whole app down before it could open
+                nova_core::text::clip_chars(&body, NOTES_CHARS).to_string()
             }
             _ => String::new(),
         };
         nova_core::log::info(&format!("update {} ready ({} bytes of notes)", rel.version, notes.len()));
         {
-            let mut st = self.st.lock().unwrap();
+            let mut st = self.st.lock().unwrap_or_else(|p| p.into_inner());
             st.notes = notes.clone();
             st.ready = Some((rel.version.clone(), file, rel.sha512.clone()));
         }
@@ -392,8 +413,8 @@ impl Updater {
     pub fn check_now(self: &Arc<Self>) {
         let me = self.clone();
         std::thread::spawn(move || {
-            me.check();
-            let st = me.st.lock().unwrap();
+            me.check_safely();
+            let st = me.st.lock().unwrap_or_else(|p| p.into_inner());
             let (state, version) = match (&st.ready, st.check_failed) {
                 (Some(r), _) => ("ready", r.0.clone()),
                 (None, true) => ("failed", String::new()),
@@ -408,22 +429,22 @@ impl Updater {
 
     /// The version downloaded and waiting to be installed, if any (Settings' update bar).
     pub fn ready_version(&self) -> Option<String> {
-        self.st.lock().unwrap().ready.as_ref().map(|r| r.0.clone())
+        self.st.lock().unwrap_or_else(|p| p.into_inner()).ready.as_ref().map(|r| r.0.clone())
     }
 
     /// What the waiting release says about itself (Settings' update bar and its "What's new").
     pub fn ready_notes(&self) -> String {
-        self.st.lock().unwrap().notes.clone()
+        self.st.lock().unwrap_or_else(|p| p.into_inner()).notes.clone()
     }
 
     pub fn set_enabled(&self, on: bool) {
-        self.st.lock().unwrap().enabled = on;
+        self.st.lock().unwrap_or_else(|p| p.into_inner()).enabled = on;
         self.wake.wake();
     }
 
     /// After sleep or a lost connection: a check that failed is tried again a minute later.
     pub fn retry_soon(self: &Arc<Self>) {
-        let st = self.st.lock().unwrap();
+        let st = self.st.lock().unwrap_or_else(|p| p.into_inner());
         if st.enabled && st.check_failed {
             drop(st);
             let me = self.clone();
@@ -437,7 +458,7 @@ impl Updater {
     /// Runs the downloaded installer: silent, as an update, and (`reopen`) starting the app after.
     /// The caller quits the app. False when there is nothing to install.
     fn run_installer(&self, reopen: bool) -> bool {
-        let mut st = self.st.lock().unwrap();
+        let mut st = self.st.lock().unwrap_or_else(|p| p.into_inner());
         let Some((v, file, sha)) = st.ready.clone() else { return false };
         if st.installing {
             return false;
@@ -448,7 +469,7 @@ impl Updater {
         // can write to since it was downloaded. Gone or changed: downloaded again at the next check.
         if std::fs::read(&file).ok().map(|b| same_hash(&b, &sha)) != Some(true) {
             nova_core::log::error(&format!("update {v}: the downloaded file is gone or changed"));
-            let mut st = self.st.lock().unwrap();
+            let mut st = self.st.lock().unwrap_or_else(|p| p.into_inner());
             st.ready = None;
             st.installing = false;
             drop(st);
@@ -483,7 +504,7 @@ impl Updater {
                 nova_core::log::error(&format!("update {v} didn't start: {e}"));
                 update_log(&format!("installer didn't start: {e}"));
                 let _ = std::fs::remove_file(&self.marker);
-                self.st.lock().unwrap().installing = false;
+                self.st.lock().unwrap_or_else(|p| p.into_inner()).installing = false;
                 self.ctx.send("update", json!({ "version": v, "failed": true }));
                 false
             }
@@ -497,7 +518,7 @@ impl Updater {
 
     /// The app is quitting: a ready update goes in now (autoInstallOnAppQuit), while updates are on.
     pub fn install_on_quit(&self) {
-        if self.st.lock().unwrap().enabled {
+        if self.st.lock().unwrap_or_else(|p| p.into_inner()).enabled {
             self.run_installer(false);
         }
     }
@@ -529,6 +550,26 @@ mod tests {
         assert!(!same_hash(bytes, &"A".repeat(88)));
         assert!(!same_hash(bytes, ""));
         assert!(!same_hash(b"finish island 3.3.57", &b64));
+    }
+
+    #[test]
+    fn arabic_notes_are_cut_at_every_byte_without_a_panic() {
+        // (3.6.10) the release notes are Arabic first: 21,931 bytes of it killed the app on start
+        // when they were cut at byte 20,000. Cut at every byte index there is, and check the result
+        // is still whole text.
+        let notes = "تحديث فينش آيلاند 3.6.10\n\nالإذاعة بقت بتشتغل: التطبيق بيحل تحويل المحطة لاتصال آمن قبل ما يشغلها.\n\nFinish Island 3.6.10\n\nThe radio plays again.";
+        for max in 0..=notes.len() + 4 {
+            let cut = nova_core::text::clip_chars(&notes, max);
+            assert!(cut.is_char_boundary(0) && cut.is_char_boundary(cut.len()));
+            assert!(notes.starts_with(cut));
+            assert_eq!(cut.chars().count(), max.min(notes.chars().count()));
+        }
+        // and the cap the updater actually uses, over a body longer than it
+        let long = format!("{notes}{}", "حي على الفلاح ".repeat(2000));
+        assert!(long.len() > 20000);
+        let kept = nova_core::text::clip_chars(&long, NOTES_CHARS);
+        assert_eq!(kept.chars().count(), NOTES_CHARS);
+        assert!(long.starts_with(kept));
     }
 
     #[test]

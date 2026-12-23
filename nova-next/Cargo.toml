@@ -6,7 +6,11 @@ members = ["crates/*"]
 opt-level = "z"
 lto = "fat"
 codegen-units = 1
-panic = "abort"
+# (3.6.10) unwind, not abort: a panic on a worker thread used to end the whole process, which is
+# how a bad cut of the Arabic release notes inside the updater took the app down on start. The
+# panic hook in main.rs still logs every panic, and shows the message on screen when it happens
+# before the island is up or on the main thread.
+panic = "unwind"
 # (1.8.7) the exe carries no symbols, but its PDB does (function names and lines, kept beside each
 # build by the installer scripts): Partner Center's crash stacks were bare offsets without one
 strip = false
