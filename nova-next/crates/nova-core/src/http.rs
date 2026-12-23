@@ -222,7 +222,7 @@ pub fn final_url(url: &str, timeout_ms: i32) -> Option<String> {
         // the URL this request ended at, after every redirect it was given
         let mut buf = vec![0u16; 8192];
         let mut size = (buf.len() * 2) as u32;
-        if WinHttpQueryOption(Some(req.0 as *const _), WINHTTP_OPTION_URL, Some(buf.as_mut_ptr() as *mut _), &mut size).is_err() {
+        if WinHttpQueryOption(req.0, WINHTTP_OPTION_URL, Some(buf.as_mut_ptr() as *mut _), &mut size).is_err() {
             return None;
         }
         let n = (size as usize / 2).saturating_sub(1).min(buf.len());
