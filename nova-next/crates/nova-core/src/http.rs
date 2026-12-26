@@ -235,6 +235,115 @@ pub fn final_url(url: &str, timeout_ms: i32) -> Option<String> {
     }
 }
 
+/// (3.6.11) One GET with redirects NOT followed: the status it answered with and its `Location`,
+/// if it sent one. The address is read from the answer itself instead of from the request handle,
+/// so a redirect is seen the same way on every Windows build. Only the headers are read: a live
+/// station never stops sending.
+fn peek(url: &str, timeout_ms: i32) -> Option<(u16, Option<String>)> {
+    let wurl: Vec<u16> = url.encode_utf16().chain([0]).collect();
+    let mut host = vec![0u16; 256];
+    let mut path = vec![0u16; 4096];
+    let mut parts = URL_COMPONENTS {
+        dwStructSize: std::mem::size_of::<URL_COMPONENTS>() as u32,
+        lpszHostName: windows::core::PWSTR(host.as_mut_ptr()),
+        dwHostNameLength: host.len() as u32,
+        lpszUrlPath: windows::core::PWSTR(path.as_mut_ptr()),
+        dwUrlPathLength: path.len() as u32,
+        ..Default::default()
+    };
+    let mut extra = vec![0u16; 4096];
+    parts.lpszExtraInfo = windows::core::PWSTR(extra.as_mut_ptr());
+    parts.dwExtraInfoLength = extra.len() as u32;
+    unsafe {
+        WinHttpCrackUrl(&wurl[..wurl.len() - 1], 0, &mut parts).ok()?;
+        let secure = parts.nScheme == WINHTTP_INTERNET_SCHEME_HTTPS;
+        let host_s = String::from_utf16_lossy(&host[..parts.dwHostNameLength as usize]);
+        let target = format!("{}{}", String::from_utf16_lossy(&path[..parts.dwUrlPathLength as usize]), String::from_utf16_lossy(&extra[..parts.dwExtraInfoLength as usize]));
+        let mut session = Handle(std::ptr::null_mut());
+        for kind in [WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_ACCESS_TYPE_NO_PROXY] {
+            session = Handle(WinHttpOpen(&HSTRING::from("Nova Island"), kind, PCWSTR::null(), PCWSTR::null(), 0));
+            if !session.0.is_null() {
+                break;
+            }
+        }
+        if session.0.is_null() {
+            return None;
+        }
+        let mut protos: u32 = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2 | WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_3;
+        if WinHttpSetOption(Some(session.0 as *const _), WINHTTP_OPTION_SECURE_PROTOCOLS, Some(&protos.to_ne_bytes())).is_err() {
+            protos = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2;
+            let _ = WinHttpSetOption(Some(session.0 as *const _), WINHTTP_OPTION_SECURE_PROTOCOLS, Some(&protos.to_ne_bytes()));
+        }
+        let _ = WinHttpSetTimeouts(session.0, timeout_ms, timeout_ms, timeout_ms, timeout_ms);
+        let conn = Handle(WinHttpConnect(session.0, &HSTRING::from(host_s), parts.nPort, 0));
+        if conn.0.is_null() {
+            return None;
+        }
+        let req = Handle(WinHttpOpenRequest(conn.0, &HSTRING::from("GET"), &HSTRING::from(target), PCWSTR::null(), PCWSTR::null(), std::ptr::null(), if secure { WINHTTP_FLAG_SECURE } else { WINHTTP_OPEN_REQUEST_FLAGS(0) }));
+        if req.0.is_null() {
+            return None;
+        }
+        let policy: u32 = WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
+        let _ = WinHttpSetOption(Some(req.0 as *const _), WINHTTP_OPTION_REDIRECT_POLICY, Some(&policy.to_ne_bytes()));
+        let h: Vec<u16> = "User-Agent: Nova Island\r\nIcy-MetaData: 0\r\n".encode_utf16().collect();
+        if WinHttpSendRequest(req.0, Some(&h), None, 0, 0, 0).is_err() {
+            return None;
+        }
+        if WinHttpReceiveResponse(req.0, std::ptr::null_mut()).is_err() {
+            return None;
+        }
+        let mut status = 0u32;
+        let mut size = 4u32;
+        if WinHttpQueryHeaders(req.0, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, PCWSTR::null(), Some(&mut status as *mut u32 as *mut _), &mut size, std::ptr::null_mut()).is_err() {
+            return None;
+        }
+        let mut buf = vec![0u16; 4096];
+        let mut len = (buf.len() * 2) as u32;
+        let location = if WinHttpQueryHeaders(req.0, WINHTTP_QUERY_LOCATION, PCWSTR::null(), Some(buf.as_mut_ptr() as *mut _), &mut len, std::ptr::null_mut()).is_ok() {
+            let n = (len as usize / 2).saturating_sub(1).min(buf.len());
+            let s = String::from_utf16_lossy(&buf[..n]).trim().to_string();
+            (!s.is_empty()).then_some(s)
+        } else {
+            None
+        };
+        Some((status as u16, location))
+    }
+}
+
+/// "https://a/b" + "/c" -> "https://a/c"; "//h/c" keeps the scheme; an absolute address is its own.
+fn join_url(base: &str, loc: &str) -> String {
+    if loc.starts_with("http://") || loc.starts_with("https://") {
+        return loc.to_string();
+    }
+    let (scheme, rest) = base.split_once("://").unwrap_or(("https", base));
+    if let Some(r) = loc.strip_prefix("//") {
+        return format!("{scheme}://{r}");
+    }
+    let host = rest.split('/').next().unwrap_or("");
+    if loc.starts_with('/') {
+        return format!("{scheme}://{host}{loc}");
+    }
+    let dir = rest.rsplit_once('/').map_or("", |(d, _)| d);
+    format!("{scheme}://{dir}/{loc}")
+}
+
+/// (3.6.11) The address `url` ends at, hop by hop, each step read from that answer's own `Location`
+/// header. A live station redirects from its https name to a plain-http edge host and never ends,
+/// so only headers are read and the walk stops after six hops. None when the first address could
+/// not be reached at all.
+pub fn redirect_to(url: &str, timeout_ms: i32) -> Option<String> {
+    let mut at = url.trim().to_string();
+    for _ in 0..6 {
+        let (status, location) = peek(&at, timeout_ms)?;
+        if !(300..400).contains(&status) {
+            return Some(at);
+        }
+        let Some(loc) = location else { return Some(at) };
+        at = join_url(&at, &loc);
+    }
+    Some(at)
+}
+
 pub fn get(url: &str, timeout_ms: i32) -> Result<Response, String> {
     request("GET", url, "", None, timeout_ms)
 }

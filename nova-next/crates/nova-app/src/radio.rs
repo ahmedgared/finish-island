@@ -25,23 +25,40 @@ pub fn suwar() -> Value {
 /// allowed to load that: it stalls for ever on "Reconnecting...". So the redirect is resolved here,
 /// on a worker thread, and the edge host is asked over https, which it serves with the same token.
 /// Anything that cannot be resolved is handed back unchanged, so a direct https station is untouched.
+///
+/// (3.6.11) The walk follows each answer's own `Location` header instead of the request handle's
+/// idea of where it ended up, every outcome is written to nova.log, and the https address is handed
+/// over even when its confirmation request fails: a plain-http address can never be played, so the
+/// https one is always the better answer and the page names the reason if it still will not play.
 pub fn resolve(url: &str) -> String {
     let u = url.trim();
     if !u.starts_with("https://") && !u.starts_with("http://") {
         return u.to_string();
     }
-    let Some(final_url) = nova_core::http::final_url(u, 6000) else { return u.to_string() };
-    if final_url.starts_with("https://") {
-        return final_url;
+    let out = resolve_now(u);
+    nova_core::log::info(&format!("[radio] resolve {u} -> {out}"));
+    out
+}
+
+fn resolve_now(u: &str) -> String {
+    let Some(mut at) = nova_core::http::redirect_to(u, 8000) else {
+        nova_core::log::info("[radio] the station's address could not be reached");
+        return u.to_string();
+    };
+    // the same token over the edge host's https port: the one address this page may play
+    if let Some(rest) = at.strip_prefix("http://") {
+        at = format!("https://{rest}");
     }
-    if let Some(rest) = final_url.strip_prefix("http://") {
-        let https = format!("https://{rest}");
-        // the edge host answers the same token over https: confirm it before handing it over
-        if nova_core::http::final_url(&https, 6000).is_some_and(|v| v.starts_with("https://")) {
-            return https;
+    if !at.starts_with("https://") {
+        return u.to_string();
+    }
+    match nova_core::http::final_url(&at, 8000) {
+        Some(v) if v.starts_with("https://") => at,
+        other => {
+            nova_core::log::info(&format!("[radio] the edge host answered {other:?} over https"));
+            at
         }
     }
-    u.to_string()
 }
 
 /// The radio's stations, if it is installed and on.

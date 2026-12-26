@@ -1,3 +1,23 @@
+## 3.6.11 — نسخة مستقرة / stable
+
+**الراديو بيتصل فعلاً المرة دي.** محطة البث المباشر بتبدأ من عنوان آمن وبترد بتحويل لعنوان غير آمن، والصفحة اللي جوّه التطبيق مش مسموح لها تحمّل غير الآمن، فالصوت ما كانش بيوصل خالص. من 3.6.9 البرنامج بقى يحاول يحل التحويل، بس بطريقة بتعتمد على إن ويندوز يقول له آخر عنوان، وما كانش فيه سطر واحد في اللوج يورينا وصل لفين.
+
+دلوقتي البرنامج بيمشي ورا التحويل خطوة بخطوة من هيدر `Location` نفسه، بيحوّل العنوان لـ https، وبيكتب في `nova.log` سطر `[radio] resolve … -> …` بالعنوان اللي وصله. ولو البرنامج اتأخر في الرد، الشريط مابيفضلش على «جارٍ الاتصال…» للأبد: الانتظار بقى محدود، والصفحة بتقول السبب.
+
+**لو المحطة لسه مش شغالة بعد التحديث:** افتح `%APPDATA%\dynamic-nova\nova.log` وابعت السطور اللي بتبدأ بـ `[radio]` — السطر ده بيقول بالظبط البرنامج وصّل فين.
+
+---
+
+## 3.6.11 — stable
+
+**The radio actually connects this time.** A live station's https address answers with a redirect to a plain-http edge host, and the page inside the app is not allowed to load that, so no audio ever arrived. 3.6.9 tried to resolve the redirect, but through the request handle's own idea of where it ended up, and with nothing in the log to show where that was.
+
+The app now walks the redirect hop by hop, reading each answer's own `Location` header, forces the address to https, and writes `[radio] resolve … -> …` to `nova.log` with the address it ended at. And a slow answer no longer leaves the pill on "Connecting..." for ever: the wait is bounded and the page names the reason.
+
+**If a station still will not play after updating:** open `%APPDATA%\dynamic-nova\nova.log` and send the lines that start with `[radio]` — that line says exactly where the app got to.
+
+---
+
 ## 3.6.10 — نسخة مستقرة / stable
 
 **التطبيق ما بقاش يقع وهو بيفتح.** عيب واحد كان بيمنع 3.6.9 إنه يفتح خالص: البرنامج بيقرا ملاحظات الإصدار الجديد عشان يعرضها، وملاحظات 3.6.9 كانت ٢١٩٣١ بايت، والبرنامج كان بيقصّها عند ٢٠٠٠٠ بايت — والقص عند بايت في نص حرف عربي بيرمي البرنامج. عشان كده كانت الرسالة بتقول «couldn't start» وملف nova.log فيه سطر updater.rs.
