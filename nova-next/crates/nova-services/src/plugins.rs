@@ -41,6 +41,9 @@ fn builtin_bundle(id: &str) -> Option<&'static str> {
 /// address answers with a plain-http redirect (radiojar's two live stations) cannot be played by
 /// the app's page at all, so it is dropped rather than offered and left to fail.
 const LIVE: &[(&str, &str, &str)] = &[
+    // (3.6.13) a file, not a stream: it plays or it fails in two seconds, and it tells us whether the
+    // page's own audio works at all before any station is blamed
+    ("file-fatiha", "سورة الفاتحة — إبراهيم الأخضر", "https://cdn.mp3quran.net/audio/ibrahim-akhdar/r1/001.mp3"),
     ("live-maher", "بث مباشر: ماهر المعيقلي", "https://backup.qurango.net/radio/maher"),
     ("live-alakdar", "بث مباشر: إبراهيم الأخضر", "https://backup.qurango.net/radio/ibrahim_alakdar"),
     ("live-ajmy", "بث مباشر: أحمد العجمي", "https://backup.qurango.net/radio/ahmad_alajmy"),

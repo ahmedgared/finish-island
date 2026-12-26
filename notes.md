@@ -1,3 +1,23 @@
+## 3.6.13 — نسخة مستقرة / stable
+
+**أول حاجة في الراديو بقت ملف، مش بث.** سورة الفاتحة بصوت إبراهيم الأخضر، ملف mp3 عادي من سيرفر mp3quran. الملف بيشتغل أو بيفشل في ثانيتين، فبقينا نعرف نفصل بين حاجتين: لو الملف شغال والبث لأ، المشكلة في البث أو الشبكة؛ ولو الملف نفسه مش شغال، المشكلة في صوت البرنامج أو الجهاز، ومهما غيّرنا المحطات مش هتشتغل.
+
+**والبرنامج بقى يقول في اللوج إنه بيشتغل فعلاً.** أول ما الصوت يبدأ، بيتكتب سطر في `nova.log` فيه العنوان ومستوى الصوت: `[radio] playing vol=… url=…`. لو السطر ده موجود وانت مش سامع حاجة، يبقى البرنامج بيشغّل فعلاً والمشكلة في الصوت عندك (الجهاز أو مستوى صوت ويندوز أو خانة البرنامج في الـ volume mixer) — مش في المحطات. ولو السطر مش موجود، سطر الخطأ اللي جنبه بيقول السبب.
+
+**الباقي زي 3.6.12:** المحطات اللي بترد بتحويل لـ http مش موجودة، والخمس محطات بث المباشر اللي اتجرّبت هي اللي بعد الملف.
+
+---
+
+## 3.6.13 — stable
+
+**The first thing in the radio is now a file, not a stream.** Surat al-Fatiha, recited by Ibrahim al-Akhdar: an ordinary mp3 from mp3quran's own server. A file plays or fails in two seconds, which separates the two cases: file plays and streams do not means the streams or the network; the file itself does not play means the app's audio or the device, and no change of station will ever fix that.
+
+**And the app now says in the log when it is really playing.** The moment audio starts, `nova.log` gets the address and the volume: `[radio] playing vol=… url=…`. If that line is there and you hear nothing, the app is playing and the problem is your sound (the device, the Windows level, or the app's slider in the volume mixer) — not the stations. If the line is missing, the error line beside it says why.
+
+**Everything else is as in 3.6.12:** the stations that answer with an http redirect are gone, and the five checked live stations follow the file.
+
+---
+
 ## 3.6.12 — نسخة مستقرة / stable
 
 **الراديو بقى يشتغل من مصادر اتجرّبت واحدة واحدة.** المحطتين اللي كانوا بيردّوا بتحويل من https لـ http اتشالوا من القائمة خالص، لأن الصفحة اللي جوّه التطبيق مش مسموح لها تشغّل غير الآمن. وبقت القائمة تبدأ بخمس محطات بث مباشر متواصلة، كل واحدة منهم اتطلب من السيرفر بنفسه: رد ٢٠٠، والنوع صوت، والصوت فعلاً وصل، ومن غير أي تحويل.

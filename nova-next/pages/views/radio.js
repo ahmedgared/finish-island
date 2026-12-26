@@ -141,6 +141,9 @@
     clearTimeout(stallTimer);
     fails = 0;
     live = true;
+    // (3.6.13) the one line that settles "no sound": the page says it is playing, and at what volume.
+    // console.error, not log: only error and warning reach the app's log (nova-web on_console).
+    try { console.error(`[radio] playing vol=${audio.volume} url=${audio.currentSrc || audio.src}`); } catch (_) {}
     status(playingText());
     sync();
   });
