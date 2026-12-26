@@ -36,6 +36,36 @@ fn builtin_bundle(id: &str) -> Option<&'static str> {
     BUILTINS.iter().find(|(i, _)| *i == id).map(|(_, b)| *b)
 }
 
+/// (3.6.12) The live stations the app offers first, and the only ones it can promise: each was
+/// checked against its own server - https, no redirect, audio arriving. A station whose https
+/// address answers with a plain-http redirect (radiojar's two live stations) cannot be played by
+/// the app's page at all, so it is dropped rather than offered and left to fail.
+const LIVE: &[(&str, &str, &str)] = &[
+    ("live-maher", "بث مباشر: ماهر المعيقلي", "https://backup.qurango.net/radio/maher"),
+    ("live-alakdar", "بث مباشر: إبراهيم الأخضر", "https://backup.qurango.net/radio/ibrahim_alakdar"),
+    ("live-ajmy", "بث مباشر: أحمد العجمي", "https://backup.qurango.net/radio/ahmad_alajmy"),
+    ("live-shakhashero", "بث مباشر: ماهر شخاشيرو", "https://backup.qurango.net/radio/maher_shakhashero"),
+    ("live-tablaway", "بث مباشر: محمد الطبلاوي", "https://backup.qurango.net/radio/mohammad_altablaway"),
+];
+
+/// A radio plugin's stations as the app offers them: the checked live ones first, then the bundle's
+/// own, without any whose address answers over plain http.
+fn radio_stations(list: &Value) -> Value {
+    let mut out: Vec<Value> = LIVE
+        .iter()
+        .map(|(id, name, url)| json!({ "id": id, "name": name, "url": url, "group": "الإذاعات" }))
+        .collect();
+    for s in list.as_array().cloned().unwrap_or_default() {
+        let url = s["url"].as_str().unwrap_or("").to_ascii_lowercase();
+        if url.contains(".radiojar.com") {
+            nova_core::log::info(&format!("[radio] {} is not offered: its address answers over plain http", s["id"].as_str().unwrap_or("")));
+            continue;
+        }
+        out.push(s);
+    }
+    Value::Array(out)
+}
+
 fn id_ok(s: &str) -> bool {
     (2..=40).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
@@ -245,6 +275,9 @@ struct State {
     order: Vec<String>,
     catalog_error: String,
     busy: HashSet<String>,
+    /// (3.6.12) bundles that failed their check, by id and name: the island says so instead of the
+    /// plugin disappearing quietly
+    failed: Vec<(String, String)>,
 }
 
 pub struct Plugins {
@@ -264,7 +297,7 @@ impl Plugins {
                 catalog = clean_catalog(&cat["plugins"]);
             }
         }
-        let st = State { state, catalog, counts: cache["counts"].as_object().cloned().unwrap_or_default(), at: cache["at"].as_f64().unwrap_or(0.0), installed: HashMap::new(), order: Vec::new(), catalog_error: String::new(), busy: HashSet::new() };
+        let st = State { state, catalog, counts: cache["counts"].as_object().cloned().unwrap_or_default(), at: cache["at"].as_f64().unwrap_or(0.0), installed: HashMap::new(), order: Vec::new(), catalog_error: String::new(), busy: HashSet::new(), failed: Vec::new() };
         let me = Arc::new(Plugins { ctx, st: Mutex::new(st) });
         me.load_installed();
         me.builtins();
@@ -291,7 +324,11 @@ impl Plugins {
                     st.order.push(id.clone());
                     st.installed.insert(id, m);
                 }
-                _ => nova_core::log::info(&format!("[plugins] {n} failed its check, not loaded")),
+                _ => {
+                    let name = serde_json::from_str::<Value>(&text).ok().and_then(|b| b["manifest"]["name"].as_str().map(str::to_string)).unwrap_or_else(|| n.trim_end_matches(".nvp").to_string());
+                    nova_core::log::error(&format!("[plugins] {n} failed its check, not loaded"));
+                    st.failed.push((n.trim_end_matches(".nvp").to_string(), name));
+                }
             }
         }
     }
@@ -307,17 +344,25 @@ impl Plugins {
     fn builtin(&self, id: &str, text: &str) {
         let Ok(bundle) = serde_json::from_str::<Value>(text) else { return };
         let checked = if id == RADIO_ID { check_pinned(text, RADIO_SHA) } else { check_bundle(&bundle) };
-        let Some(m) = checked else { return };
+        let Some(m) = checked else {
+            let name = bundle["manifest"]["name"].as_str().unwrap_or(id).to_string();
+            nova_core::log::error(&format!("[plugins] the built-in {id} failed its check"));
+            self.st.lock().unwrap().failed.push((id.to_string(), name));
+            return;
+        };
         let (removed, have) = {
             let st = self.st.lock().unwrap();
             (st.state.get(id).is_some_and(|s| s["removed"] == true), st.installed.get(id).map(|i| i["version"].as_str().unwrap_or("").to_string()))
         };
         match have {
             None if !removed => {
-                let _ = self.save(&bundle, &m);
+                // (3.6.12) the bundle's own bytes, not a re-serialisation: the radio's copy is pinned
+                // by the sha256 of its text, so a rewritten copy failed the check on every start and
+                // was reinstalled on every launch
+                let _ = self.save_raw(text, &m);
             }
             Some(v) if newer(m["version"].as_str().unwrap_or(""), &v) => {
-                if std::fs::write(self.dir().join(format!("{id}.nvp")), bundle.to_string()).is_ok() {
+                if std::fs::write(self.dir().join(format!("{id}.nvp")), text).is_ok() {
                     self.st.lock().unwrap().installed.insert(id.into(), m.clone());
                     nova_core::log::info(&format!("[plugins] {id} {v} -> {}", m["version"].as_str().unwrap_or("")));
                 }
@@ -329,6 +374,12 @@ impl Plugins {
     pub fn start(self: &Arc<Self>) {
         let a = self.active();
         self.ctx.send("plugins", a);
+        // (3.6.12) a bundle that failed its check says so on the island, instead of vanishing from
+        // the list with nothing but a log line
+        let failed: Vec<(String, String)> = self.st.lock().unwrap().failed.clone();
+        for (id, name) in failed {
+            self.progress(&id, json!({ "name": name, "error": "check" }));
+        }
         let me = self.clone();
         std::thread::spawn(move || {
             std::thread::sleep(std::time::Duration::from_secs(30));
@@ -360,8 +411,11 @@ impl Plugins {
             st.order.iter().filter_map(|id| st.installed.get(id)).filter(|m| Self::enabled(&st, m["id"].as_str().unwrap_or("")))
                 .map(|m| {
                     let id = m["id"].as_str().unwrap_or("");
+                    // (3.6.12) a radio's stations are the ones the app can actually play, checked
+                    // live ones first; every other kind passes its content through untouched
+                    let stations = if m["kind"] == "radio" { radio_stations(&m["stations"]) } else { m["stations"].clone() };
                     json!({
-                        "id": m["id"], "kind": m["kind"], "name": m["name"], "stations": m["stations"],
+                        "id": m["id"], "kind": m["kind"], "name": m["name"], "stations": stations,
                         "permissions": m["permissions"],
                         "imported": st.state.get(id).map(|s| s["imported"] == true).unwrap_or(false),
                         "values": Self::values(&st, m),
@@ -412,9 +466,15 @@ impl Plugins {
     pub fn refresh(&self, _force: bool) {}
 
     fn save(&self, bundle: &Value, m: &Value) -> Result<(), String> {
+        self.save_raw(&bundle.to_string(), m)
+    }
+
+    /// (3.6.12) Writes exactly the text it is given. A bundle that ships inside the app is pinned by
+    /// the sha256 of its own bytes, so a re-serialised copy fails that check on the next start.
+    fn save_raw(&self, text: &str, m: &Value) -> Result<(), String> {
         std::fs::create_dir_all(self.dir()).map_err(|e| e.to_string())?;
         let id = m["id"].as_str().unwrap_or("").to_string();
-        std::fs::write(self.dir().join(format!("{id}.nvp")), bundle.to_string()).map_err(|e| e.to_string())?;
+        std::fs::write(self.dir().join(format!("{id}.nvp")), text).map_err(|e| e.to_string())?;
         let mut st = self.st.lock().unwrap();
         let settings = st.state.get(&id).map(|s| s["settings"].clone()).filter(|s| s.is_object()).unwrap_or(json!({}));
         st.state.insert(id.clone(), json!({ "enabled": true, "settings": settings }));
