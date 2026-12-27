@@ -20,7 +20,6 @@ body[data-theme], body {
 
 /* title bar + logo */
 .titlebar { background: rgba(9, 13, 12, .85); border-bottom: 1px solid rgba(245, 197, 66, .12); }
-.logo { background: linear-gradient(140deg, #10b981, #065f46); box-shadow: 0 0 0 1px rgba(245, 197, 66, .45), 0 4px 14px rgba(16, 185, 129, .35); }
 .brand b { color: #f5c542; letter-spacing: .02em; }
 
 /* top bar: search, language, version */

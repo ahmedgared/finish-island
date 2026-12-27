@@ -1,0 +1,41 @@
+/* (3.6.28) Settings, made to match the Canva design the owner approved: the sidebar truly on
+   the right (the RTL page was flipping the grid to the left), tab chips in ivory and sage with
+   readable ink instead of pale blue on white, and the brand mark back to the island pill. */
+
+/* the grid itself always reads left-to-right so "side" is the right column;
+   each region keeps the page language direction inside */
+body { direction: ltr; }
+.titlebar, .topbar, .sections, .body { direction: rtl; }
+html[lang="en"] .titlebar, html[lang="en"] .topbar,
+html[lang="en"] .sections, html[lang="en"] .body { direction: ltr; }
+
+/* sidebar items like the design: name and icon together, calm hover */
+.sections { padding: 26px 18px; gap: 8px; }
+.sec { height: 46px; padding: 0 18px; border-radius: 14px; }
+.sec svg { width: 18px; height: 18px; }
+
+/* tab chips: ivory cards, sage when chosen, ink always readable */
+.chips { gap: 12px; }
+.chip {
+  background: #fffdf8;
+  border: 1px solid rgba(125, 155, 118, .3);
+  border-radius: 16px;
+  color: #2e2a26;
+  padding: 16px;
+}
+.chip:hover { background: #f3efe4; }
+.chip:has(input:checked) {
+  background: #eef3ea;
+  color: #3c463a;
+  box-shadow: inset 0 0 0 2px #7d9b76;
+}
+.chip:has(input:checked) svg { color: #5f7f57; }
+.chip:has(input:focus-visible) { outline: 2px solid rgba(125, 155, 118, .8); }
+
+/* brand: the island pill mark, no coloured block */
+.logo { box-shadow: none; }
+.brand { gap: 12px; }
+
+/* content rhythm closer to the design */
+.content { padding: 34px 44px 48px; }
+.group, .card { padding-block: 8px; }

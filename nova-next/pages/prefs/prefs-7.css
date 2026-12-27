@@ -20,7 +20,6 @@ body, body[data-theme] {
 }
 .titlebar { background: #f1ece1; border-bottom: 1px solid rgba(125, 155, 118, .22); }
 .brand b { color: #3c463a; }
-.logo { background: linear-gradient(140deg, #93b18a, #6d8a64); box-shadow: 0 4px 14px rgba(125, 155, 118, .4); }
 .logo i { background: #faf7f0; }
 .win-btns button { color: var(--text-2); }
 .win-btns button:hover { background: rgba(125, 155, 118, .16); color: #2e2a26; }

@@ -60,7 +60,6 @@ body {
 .sec.on svg { color: #c7d2fe; }
 
 /* brand + logo */
-.logo { background: linear-gradient(140deg, #818cf8, #c084fc); box-shadow: 0 4px 16px rgba(129, 140, 248, .45); }
 .brand b { color: #e0e7ff; }
 
 /* search + language */

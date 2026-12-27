@@ -1,3 +1,15 @@
+## 3.6.28 — نسخة مستقرة / stable
+
+**الإعدادات بقت زي تصميم كانفا بالظبط.** القائمة الجانبية على اليمين فعلًا (كانت بتظهر شمال)، وبطاقات علامات التبويب عاجية ومريمية بنص مقروء بدل الأزرق الباهت، وعلامة البرنامج رجعت لشكل الجزيرة بدل المربع الملون.
+
+---
+
+## 3.6.28 — stable
+
+**Settings now matches the approved Canva design.** The sidebar is truly on the right (it was flipping to the left), the tab chips are ivory and sage with readable ink instead of pale blue, and the brand mark is the island pill again instead of a coloured block.
+
+---
+
 ## 3.6.27 — نسخة مستقرة / stable
 
 **تصميم الإعدادات المريح الأنيق.** عاجي دافي وأخضر مريمية هادي، مساحات واسعة وخط كبير مريح للعين، كروت ناعمة، والقائمة على اليمين. التصميم اتعمل على كانفا واختاره صاحب البرنامج قبل التنفيذ.
