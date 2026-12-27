@@ -1,0 +1,116 @@
+/* (3.6.30) Rebuilt measurements: one spacing scale for the whole island, every size on it.
+   Scale: 4 / 8 / 12 / 16 / 20 / 24 / 32. Radii: 12 / 16 / 20 / 999.
+   Type: 12 / 13 / 15 / 17 / 20 / 24. Icons: 18 in tabs, 16 inline.
+   Nothing in the expanded panel sizes itself off this scale any more. */
+
+#island {
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-7: 32px;
+  --r-s: 12px; --r-m: 16px; --r-l: 20px; --r-pill: 999px;
+  --fs-xs: 12px; --fs-s: 13px; --fs-m: 15px; --fs-l: 17px; --fs-xl: 20px; --fs-2xl: 24px;
+  font-size: var(--fs-m);
+  line-height: 1.45;
+}
+
+/* expanded frame */
+.l-expanded { padding: 0; }
+.topbar {
+  height: 60px;
+  padding: 0 var(--sp-5);
+  display: flex; align-items: center; gap: var(--sp-4);
+  border-bottom: 1px solid rgba(157, 184, 148, .14);
+}
+.topbar .chip {
+  height: 32px; padding: 0 var(--sp-3);
+  display: inline-flex; align-items: center; gap: var(--sp-2);
+  border-radius: var(--r-pill); font-size: var(--fs-s); font-weight: 600;
+}
+.topbar .seg {
+  height: 40px; padding: var(--sp-1);
+  display: inline-flex; align-items: stretch; gap: 2px;
+  border-radius: var(--r-pill);
+}
+.topbar .tab {
+  height: 32px; padding: 0 var(--sp-3);
+  display: inline-flex; align-items: center; gap: 6px;
+  border-radius: var(--r-pill); font-size: var(--fs-s); font-weight: 600;
+  white-space: nowrap;
+}
+.topbar .tab svg { width: 18px; height: 18px; flex: none; }
+.topbar .clock { display: flex; align-items: center; gap: var(--sp-2); margin-inline-start: auto; }
+.topbar .gear {
+  width: 36px; height: 36px; border-radius: var(--r-pill);
+  display: grid; place-items: center;
+}
+.topbar .gear svg { width: 18px; height: 18px; }
+.clock-time { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+.clock-time b { font-size: var(--fs-m); }
+.clock-time span { font-size: var(--fs-xs); }
+
+/* views share one inset */
+.view { padding: var(--sp-5) var(--sp-6) var(--sp-6); }
+.view h2, .view h3 { margin: 0 0 var(--sp-3); font-size: var(--fs-l); }
+
+/* prayer page on the scale */
+.pr { display: flex; flex-direction: column; gap: var(--sp-5); }
+.pr-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); }
+.pr-chips { height: 44px; padding: var(--sp-1); display: inline-flex; gap: 2px; border-radius: var(--r-pill); }
+.pr-chip {
+  height: 36px; padding: 0 var(--sp-5);
+  display: inline-flex; align-items: center;
+  border-radius: var(--r-pill); font-size: var(--fs-m);
+}
+.pr-eta { display: inline-flex; align-items: baseline; gap: var(--sp-2); font-size: var(--fs-l); }
+.pr-eta #pr-count { font-size: var(--fs-2xl); }
+.pr-list {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-3);
+}
+.pr-row {
+  min-height: 92px; padding: var(--sp-4) var(--sp-3);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--sp-2); border-radius: var(--r-l); text-align: center;
+}
+.pr-row b { font-size: var(--fs-s); }
+.pr-row span { font-size: var(--fs-xl); }
+.pr-foot {
+  display: flex; align-items: center; gap: var(--sp-4);
+  font-size: var(--fs-s);
+}
+.pr-bell {
+  height: 36px; padding: 0 var(--sp-4); margin-inline-start: auto;
+  display: inline-flex; align-items: center; gap: var(--sp-2);
+  border-radius: var(--r-pill); font-size: var(--fs-s); font-weight: 600;
+}
+.pr-bell svg { width: 16px; height: 16px; }
+
+/* dhikr on the scale */
+.dhikr-plus { gap: var(--sp-6); padding: var(--sp-2) 0; }
+.dhikr-ring { width: 136px; height: 136px; }
+.dhikr-ring i { width: 112px; height: 112px; font-size: var(--fs-2xl); }
+.dhikr-side { gap: var(--sp-2); }
+.dhikr-side b { font-size: var(--fs-xl); }
+.dhikr-side span { font-size: var(--fs-s); }
+.dhikr-side button { height: 32px; padding: 0 var(--sp-4); font-size: var(--fs-s); }
+.pr-adhkar { display: flex; flex-direction: column; gap: var(--sp-3); margin-top: var(--sp-5); }
+.pr-adhkar > div {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
+  background: rgba(244, 241, 232, .055);
+  border: 1px solid rgba(157, 184, 148, .14);
+  border-radius: var(--r-m);
+}
+.pr-adhkar b { font-size: var(--fs-m); }
+.pr-adhkar span { font-size: var(--fs-s); color: var(--text-3); }
+
+/* generic cards, rows, buttons in every view */
+.view .card, .view .group {
+  border-radius: var(--r-l);
+  padding: var(--sp-5);
+  margin-bottom: var(--sp-4);
+}
+.view .row { min-height: 44px; display: flex; align-items: center; gap: var(--sp-3); }
+.view button.btn, .view .btn {
+  height: 36px; padding: 0 var(--sp-4);
+  border-radius: var(--r-pill); font-size: var(--fs-s); font-weight: 600;
+}

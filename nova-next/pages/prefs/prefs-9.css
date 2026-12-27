@@ -1,0 +1,28 @@
+/* (3.6.30) Settings on the same rebuilt measurement scale as the island:
+   spacing 4/8/12/16/20/24/32, radii 12/16/20/999, type 12/13/15/17/20/24/30. */
+
+body {
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-7: 32px;
+  font-size: 15px; line-height: 1.5;
+}
+.titlebar { height: 48px; padding: 0 var(--sp-4); }
+.topbar { height: 60px; padding: 0 var(--sp-6); gap: var(--sp-4); }
+.search { height: 38px; padding: 0 var(--sp-4); }
+.langseg { height: 38px; padding: var(--sp-1); }
+.langseg button { height: 30px; padding: 0 var(--sp-4); font-size: 13px; }
+.sections { padding: var(--sp-6) var(--sp-4); gap: var(--sp-2); }
+.sec { height: 46px; padding: 0 var(--sp-4); gap: var(--sp-3); font-size: 14px; border-radius: 14px; }
+.sec svg { width: 18px; height: 18px; flex: none; }
+.content { padding: var(--sp-7) 40px 48px; }
+.page > h1, .page:first-of-type h1 { font-size: 30px; padding-bottom: var(--sp-4); margin-bottom: var(--sp-6); }
+.group, .card, .pro-group, .un-panel { border-radius: 20px; margin-bottom: var(--sp-5); }
+.row { min-height: 52px; padding: var(--sp-3) var(--sp-5); gap: var(--sp-4); }
+.sw { width: 46px; height: 26px; flex: none; }
+.sw::after { width: 20px; height: 20px; top: 3px; left: 3px; }
+.sw:checked::after { transform: translateX(20px); }
+.seg { height: 38px; padding: var(--sp-1); }
+.seg button { height: 30px; padding: 0 var(--sp-4); font-size: 13px; }
+.btn { height: 38px; padding: 0 var(--sp-5); font-size: 13px; }
+.chip { min-height: 64px; padding: var(--sp-4); border-radius: 16px; }
+.chips { gap: var(--sp-3); }
