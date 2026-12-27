@@ -45,8 +45,30 @@ pub fn parse(text: &str) -> Result<(String, String), String> {
     }
     let decls = &body[..close];
 
+    // (3.6.22) split declarations on ';' that is not inside parentheses or quotes: an embedded
+    // picture is url("data:image/jpeg;base64,...") and its own ';' must not cut the value in half
+    let mut parts: Vec<&str> = Vec::new();
+    let (mut depth, mut quote, mut start) = (0i32, None::<u8>, 0usize);
+    for (i, b) in decls.bytes().enumerate() {
+        match quote {
+            Some(q) if b == q => quote = None,
+            Some(_) => {}
+            None => match b {
+                b'"' | b'\'' => quote = Some(b),
+                b'(' => depth += 1,
+                b')' => depth -= 1,
+                b';' if depth <= 0 => {
+                    parts.push(&decls[start..i]);
+                    start = i + 1;
+                }
+                _ => {}
+            },
+        }
+    }
+    parts.push(&decls[start..]);
+
     let mut out = String::new();
-    for part in decls.split(';') {
+    for part in parts {
         let part = part.trim();
         if part.is_empty() {
             continue;
