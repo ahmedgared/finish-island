@@ -1,3 +1,15 @@
+## 3.6.31 — نسخة مستقرة / stable
+
+**إصلاحات من صور صاحب البرنامج.** صفحة الذكر كانت مقصوصة بسبب ارتفاع الجزيرة الثابت، فبقت الصفحات بتتمرر جوه الجزيرة وعدّاد الذكر بقى على قد الارتفاع. وشريط الأيقونات اللي فوق بقى بيتنفس من غير زحمة، واسم التطبيق ما بقاش يتقص.
+
+---
+
+## 3.6.31 — stable
+
+**Fixes from the owner's screenshots.** The dhikr page was cut off by the island's fixed height, so panels now scroll inside the island and the dhikr counter fits the height. The top icon bar breathes without crowding, and the app name no longer truncates.
+
+---
+
 ## 3.6.30 — نسخة مستقرة / stable
 
 **إعادة بناء المقاسات والمسافات من الصفر.** مقياس واحد للبرنامج كله، الجزيرة والإعدادات: مسافات 4/8/12/16/20/24/32، زوايا 12/16/20، خطوط 12 لحد 30، أيقونات 18، أزرار ومفاتيح بارتفاعات ثابتة، وكروت الصلاة بمقاس واحد ومحاذاة واحدة. كل تفصيلة صغيرة على نفس المقياس.

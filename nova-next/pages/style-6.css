@@ -1,0 +1,25 @@
+/* (3.6.31) Fixes from the owner's screenshots: the dhikr panel was cut off by the fixed island
+   height, the top tabs were crowded, and the app chip truncated its name. Panels scroll inside
+   the island now, the dhikr counter fits the height, and the top bar breathes. */
+
+.pr-body { overflow: hidden; }
+.pr-panel { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.pr-panel::-webkit-scrollbar { display: none; }
+.pr-list { align-content: start; }
+.pr-row { min-height: 84px; }
+
+/* dhikr fits the island height */
+.dhikr-plus { gap: var(--sp-5); }
+.dhikr-ring { width: 112px; height: 112px; }
+.dhikr-ring i { width: 92px; height: 92px; font-size: var(--fs-xl); }
+.pr-adhkar { margin-top: var(--sp-4); gap: var(--sp-2); }
+.pr-adhkar > div { padding: var(--sp-3) var(--sp-4); }
+
+/* top bar: no crowding, no truncated chip */
+.topbar { gap: var(--sp-3); }
+.topbar .chip { flex: none; max-width: none; }
+.topbar .chip span:last-child { white-space: nowrap; }
+.topbar .seg { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; justify-content: center; }
+.topbar .seg::-webkit-scrollbar { display: none; }
+.topbar .tab { flex: none; }
+.topbar .clock { flex: none; }
