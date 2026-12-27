@@ -1,0 +1,103 @@
+/* (3.6.29) The island, redesigned as one harmonious system with the Settings design the owner
+   approved in Canva: deep charcoal-green glass, calm sage, warm ivory ink, generous spacing,
+   one card shape and one accent everywhere. No neon green, no mismatched chips. */
+
+#island {
+  --text-1: #f4f1e8;
+  --text-2: rgba(244, 241, 232, .72);
+  --text-3: rgba(244, 241, 232, .48);
+  --fill-1: rgba(244, 241, 232, .06);
+  --fill-2: rgba(244, 241, 232, .10);
+  --accent: #9db894;
+  color: var(--text-1);
+}
+#island .clip {
+  background: linear-gradient(180deg, rgba(28, 42, 34, .96), rgba(18, 28, 22, .97));
+  border: 1px solid rgba(157, 184, 148, .22);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(244, 241, 232, .07);
+}
+
+/* top bar: one calm segmented row */
+.topbar { padding: 14px 18px 10px; gap: 14px; }
+.topbar .seg {
+  background: rgba(244, 241, 232, .06);
+  border: 1px solid rgba(157, 184, 148, .18);
+  border-radius: 999px;
+  padding: 4px;
+}
+.topbar .tab { border-radius: 999px; color: var(--text-2); padding: 7px 12px; }
+.topbar .tab:hover { color: var(--text-1); }
+.topbar .tab[aria-selected="true"] { color: #14201a; }
+.topbar .seg-thumb { background: #9db894; border-radius: 999px; }
+.topbar .chip { background: rgba(244, 241, 232, .07); border: 1px solid rgba(157, 184, 148, .18); color: var(--text-1); }
+.topbar .gear { color: var(--text-2); border-radius: 999px; }
+.topbar .gear:hover { background: rgba(244, 241, 232, .09); color: var(--text-1); }
+.clock-time b { color: var(--text-1); }
+.clock-time span { color: var(--text-3); }
+
+/* every view: same roomy rhythm */
+.view { padding: 6px 20px 20px; }
+
+/* prayer: hero countdown, calm cards, sage highlight */
+.pr { gap: 16px; }
+.pr-top { align-items: center; }
+.pr-chips {
+  background: rgba(244, 241, 232, .06);
+  border: 1px solid rgba(157, 184, 148, .18);
+  border-radius: 999px;
+  padding: 4px;
+  gap: 2px;
+}
+.pr-chip { border-radius: 999px; color: var(--text-2); padding: 8px 20px; font-weight: 600; }
+.pr-chip:hover { color: var(--text-1); }
+.pr-chip.on { background: #9db894; color: #14201a; box-shadow: 0 4px 14px rgba(157, 184, 148, .35); }
+.pr-eta { font-size: 17px; color: var(--text-2); }
+.pr-eta #pr-next-name { color: var(--text-1); font-weight: 700; }
+.pr-eta #pr-count { color: #c9dcbf; font-weight: 800; font-size: 22px; font-variant-numeric: tabular-nums; }
+.pr-list { gap: 12px; }
+.pr-row {
+  background: rgba(244, 241, 232, .055);
+  border: 1px solid rgba(157, 184, 148, .14);
+  border-radius: 18px;
+  padding: 18px 10px;
+  gap: 6px;
+}
+.pr-row b { font-size: 14px; color: var(--text-2); }
+.pr-row span { font-size: 19px; font-weight: 800; color: var(--text-1); }
+.pr-row.past { opacity: .45; }
+.pr-row.next {
+  background: linear-gradient(180deg, rgba(157, 184, 148, .28), rgba(125, 155, 118, .18));
+  border-color: rgba(157, 184, 148, .65);
+  box-shadow: 0 10px 26px rgba(125, 155, 118, .25);
+}
+.pr-row.next b { color: #dcead2; }
+.pr-row.next span { color: #fff; }
+.pr-foot { color: var(--text-3); }
+.pr-bell { background: rgba(244, 241, 232, .07); border: 1px solid rgba(157, 184, 148, .2); color: var(--text-1); border-radius: 999px; }
+.pr-bell.on { background: rgba(157, 184, 148, .22); border-color: rgba(157, 184, 148, .5); }
+
+/* dhikr counter (3.6.29) */
+.dhikr-plus { display: flex; align-items: center; gap: 22px; padding: 10px 6px; }
+.dhikr-ring {
+  flex: none; width: 132px; height: 132px; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; border: 0;
+  background: conic-gradient(#9db894 calc(var(--p, 0) * 1%), rgba(244, 241, 232, .10) 0);
+  color: var(--text-1);
+}
+.dhikr-ring i {
+  width: 108px; height: 108px; border-radius: 50%; display: grid; place-items: center;
+  background: #18251d; font-style: normal; font-size: 30px; font-weight: 800;
+}
+.dhikr-side { display: flex; flex-direction: column; gap: 8px; }
+.dhikr-side b { font-size: 21px; }
+.dhikr-side span { color: var(--text-2); font-size: 14px; }
+.dhikr-side button {
+  align-self: flex-start; background: rgba(244, 241, 232, .08);
+  border: 1px solid rgba(157, 184, 148, .3); color: var(--text-1);
+  border-radius: 999px; padding: 6px 16px; cursor: pointer; font: inherit;
+}
+
+/* shared controls across views */
+.view button { font: inherit; }
+.view input[type="range"] { accent-color: #9db894; }
+.view ::-webkit-scrollbar-thumb { background: rgba(157, 184, 148, .4); }

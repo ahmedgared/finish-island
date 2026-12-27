@@ -1,3 +1,15 @@
+## 3.6.29 — نسخة مستقرة / stable
+
+**إعادة تصميم التطبيق كامل بنظام واحد متناسق.** الجزيرة وكل صفحاتها بقت زجاج أخضر فحمي هادي ومريمية وعاجي، متناسقة مع تصميم الإعدادات، من غير أخضر صارخ ولا عناصر مختلفة الذوق. ومميزات جديدة: عدّاد ذكر بهدف يومي وحلقة تقدم، وعدّاد الصلاة الجاية أوضح وأكبر.
+
+---
+
+## 3.6.29 — stable
+
+**The whole app redesigned as one harmonious system.** The island and all its pages now share deep charcoal-green glass, calm sage and warm ivory, matching the Settings design, with no harsh green and no mismatched elements. New: a dhikr counter with a daily goal and progress ring, and a clearer, larger next-prayer countdown.
+
+---
+
 ## 3.6.28 — نسخة مستقرة / stable
 
 **الإعدادات بقت زي تصميم كانفا بالظبط.** القائمة الجانبية على اليمين فعلًا (كانت بتظهر شمال)، وبطاقات علامات التبويب عاجية ومريمية بنص مقروء بدل الأزرق الباهت، وعلامة البرنامج رجعت لشكل الجزيرة بدل المربع الملون.
