@@ -1,6 +1,6 @@
 [package]
 name = "nova-app"
-version = "3.6.20"
+version = "3.6.21"
 edition = "2021"
 publish = false
 description = "Finish Island"
@@ -20,6 +20,8 @@ nova-render = { path = "../nova-render" }
 webview2-com = "=0.39.1"
 serde_json = "1"
 sha2 = "0.10"
+# (3.6.21) the radio's sound is played by the app itself, not by WebView2
+rodio = { version = "0.19", default-features = false, features = ["symphonia-mp3"] }
 
 [dependencies.windows]
 version = "0.62"

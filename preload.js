@@ -67,6 +67,11 @@ contextBridge.exposeInMainWorld('nova', {
   radioResolve: (url) => ipcRenderer.invoke('radio-resolve', url),
   // (3.6.17) the loopback port the page plays stations through; the app fetches the stream
   radioProxy: () => ipcRenderer.invoke('radio-proxy'),
+  // (3.6.21) the radio's sound is played by the app itself; these are only the controls
+  radioNativePlay: (u, v) => ipcRenderer.invoke('radio-native-play', { url: u, volume: v }),
+  radioNativeStop: () => ipcRenderer.send('radio-native-stop'),
+  radioNativeVolume: (v) => ipcRenderer.send('radio-native-volume', v),
+  radioNativeState: () => ipcRenderer.invoke('radio-native-state'),
   onShotSaved: on('shot-saved'),
   shotToShelf: () => ipcRenderer.send('shot-to-shelf'),
   onUpdate: on('update'),

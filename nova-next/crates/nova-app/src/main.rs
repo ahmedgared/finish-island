@@ -25,6 +25,7 @@ mod idle_test;
 mod island;
 mod prefs;
 mod radio;
+mod sound;
 mod mini;
 mod router;
 mod screen;

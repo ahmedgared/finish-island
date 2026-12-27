@@ -77,11 +77,37 @@
   }
   const playable = (src) => (proxyPort ? `http://127.0.0.1:${proxyPort}/radio?u=${encodeURIComponent(src)}` : src);
 
+  // (3.6.21) the sound is played by the app itself (sound.rs: rodio on WASAPI). The page keeps the
+  // controls and reads the state back; nothing here owns audio any more.
+  const native = !!bridge.radioNativePlay;
+  let nativePoll = null;
+  function nativeState() {
+    if (!native || !bridge.radioNativeState) return;
+    Promise.resolve(bridge.radioNativeState()).then((s) => {
+      if (!want || !s) return;
+      if (s.error) { live = false; status(String(s.error)); sync(); return; }
+      if (s.playing && !live) { live = true; status(playingText()); sync(); }
+    }).catch(() => {});
+  }
+  function nativeStart() {
+    clearInterval(nativePoll);
+    const v = Math.min(1, Math.max(0, (plugin.values.volume ?? 80) / 100));
+    Promise.resolve(bridge.radioNativePlay(url(), v)).then((r) => { if (r && r.error) status(String(r.error)); }).catch(() => {});
+    nativePoll = setInterval(nativeState, 1500);
+    setTimeout(nativeState, 900);
+  }
+  function nativeStop() {
+    clearInterval(nativePoll);
+    nativePoll = null;
+    if (bridge.radioNativeStop) bridge.radioNativeStop();
+  }
+
   async function connect() {
     if (!want || !station) return;
     clearTimeout(retryTimer);
     live = false;
     status(fails ? 'Reconnecting…' : 'جارٍ الاتصال…');
+    if (native) { nativeStart(); sync(); return; }
     if (!proxyPort && bridge.radioProxy) {
       try { proxyPort = Number(await bridge.radioProxy()) || 0; } catch (_) {}
     }
@@ -103,6 +129,7 @@
 
   function stop(text = 'متوقفة') {
     want = false;
+    if (native) nativeStop();
     stopAudio();
     status(text);
     sync();
@@ -207,6 +234,7 @@
   const vol = makeSlider($('#rd-vol'), {
     onInput: (v) => {
       audio.volume = v;
+      if (native && bridge.radioNativeVolume) bridge.radioNativeVolume(v);
       showVol(v);
     },
     onCommit: (v) => {
