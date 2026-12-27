@@ -1,3 +1,15 @@
+## 3.6.19 — نسخة مستقرة / stable
+
+**السبب الحقيقي أخيرًا: عطل في WebView2 نفسه.** إصدارات WebView2 Runtime من 159.0.4402.72 وطالع ما بتشغّلش بث MP3 مباشر مالوش طول معلن — المشغّل بيقف عند الصفر مهما وصلته بيانات، وده عطل موثّق عند مايكروسوفت، وإصدار جهاز صاحب البرنامج 159.0.4402.78 من المصابين. عشان كده السورة من ملف (له طول) اشتغلت والبث المباشر لأ. دلوقتي البرنامج بيقدّم الستريم للصفحة كأنه ملف طويل جدًا ما بيخلصش، فالمشغّل بيبدأ على طول.
+
+---
+
+## 3.6.19 — stable
+
+**The real cause at last: a bug in WebView2 itself.** WebView2 Runtime 159.0.4402.72 and later never start a live MP3 stream that has no declared length — the player sits at zero however much data arrives. It is a documented Microsoft regression, and the owner's runtime, 159.0.4402.78, is one of the affected ones. That is why a surah file (which has a length) played and the live stream did not. The app now hands the stream to the page as a very long file that simply never finishes, so the player starts at once.
+
+---
+
 ## 3.6.18 — نسخة مستقرة / stable
 
 **إصلاح تسليم الستريم للصفحة.** في 3.6.17 البرنامج بقى يجيب صوت المحطة فعلًا — اللوج بيبين المحطات بترد 200 ومئات الكيلوبايت بتوصل، وسورة من ملف اشتغلت — بس البث المباشر ما بدأش: جسم بلا طول وبلا تقطيع (chunked) المشغّل بيضل يخزّنه بدل ما يشغّله. دلوقتي الستريم بيتبعت مقطّعًا بصيغة HTTP القياسية للبث.

@@ -249,23 +249,19 @@ fn serve_stream(mut sock: std::net::TcpStream) {
                 let _ = sock.write_all(format!("HTTP/1.1 {status} Upstream\r\nContent-Length: 0\r\n\r\n").as_bytes());
                 return false;
             }
+            // (3.6.19) a declared length, and no chunking: WebView2 Runtime 159.0.4402.72 and
+            // later never start a live MP3 stream that has no Content-Length (readyState stays
+            // 0 however many bytes arrive; MicrosoftEdge/WebView2Feedback#5858, and the owner's
+            // runtime is 159.0.4402.78). A surah file, which has a length, plays. So the stream
+            // is handed over as a very long file that simply never finishes.
             head_sent.set(
-                sock.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: {ct}\r\nCache-Control: no-store\r\nAccept-Ranges: none\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n").as_bytes())
+                sock.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: {ct}\r\nCache-Control: no-store\r\nAccept-Ranges: none\r\nContent-Length: 1073741824\r\nConnection: close\r\n\r\n").as_bytes())
                     .is_ok(),
             );
             head_sent.get()
         },
-        // (3.6.18) chunked framing, not a close-delimited body: the page received the bytes
-        // (hundreds of KB in the log) and still never started, while a surah file with a
-        // Content-Length played at once. An endless body with neither length nor chunks is
-        // one the media stack keeps buffering instead of playing.
-        &mut |chunk| {
-            body_sock.write_all(format!("{:x}\r\n", chunk.len()).as_bytes()).is_ok()
-                && body_sock.write_all(chunk).is_ok()
-                && body_sock.write_all(b"\r\n").is_ok()
-        },
+        &mut |chunk| body_sock.write_all(chunk).is_ok(),
     );
-    let _ = sock.write_all(b"0\r\n\r\n");
     match result {
         Ok(bytes) => nova_core::log::info(&format!("[radio] the stream ended after {bytes} bytes: {url}")),
         Err(e) => {
