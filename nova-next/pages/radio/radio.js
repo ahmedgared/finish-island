@@ -6,12 +6,13 @@ const api = window.radio;
 
 const GROUPS = [
   ['fav', 'المفضلة', '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"/>'],
-  ['الإذاعات', 'الإذاعات', '<path d="M4 9.5 18 4"/><rect x="3" y="9" width="18" height="11" rx="2"/><circle cx="8.5" cy="14.5" r="2.5"/><path d="M14 13h4M14 16h4"/>'],
-  ['القرّاء', 'القرّاء', '<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/>'],
-  ['الأذكار والرقية', 'الأذكار والرقية', '<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10Z"/>'],
-  ['التفسير والسيرة والحديث', 'التفسير والسيرة والحديث', '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z"/><path d="M4 19V5M9 7h6"/>'],
-  ['تلاوات متنوعة', 'تلاوات متنوعة', '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'],
-  ['ترجمات المعاني', 'ترجمات المعاني', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'],
+  ['إذاعات القرآن الكريم', 'إذاعات القرآن الكريم', '<path d="M4 9.5 18 4"/><rect x="3" y="9" width="18" height="11" rx="2"/><circle cx="8.5" cy="14.5" r="2.5"/><path d="M14 13h4M14 16h4"/>'],
+  ['القرّاء والشيوخ', 'القرّاء والشيوخ', '<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/>'],
+  ['الأذكار والدعاء', 'الأذكار والدعاء', '<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10Z"/>'],
+  ['الرقية الشرعية', 'الرقية الشرعية', '<path d="M12 3l7 3v5c0 4.6-3 7.7-7 9-4-1.3-7-4.4-7-9V6Z"/><path d="M12 8v6M9 11h6"/>'],
+  ['السيرة والقصص', 'السيرة والقصص', '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z"/><path d="M4 19V5M9 7h6"/>'],
+  ['التفسير والحديث', 'التفسير والحديث', '<path d="M5 4h14v16H5Z"/><path d="M9 8h6M9 12h6M9 16h4"/>'],
+  ['محاضرات ودروس', 'محاضرات ودروس', '<path d="M4 19V6a2 2 0 0 1 2-2h13v13H6a2 2 0 0 0-2 2Z"/><path d="M4 19a2 2 0 0 0 2 2h13"/>'],
 ];
 const STAR = '<svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"/></svg>';
 const CHEVRON = '<svg class="go" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>';
@@ -20,7 +21,7 @@ const EQ = '<span class="eq"><i></i><i></i><i></i></span>';
 const collator = new Intl.Collator('ar');
 
 let data = { stations: [], suwar: [], now: {}, favorites: [] };
-let view = { group: 'القرّاء', reciter: null };
+let view = { group: 'إذاعات القرآن الكريم', reciter: null };
 
 // for search: no diacritics, one alef, ta marbuta and alef maqsura as their base letters
 const fold = (s) => String(s || '').replace(/[ً-ْٰـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
@@ -30,7 +31,7 @@ const playing = (id, surah) => data.now.playing && data.now.station === id && (s
 
 function inGroup(g) {
   const list = g === 'fav' ? data.stations.filter((s) => isFav(s.id)) : data.stations.filter((s) => s.group === g);
-  return g === 'القرّاء' || g === 'ترجمات المعاني' || g === 'fav' ? [...list].sort((a, b) => collator.compare(a.name, b.name)) : list;
+  return g === 'القرّاء والشيوخ' || g === 'fav' ? [...list].sort((a, b) => collator.compare(a.name, b.name)) : list;
 }
 
 function renderSide() {

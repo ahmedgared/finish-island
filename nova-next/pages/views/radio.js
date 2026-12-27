@@ -30,7 +30,7 @@
   const surahName = (n) => (suwar[n - 1] ? `سورة ${suwar[n - 1]}` : `سورة ${n}`);
   const status = (t) => { $('#rd-status').textContent = t; };
   const showVol = (v) => { $('#rd-vol-pct').textContent = `${Math.round(v * 100)}%`; };
-  const playingText = () => (surah ? surahName(surah) : station?.group === 'القرّاء' ? 'تلاوات متواصلة' : 'إذاعة رسمية');
+  const playingText = () => (surah ? surahName(surah) : station?.group === 'القرّاء والشيوخ' ? 'تلاوات متواصلة' : 'إذاعة رسمية');
   // the line above the name: the surah, live while the stream plays, the station's kind otherwise
   const eyebrow = () => {
     $('#rd-eyebrow').textContent = surah ? (station?.surahs?.rewaya || 'تلاوة') : want && live ? 'بث مباشر' : station?.group || 'راديو القرآن';

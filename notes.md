@@ -1,3 +1,27 @@
+## 3.6.16 — نسخة مستقرة / stable
+
+**قائمة الراديو اتبنت من الأول: إسلامية بس، وكل محطة فيها متجرّبة.** اتحذفت كل المحطات والقراء والشيوخ اللي كانوا موجودين، واتحط مكانهم ٥٩ محطة اتطلبت واحدة واحدة من سيرفرها قبل ما تدخل: رد ٢٠٠، نوع صوت، والصوت وصل فعلًا، والرابط https من أول اتصال لآخره من غير أي تحويل لرابط غير آمن. مفيش أغاني خالص.
+
+**متقسمين أقسام مخصصة ومرتبين:** إذاعات القرآن الكريم (أوّاب مكة والقاهرة والكويت والدوحة، الشارقة، الجزائر، الكويت، فلسطين، صنعاء، ترتيل، وأوّاب زمان)، القرّاء والشيوخ (٢٨ قارئًا بسورهم سورة سورة، وتلاوات متنوعة)، الأذكار والدعاء، الرقية الشرعية، السيرة والقصص، التفسير والحديث، ومحاضرات ودروس.
+
+**ليه إذاعة القاهرة والسعودية ومكة الرسمية مش موجودة بالاسم:** روابطها على radiojar بترد بتحويل من https لرابط http، والصفحة اللي جوّه التطبيق ممنوعة تشغّل غير الآمن، فكانت موجودة في القائمة ومش بتشتغل. البدائل اللي فوق بتشتغل https على طول، ومنها أوّاب مكة والقاهرة.
+
+**عشان تتأكد بنفسك:** شغّل أي محطة، وسطر `[radio] playing vol=… url=…` في `%APPDATA%\dynamic-nova\nova.log` بيقول إن الصوت بدأ فعلًا.
+
+---
+
+## 3.6.16 — stable
+
+**The radio list was rebuilt from scratch: Islamic only, and every station in it was checked.** All the old stations, reciters and sheikhs are gone, replaced by 59 stations each requested from its own server before it went in: 200, an audio content type, audio that actually arrived, and https from the first connection to the last with no redirect off it. No songs at all.
+
+**In dedicated, ordered sections:** Qur'an radio stations (Awwab Makkah, Cairo, Kuwait and Doha, Sharjah, Algeria, Kuwait, Palestine, Sanaa, Tartil, and Awwab Zaman), reciters and sheikhs (28 reciters with their surahs, surah by surah, plus varied recitations), athkar and dua, ruqyah, seera and stories, tafsir and hadith, and lectures.
+
+**Why the official Cairo, Saudi and Makkah Qur'an radios are not here by name:** their radiojar addresses answer https with a redirect to plain http, which the app's page may not play, so they sat in the list and never played. The stations above stay on https the whole way, Awwab Makkah and Cairo among them.
+
+**To check it yourself:** play any station; the `[radio] playing vol=… url=…` line in `%APPDATA%\dynamic-nova\nova.log` says the sound really started.
+
+---
+
 ## 3.6.15 — نسخة مستقرة / stable
 
 **الراديو بقى يتصل بالمحطة مرة واحدة بس.** قبل كده، قبل ما الصوت يبدأ، البرنامج كان بيفتح اتصالين زيادة على سيرفر المحطة عشان يتتبع التحويلات ويتأكد من العنوان. المحطات الحالية كلها https من غير تحويل، فالاتصالين دول ما كانوش بيضيفوا حاجة، وكانوا ممكن يخبطوا حد أقصى لعدد المستمعين من نفس العنوان عند السيرفر، فيترفض اتصال الصفحة نفسه اللي المفروض يطلّع الصوت. دلوقتي العنوان الـ https بيروح للتشغيل على طول من غير أي اتصال قبله، والعنوان الـ http بس هو اللي لسه بيتحوّل لنسخته الآمنة.

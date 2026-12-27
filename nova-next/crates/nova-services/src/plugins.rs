@@ -24,8 +24,9 @@ pub const RADIO_ID: &str = "quran-radio";
 const RADIO_BUNDLE: &str = include_str!("../../../plugins/quran-radio.nvp");
 /// (3.3.110) the radio's station list has to be updatable, and the signing key is not on the build
 /// machine: the bundle's exact bytes are pinned by sha256 instead, the same way the tracker's were.
-/// A changed copy is refused exactly like a foreign one.
-const RADIO_SHA: &str = "27f67eec27cb351631d4697b409db75f138189da2b7c733c4c598f89bda0f39f";
+/// A changed copy is refused exactly like a foreign one. (3.6.16) the list was rebuilt Islamic-only
+/// and re-pinned: the old bundle is gone, sig and all, and this hash is the trust anchor.
+const RADIO_SHA: &str = "416dc5e4a838303c6ebc6138d374d7fd5a67b4ebc0f3862bcb5e6bea2e949e7f";
 /// Tasks (1.8.3): the to-do list, built in like the radio
 pub const TASKS_ID: &str = "tasks";
 const TASKS_BUNDLE: &str = include_str!("../../../plugins/tasks.nvp");
@@ -36,25 +37,25 @@ fn builtin_bundle(id: &str) -> Option<&'static str> {
     BUILTINS.iter().find(|(i, _)| *i == id).map(|(_, b)| *b)
 }
 
-/// (3.6.12) The live stations the app offers first, and the only ones it can promise: each was
-/// checked against its own server - https, no redirect, audio arriving. A station whose https
-/// address answers with a plain-http redirect (radiojar's two live stations) cannot be played by
-/// the app's page at all, so it is dropped rather than offered and left to fail.
-const LIVE: &[(&str, &str, &str)] = &[
-    // (3.6.14) Egyptian and Arabic stations, each one requested from its own server before it was
-    // added: 200, an audio content type, audio arriving, and no redirect that leaves https. The two
-    // radiojar live stations and everything on nrpstream failed that check and are not here.
-    ("live-quran-cairo", "إذاعة القرآن الكريم من القاهرة", "https://radio.xecod.com/station/quran-cairo"),
-    ("live-nogoum", "نجوم إف إم", "https://stream.zeno.fm/qb1zvsykm98uv"),
-    ("live-hits", "راديو هيتس ٨٨.٢", "https://radiohits882.radioca.st/;"),
-    ("live-arabmix", "عرب ميكس", "https://stream.zeno.fm/na3vpvn10qruv"),
-    ("live-9090", "راديو ٩٠٩٠", "https://9090streaming.mobtada.com/9090FMEGYPT"),
-    ("live-sotak", "راديو صوتك", "https://radio.radiosotak.com/sotak_128"),
-    ("live-awwab", "إذاعة أوّاب القاهرة", "https://awwabradio.com/cairo"),
-    ("live-afasy", "إذاعة مشاري العفاسي", "https://radio.xecod.com/station/alafasi"),
-    ("live-wayak", "راديو وياك", "https://work.radiowayak.org/listen/live/live.mp3"),
-    ("live-gowaya", "راديو جوّايا", "https://radio.gowayaband.com/live.mp3"),
-    ("live-nogoum-cairo", "نجوم القاهرة", "https://stream.zeno.fm/z803g250uchvv"),
+/// (3.6.16) The live stations the app offers first, Islamic only, in their own section. Every one
+/// was requested from its own server before it was added: https from the first connection to the
+/// last, 200, an audio content type, and audio actually arriving. The famous names are not here:
+/// Cairo, Saudi and Makkah Quran radio on radiojar all answer https with a redirect to a plain-http
+/// edge, which the app's page may not play, so they are dropped rather than offered and left to
+/// fail - that redirect is what "the stations are there but never play" was.
+const LIVE: &[(&str, &str, &str, &str)] = &[
+    ("live-quran-makkah", "إذاعة أوّاب القرآن - مكة المكرمة", "https://awwabradio.com/makkah", "إذاعات القرآن الكريم"),
+    ("live-quran-cairo", "إذاعة أوّاب القرآن - القاهرة", "https://awwabradio.com/cairo", "إذاعات القرآن الكريم"),
+    ("live-quran-sharjah", "إذاعة القرآن الكريم من الشارقة", "https://l3.itworkscdn.net/smcquranlive/quranradiolive/icecast.audio", "إذاعات القرآن الكريم"),
+    ("live-quran-algeria", "إذاعة القرآن الكريم الجزائرية", "https://webradio1.tda.dz:8001/Coran_64K.mp3", "إذاعات القرآن الكريم"),
+    ("live-quran-kuwait", "راديو القرآن الكريم - الكويت", "https://radio.mp3islam.com/listen/quran_radio/radio.mp3", "إذاعات القرآن الكريم"),
+    ("live-quran-palestine", "إذاعة القرآن الكريم - فلسطين", "https://live.atyaf.co/listen/shabab/stream", "إذاعات القرآن الكريم"),
+    ("live-quran-sanaa", "إذاعة القرآن الكريم - صنعاء", "https://halo.streamerr.co/listen/quran_kareem/radio.mp3", "إذاعات القرآن الكريم"),
+    ("live-quran-awwab-kuwait", "إذاعة أوّاب القرآن - الكويت", "https://awwabradio.com/kuwait", "إذاعات القرآن الكريم"),
+    ("live-quran-awwab-doha", "إذاعة أوّاب القرآن - الدوحة", "https://awwabradio.com/doha", "إذاعات القرآن الكريم"),
+    ("live-tartil", "إذاعة ترتيل للقرآن الكريم", "https://radio.trtel.vip/", "إذاعات القرآن الكريم"),
+    ("live-quran-cairo-z", "إذاعة أوّاب زمان - القاهرة", "https://awwabradio.com/cairo-z", "إذاعات القرآن الكريم"),
+    ("live-quran-makkah-z", "إذاعة أوّاب زمان - مكة المكرمة", "https://awwabradio.com/makkah-z", "إذاعات القرآن الكريم"),
 ];
 
 /// A radio plugin's stations as the app offers them: the checked live ones first, then the bundle's
@@ -62,7 +63,7 @@ const LIVE: &[(&str, &str, &str)] = &[
 fn radio_stations(list: &Value) -> Value {
     let mut out: Vec<Value> = LIVE
         .iter()
-        .map(|(id, name, url)| json!({ "id": id, "name": name, "url": url, "group": "الإذاعات" }))
+        .map(|(id, name, url, group)| json!({ "id": id, "name": name, "url": url, "group": group }))
         .collect();
     for s in list.as_array().cloned().unwrap_or_default() {
         let url = s["url"].as_str().unwrap_or("").to_ascii_lowercase();
@@ -761,13 +762,13 @@ mod radio_tests {
         // (3.3.110) the radio's station list is pinned by hash rather than signed: the signing key
         // is not on the build machine and the list has to be updatable without it.
         let m = check_pinned(RADIO_BUNDLE, RADIO_SHA).expect("pinned and valid");
-        assert_eq!(m["version"], "1.2.0");
+        assert_eq!(m["version"], "1.3.0");
         let st = m["stations"].as_array().unwrap();
-        assert_eq!(st.len(), 295);
+        assert_eq!(st.len(), 47);
         let with = st.iter().filter(|s| s.get("surahs").is_some()).count();
-        assert_eq!(with, 246);
+        assert_eq!(with, 28);
         // a changed byte no longer matches the pin
-        assert!(check_pinned(&RADIO_BUNDLE.replacen("cairo", "cair0", 1), RADIO_SHA).is_none());
+        assert!(check_pinned(&RADIO_BUNDLE.replacen("makkah", "makk0h", 1), RADIO_SHA).is_none());
         // a server elsewhere is refused
         assert!(check_surahs(&json!({ "server": "https://evil.example/audio/x/", "list": [1] })).is_none());
         assert!(check_surahs(&json!({ "server": "https://cdn.mp3quran.net/audio/x/r1/", "list": [2, 1] })).is_none());
