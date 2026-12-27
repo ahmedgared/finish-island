@@ -1,3 +1,15 @@
+## 3.6.26 — نسخة مستقرة / stable
+
+**شريط الخيارات بقى على اليمين، والتصميم اتغير خالص.** بدل الشريط اللي فوق، الخيارات بقت قائمة جانبية على اليمين بأسمائها كلها، والهوية بقت كحلي ليلي وبنفسجي وفضي بدل الزمردي والدهبي.
+
+---
+
+## 3.6.26 — stable
+
+**The options moved to the right, and the design changed completely.** Instead of the strip on top, the options are now a sidebar on the right with every name visible, in a midnight indigo and violet identity with silver text instead of emerald and gold.
+
+---
+
 ## 3.6.25 — نسخة مستقرة / stable
 
 **إعادة تصميم الإعدادات كلها.** كل الصفحات بقت بهوية واحدة فخمة: أسود فحمي وزمردي ودهبي، كروت زجاجية بحدود دهبية رفيعة، مفاتيح زمردية، وأسماء الأقسام باينة كلها في شريط التنقل. التصميم اتعمل على كانفا الأول واتعرض قبل التنفيذ.

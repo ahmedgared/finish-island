@@ -1,0 +1,113 @@
+/* (3.6.26) Settings, redesigned again at the owner's word: the options strip leaves the top and
+   becomes a sidebar on the right, and the whole skin changes - midnight indigo and violet with
+   silver text, no emerald, no gold. Layout is CSS only: the strip keeps its buttons and its
+   behaviour, it just stands on the right now. */
+
+body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 232px;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas: "title title" "top side" "content side";
+  --bg: #0e1020;
+  --side: #0a0c18;
+  --surface: rgba(255, 255, 255, .045);
+  --surface-2: rgba(255, 255, 255, .08);
+  --stroke: rgba(165, 180, 252, .16);
+  --accent: #818cf8;
+  --accent-2: #c084fc;
+  --green: #818cf8;
+  background:
+    radial-gradient(80% 55% at 100% 0%, rgba(129, 140, 248, .16), transparent 60%),
+    radial-gradient(60% 50% at 0% 110%, rgba(192, 132, 252, .10), transparent 60%),
+    #0e1020;
+}
+.titlebar { grid-area: title; background: rgba(10, 12, 24, .9); border-bottom: 1px solid rgba(165, 180, 252, .12); }
+.topbar { grid-area: top; background: transparent; border-bottom: 1px solid rgba(165, 180, 252, .10); }
+.body { grid-area: content; min-height: 0; display: flex; }
+.content { flex: 1; min-width: 0; overflow-y: auto; padding: 24px 32px 36px; }
+
+/* the options, standing on the right */
+.sections {
+  grid-area: side;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 18px 14px;
+  background: rgba(10, 12, 24, .88);
+  border-bottom: 0;
+  border-inline-start: 1px solid rgba(165, 180, 252, .14);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.sec {
+  height: 42px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-size: 13.5px;
+  justify-content: flex-start;
+}
+.sec .sec-name { display: inline; }
+.sec:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+.sec.on {
+  background: linear-gradient(140deg, rgba(129, 140, 248, .34), rgba(192, 132, 252, .22));
+  border-color: rgba(165, 180, 252, .5);
+  box-shadow: 0 6px 20px rgba(99, 102, 241, .30);
+  color: #fff;
+  padding: 0 14px;
+}
+.sec.on svg { color: #c7d2fe; }
+
+/* brand + logo */
+.logo { background: linear-gradient(140deg, #818cf8, #c084fc); box-shadow: 0 4px 16px rgba(129, 140, 248, .45); }
+.brand b { color: #e0e7ff; }
+
+/* search + language */
+.search { background: rgba(255, 255, 255, .05); border: 1px solid rgba(165, 180, 252, .18); border-radius: 999px; }
+.search:focus-within { box-shadow: 0 0 0 1px rgba(129, 140, 248, .7); }
+.langseg { background: rgba(255, 255, 255, .05); border: 1px solid rgba(165, 180, 252, .16); }
+.langseg button[aria-checked="true"] { background: linear-gradient(140deg, #818cf8, #6366f1); color: #fff; }
+.tabs { background: rgba(255, 255, 255, .05); border: 1px solid rgba(165, 180, 252, .14); }
+.tabs button[aria-selected="true"] { background: rgba(129, 140, 248, .28); box-shadow: inset 0 0 0 1px rgba(129, 140, 248, .55); color: #fff; }
+
+/* headings + cards */
+.page > h1, .page:first-of-type h1 {
+  font-size: 27px; font-weight: 700; color: #fff;
+  padding-bottom: 12px; margin-bottom: 20px;
+  border-bottom: 1px solid rgba(165, 180, 252, .20);
+}
+.page h2 { color: #a5b4fc; }
+.group, .card, .pro-group, .un-panel {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .028));
+  border: 1px solid rgba(165, 180, 252, .15);
+  border-radius: 18px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .38);
+  margin-bottom: 18px;
+}
+.row + .row { border-top: 1px solid rgba(255, 255, 255, .05); }
+
+/* switches, segmented, buttons */
+.sw { background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 1px rgba(165, 180, 252, .20); }
+.sw:checked { background: linear-gradient(140deg, #818cf8, #6366f1); box-shadow: 0 0 14px rgba(129, 140, 248, .5); }
+#themes-page .tb-switch { background: rgba(255, 255, 255, .14); border-color: rgba(165, 180, 252, .25); }
+#themes-page .tb-switch.on { background: linear-gradient(140deg, #818cf8, #6366f1); border-color: transparent; }
+#themes-page .tb-switch i { background: #fff; }
+.seg { background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px rgba(165, 180, 252, .16); }
+.seg button[aria-checked="true"] { background: linear-gradient(140deg, rgba(129, 140, 248, .9), rgba(99, 102, 241, .9)); color: #fff; }
+.btn { border: 1px solid rgba(165, 180, 252, .22); background: rgba(255, 255, 255, .06); }
+.btn.accent { background: linear-gradient(140deg, #818cf8, #6366f1); color: #fff; border-color: transparent; }
+.btn.accent:hover { background: linear-gradient(140deg, #a5b4fc, #818cf8); }
+
+/* theme cards + inputs */
+.th-card { border: 1px solid rgba(165, 180, 252, .15); }
+.th-card:hover { border-color: rgba(165, 180, 252, .55); }
+.th-card[aria-checked="true"] { border-color: #a5b4fc; box-shadow: 0 0 0 2px rgba(165, 180, 252, .35), 0 12px 28px rgba(0, 0, 0, .4); }
+input[type="text"], input[type="number"], select, textarea {
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(165, 180, 252, .18);
+  border-radius: 10px; color: #fff;
+}
+input[type="range"] { accent-color: #818cf8; }
+.content::-webkit-scrollbar-thumb { background: rgba(129, 140, 248, .45); }
+:focus-visible { outline-color: rgba(165, 180, 252, .9); }
