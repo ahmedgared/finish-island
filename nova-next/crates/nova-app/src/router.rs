@@ -653,6 +653,27 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
         }
         // (3.6.17) the loopback port the page plays stations through; the app fetches the stream
         "radio-proxy" => json!(crate::radio::proxy_port()),
+        // (3.6.23) the native player's commands come from the island page, so they are answered
+        // here: in 3.6.21/22 they sat in the radio window's channel table, which the island
+        // never reaches - the command vanished, nothing was logged, and the page waited forever
+        "radio-native-play" => {
+            let url = arg0["url"].as_str().unwrap_or("").to_string();
+            let volume = arg0["volume"].as_f64().unwrap_or(0.8) as f32;
+            if url.is_empty() {
+                json!({ "ok": false, "error": "مفيش محطة" })
+            } else {
+                crate::sound::play(&url, volume)
+            }
+        }
+        "radio-native-stop" => {
+            crate::sound::stop();
+            Value::Null
+        }
+        "radio-native-volume" => {
+            crate::sound::set_volume(arg0.as_f64().unwrap_or(0.8) as f32);
+            Value::Null
+        }
+        "radio-native-state" => crate::sound::state(),
         "prayer-snapshot" => app.borrow().prayer.snapshot(),
         "net-get" => app.borrow().network.snapshot(),
         // --- apps (icons are made on a worker thread) ---
