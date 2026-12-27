@@ -414,8 +414,8 @@ pub fn stream(
             protos = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2;
             let _ = WinHttpSetOption(Some(session.0 as *const _), WINHTTP_OPTION_SECURE_PROTOCOLS, Some(&protos.to_ne_bytes()));
         }
-        // resolve/connect/send get 10s each; a live stream may pause, so a read gets 30s
-        let _ = WinHttpSetTimeouts(session.0, 10000, 10000, 10000, 30000);
+        // resolve/connect/send get 10s each; a live stream may go quiet, so a read never times out
+        let _ = WinHttpSetTimeouts(session.0, 10000, 10000, 10000, -1);
         let conn = Handle(WinHttpConnect(session.0, &HSTRING::from(host_s.clone()), parts.nPort, 0));
         if conn.0.is_null() {
             let code = windows::Win32::Foundation::GetLastError().0;

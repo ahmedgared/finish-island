@@ -211,6 +211,8 @@ fn pct_decode(s: &str) -> String {
 
 fn serve_stream(mut sock: std::net::TcpStream) {
     use std::io::{Read, Write};
+    // each chunk goes out as it arrives, never held back to fill a packet
+    let _ = sock.set_nodelay(true);
     let _ = sock.set_read_timeout(Some(std::time::Duration::from_secs(10)));
     let mut req = Vec::new();
     let mut buf = [0u8; 4096];
