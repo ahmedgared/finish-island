@@ -233,7 +233,11 @@ fn serve_stream(mut sock: std::net::TcpStream) {
         return;
     }
     nova_core::log::info(&format!("[radio] fetching the stream in the app: {url}"));
-    let mut head_sent = false;
+    let head_sent = std::cell::Cell::new(false);
+    let mut body_sock = match sock.try_clone() {
+        Ok(s) => s,
+        Err(_) => return,
+    };
     let result = nova_core::http::stream(
         &url,
         &mut |status, content_type| {
@@ -243,18 +247,19 @@ fn serve_stream(mut sock: std::net::TcpStream) {
                 let _ = sock.write_all(format!("HTTP/1.1 {status} Upstream\r\nContent-Length: 0\r\n\r\n").as_bytes());
                 return false;
             }
-            head_sent = sock
-                .write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: {ct}\r\nCache-Control: no-store\r\nAccept-Ranges: none\r\nConnection: close\r\n\r\n").as_bytes())
-                .is_ok();
-            head_sent
+            head_sent.set(
+                sock.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: {ct}\r\nCache-Control: no-store\r\nAccept-Ranges: none\r\nConnection: close\r\n\r\n").as_bytes())
+                    .is_ok(),
+            );
+            head_sent.get()
         },
-        &mut |chunk| sock.write_all(chunk).is_ok(),
+        &mut |chunk| body_sock.write_all(chunk).is_ok(),
     );
     match result {
         Ok(bytes) => nova_core::log::info(&format!("[radio] the stream ended after {bytes} bytes: {url}")),
         Err(e) => {
             nova_core::log::error(&format!("[radio] the stream failed: {e}: {url}"));
-            if !head_sent {
+            if !head_sent.get() {
                 let _ = sock.write_all(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n");
             }
         }
