@@ -285,7 +285,11 @@
       sync();
       return;
     }
-    const next = p.stations.find((s) => s.id === p.values.station) || p.stations[0];
+    // (3.6.38) the saved station if the list still has it, else the one already playing, and only
+    // then the list's first: an update of the plugin's state must not move a station that is playing
+    const next = p.stations.find((s) => s.id === p.values.station)
+      || (station && p.stations.find((s) => s.id === station.id))
+      || p.stations[0];
     const changed = next.id !== station?.id;
     station = next;
     // another station (Settings, or the first start): its saved surah, if any

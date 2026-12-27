@@ -1,6 +1,6 @@
 [package]
 name = "nova-services"
-version = "3.6.37"
+version = "3.6.38"
 edition = "2021"
 publish = false
 

@@ -318,7 +318,11 @@ impl Plugins {
     /// (3.6.14) One time: the radio opens on the first of the new stations. The station he had saved
     /// was one of the old streams that would not play, and an update that leaves it selected looks
     /// exactly like no fix at all.
+    /// (3.6.38) Only a station the app no longer offers is replaced. This used to be keyed on the
+    /// app's own version, so every release put him back on the first station, and a plugin update
+    /// arriving while he listened looked like the station changing by itself.
     fn radio_migration(&self) {
+        let offered = serde_json::from_str::<Value>(RADIO_BUNDLE).ok().map(|b| radio_stations(&b["manifest"]["stations"])).unwrap_or_else(|| json!([]));
         let mut save = false;
         {
             let mut st = self.st.lock().unwrap();
@@ -326,7 +330,9 @@ impl Plugins {
             let Some(obj) = entry.as_object_mut() else { return };
             let settings = obj.entry("settings").or_insert_with(|| json!({}));
             let Some(s) = settings.as_object_mut() else { return };
-            if s.get("stationsVersion").and_then(Value::as_str) != Some(env!("CARGO_PKG_VERSION")) {
+            let saved = s.get("station").and_then(Value::as_str).unwrap_or("").to_string();
+            let playable = offered.as_array().is_some_and(|a| a.iter().any(|st| st["id"].as_str() == Some(saved.as_str())));
+            if !playable {
                 s.insert("station".into(), json!(LIVE[0].0));
                 s.insert("stationsVersion".into(), json!(env!("CARGO_PKG_VERSION")));
                 save = true;
@@ -335,7 +341,7 @@ impl Plugins {
         if save {
             let state = Value::Object(self.st.lock().unwrap().state.clone());
             let _ = self.ctx.store().save("plugins.json", &state);
-            nova_core::log::info("[radio] the station is set to the new list's first one");
+            nova_core::log::info("[radio] the station he had is not in the new list, so it is set to the first one");
         }
     }
 
@@ -723,11 +729,21 @@ impl Plugins {
             let Some(s) = m["settings"].as_array().and_then(|a| a.iter().find(|x| x["key"] == key).cloned()) else { return };
             let v = match s["type"].as_str() {
                 Some("bool") => Some(json!(!matches!(value, Value::Null | Value::Bool(false)) && value != &json!(0) && value != &json!(""))),
-                Some("station") => m["stations"].as_array().filter(|a| a.iter().any(|st| st["id"] == *value)).map(|_| value.clone()),
+                // (3.6.38) a radio's stations are the ones the app offers: the checked live ones come
+                // first and are not in the bundle's own list, so checking the bundle alone threw his
+                // choice away without a word (Sharjah, Kuwait, Makkah...), and the next plugin update
+                // put him back on the list's first station - which is what a volume change looked like.
+                Some("station") => {
+                    let offered = if m["kind"] == "radio" { radio_stations(&m["stations"]) } else { m["stations"].clone() };
+                    offered.as_array().filter(|a| a.iter().any(|st| st["id"] == *value)).map(|_| value.clone())
+                }
                 Some("range") => value.as_f64().filter(|n| n.is_finite()).map(|n| js_num(nova_core::json::js_round(n).max(s["min"].as_f64().unwrap_or(0.0)).min(s["max"].as_f64().unwrap_or(100.0)))),
                 _ => None,
             };
             let Some(v) = v else { return };
+            if s["type"] == "station" {
+                nova_core::log::info(&format!("[radio] the station is saved as {}", v.as_str().unwrap_or("")));
+            }
             let enabled = Self::enabled(&st, id);
             let mut settings = st.state.get(id).map(|x| x["settings"].clone()).filter(|x| x.is_object()).unwrap_or(json!({}));
             settings[key] = v;

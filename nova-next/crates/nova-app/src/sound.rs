@@ -16,7 +16,7 @@
 use std::{
     io::{Read, Seek, SeekFrom},
     sync::{
-        atomic::{AtomicBool, AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
         mpsc::{channel, Receiver, RecvTimeoutError, Sender},
         Arc, Mutex, OnceLock,
     },
@@ -53,6 +53,10 @@ struct Playing {
 }
 
 static CURRENT: OnceLock<Mutex<Option<Playing>>> = OnceLock::new();
+
+/// (3.6.38) The last volume that reached the log, in whole percent, so a dragged slider writes one
+/// line per 5% instead of one per pixel. u32::MAX means nothing has been logged yet.
+static LOGGED_VOLUME: AtomicU32 = AtomicU32::new(u32::MAX);
 
 fn current() -> &'static Mutex<Option<Playing>> {
     CURRENT.get_or_init(|| Mutex::new(None))
@@ -373,8 +377,17 @@ pub fn stop() {
 }
 
 pub fn set_volume(v: f32) {
+    // (3.6.38) the volume is the volume: no station, no reader, no stream is touched here, and the
+    // line says so, because a station that changed on a volume move left nothing in the log at all
+    let v = v.clamp(0.0, 1.0);
+    let pct = (v * 100.0).round() as u32;
+    let last = LOGGED_VOLUME.load(Ordering::Relaxed);
+    if last == u32::MAX || last.abs_diff(pct) >= 5 {
+        LOGGED_VOLUME.store(pct, Ordering::Relaxed);
+        nova_core::log::info(&format!("[radio] native: volume {pct}%, the station is not touched and the stream is not restarted"));
+    }
     if let Some(p) = current().lock().unwrap().as_ref() {
-        let _ = p.tx.send(Cmd::Volume(v.clamp(0.0, 1.0)));
+        let _ = p.tx.send(Cmd::Volume(v));
     }
 }
 

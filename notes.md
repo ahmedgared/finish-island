@@ -1,3 +1,19 @@
+## 3.6.38 — نسخة مستقرة / stable
+
+**تغيير الصوت بقى بيغيّر الصوت بس.** اختيارك للمحطة كان بيتشال من غير ما حد ياخد باله لو كانت من الإذاعات الجديدة، فأول ما تحرّك الصوت البرنامج كان يرجع لأول محطة في القائمة.
+
+**والمحطة اللي شغالة مش بتتغير لوحدها**، لا مع تحديث البرنامج ولا مع تغيير إعداد.
+
+---
+
+## 3.6.38 — stable
+
+**Changing the volume changes the volume only.** A station picked from the new live list was never saved, so moving the volume slider put the radio back on the first station in the list.
+
+**A playing station no longer moves by itself**, not on an update and not when a setting changes.
+
+---
+
 ## 3.6.37 — نسخة مستقرة / stable
 
 **إذاعات AAC رجعت تشتغل.** الشارقة والكويت بقت بتتفك وتشتغل، بعد ما فاكّ الـ AAC اتشال من النسخ اللي بعد 3.6.24 من غير ما حد ياخد باله.
