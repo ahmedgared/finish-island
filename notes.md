@@ -1,3 +1,19 @@
+## 3.6.17 — نسخة مستقرة / stable
+
+**الراديو بقى يتشغّل من جوّه البرنامج نفسه.** القائمة الجديدة في 3.6.16 كانت صح والروابط شغالة، بس الصفحة اللي بتشغّل الصوت ما وصلّهاش أي صوت على جهاز صاحب البرنامج: نص المحطات اترفضت من سياسة أمان الصفحة (CSP) قبل ما تبدأ، والباقي وقف على «Reconnecting» من غير ما يوصل بايت واحد. دلوقتي البرنامج نفسه بيجيب الستريم من المحطة ويسلّمه للصفحة على عنوان محلي (127.0.0.1)، فلا سياسة الصفحة ولا شبكة المتصفح المدمج في الطريق. واتضافت مضيفات المحطات الجديدة لسياسة الصفحة كمان، واتنقل القراء من خادم qurango الاحتياطي للأساسي (ما عدا محطتين الأساسي بيرد عليهم بخطأ).
+
+**عشان تتأكد بنفسك:** شغّل أي محطة؛ اللوج (`%APPDATA%\dynamic-nova\nova.log`) بيكتب `[radio] the station answered 200` وبعدها `[radio] playing` لما الصوت يبدأ فعلًا. ولو محطة فشلت، اللوج بيقول السبب برقمه.
+
+---
+
+## 3.6.17 — stable
+
+**The radio now plays through the app itself.** The 3.6.16 list was right and its addresses work, but the page that plays the sound received no audio at all on the owner's machine: half the stations were refused by the page's security policy (CSP) before they could start, and the rest sat on "Reconnecting" without a byte arriving. Now the app fetches the stream from the station itself and hands it to the page over a local address (127.0.0.1), so neither the page policy nor the embedded browser's network path is in the way. The new stations' hosts were also added to the page policy, and the reciters moved from qurango's backup host to its main one (except two the main host answers with an error).
+
+**To check it yourself:** play any station; the log (`%APPDATA%\dynamic-nova\nova.log`) writes `[radio] the station answered 200` and then `[radio] playing` when the sound really starts. If a station fails, the log names the reason with its code.
+
+---
+
 ## 3.6.16 — نسخة مستقرة / stable
 
 **قائمة الراديو اتبنت من الأول: إسلامية بس، وكل محطة فيها متجرّبة.** اتحذفت كل المحطات والقراء والشيوخ اللي كانوا موجودين، واتحط مكانهم ٥٩ محطة اتطلبت واحدة واحدة من سيرفرها قبل ما تدخل: رد ٢٠٠، نوع صوت، والصوت وصل فعلًا، والرابط https من أول اتصال لآخره من غير أي تحويل لرابط غير آمن. مفيش أغاني خالص.

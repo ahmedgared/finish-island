@@ -2,7 +2,7 @@
   "id": "quran-radio",
   "name": "Quran Radio",
   "kind": "radio",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Islamic radio: live Qur'an stations, reciters, athkar, ruqyah, seera, tafsir and hadith - every stream checked before it was added",
   "settings": [
     {
@@ -32,7 +32,7 @@
     {
       "id": "mishary-alafasi",
       "name": "مشاري راشد العفاسي",
-      "url": "https://backup.qurango.net/radio/mishary_alafasi",
+      "url": "https://qurango.net/radio/mishary_alafasi",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/",
@@ -158,7 +158,7 @@
     {
       "id": "maher",
       "name": "ماهر المعيقلي",
-      "url": "https://backup.qurango.net/radio/maher",
+      "url": "https://qurango.net/radio/maher",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/maher-muaiqly/r3/",
@@ -284,7 +284,7 @@
     {
       "id": "abdulrahman-alsudaes",
       "name": "عبد الرحمن السديس",
-      "url": "https://backup.qurango.net/radio/abdulrahman_alsudaes",
+      "url": "https://qurango.net/radio/abdulrahman_alsudaes",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/",
@@ -410,7 +410,7 @@
     {
       "id": "saud-alshuraim",
       "name": "سعود الشريم",
-      "url": "https://backup.qurango.net/radio/saud_alshuraim",
+      "url": "https://qurango.net/radio/saud_alshuraim",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/saud-shuraim/r1/",
@@ -536,7 +536,7 @@
     {
       "id": "yasser-aldosari",
       "name": "ياسر الدوسري",
-      "url": "https://backup.qurango.net/radio/yasser_aldosari",
+      "url": "https://qurango.net/radio/yasser_aldosari",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/yasser-dosari/r1/",
@@ -788,7 +788,7 @@
     {
       "id": "mohammed-siddiq-alminshawi",
       "name": "محمد صديق المنشاوي",
-      "url": "https://backup.qurango.net/radio/mohammed_siddiq_alminshawi",
+      "url": "https://qurango.net/radio/mohammed_siddiq_alminshawi",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r4/",
@@ -914,7 +914,7 @@
     {
       "id": "abdulbasit-abdulsamad",
       "name": "عبد الباسط عبد الصمد",
-      "url": "https://backup.qurango.net/radio/abdulbasit_abdulsamad",
+      "url": "https://qurango.net/radio/abdulbasit_abdulsamad",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/",
@@ -1040,7 +1040,7 @@
     {
       "id": "mahmoud-khalil-alhussary",
       "name": "محمود خليل الحصري",
-      "url": "https://backup.qurango.net/radio/mahmoud_khalil_alhussary",
+      "url": "https://qurango.net/radio/mahmoud_khalil_alhussary",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r6/",
@@ -1166,7 +1166,7 @@
     {
       "id": "nasser-alqatami",
       "name": "ناصر القطامي",
-      "url": "https://backup.qurango.net/radio/nasser_alqatami",
+      "url": "https://qurango.net/radio/nasser_alqatami",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/nasser-qatami/r1/",
@@ -1292,7 +1292,7 @@
     {
       "id": "idrees-abkr",
       "name": "إدريس أبكر",
-      "url": "https://backup.qurango.net/radio/idrees_abkr",
+      "url": "https://qurango.net/radio/idrees_abkr",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/idrees-abkar/r1/",
@@ -1418,7 +1418,7 @@
     {
       "id": "khalid-aljileel",
       "name": "خالد الجليل",
-      "url": "https://backup.qurango.net/radio/khalid_aljileel",
+      "url": "https://qurango.net/radio/khalid_aljileel",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/khalid-jalil/r1/",
@@ -1544,7 +1544,7 @@
     {
       "id": "bandar-balilah",
       "name": "بندر بليلة",
-      "url": "https://backup.qurango.net/radio/bandar_balilah",
+      "url": "https://qurango.net/radio/bandar_balilah",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/bandar-baleela/r1/",
@@ -1670,7 +1670,7 @@
     {
       "id": "ahmad-alajmy",
       "name": "أحمد بن علي العجمي",
-      "url": "https://backup.qurango.net/radio/ahmad_alajmy",
+      "url": "https://qurango.net/radio/ahmad_alajmy",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/",
@@ -1796,7 +1796,7 @@
     {
       "id": "shaik-abu-bakr-al-shatri",
       "name": "أبو بكر الشاطري",
-      "url": "https://backup.qurango.net/radio/shaik_abu_bakr_al_shatri",
+      "url": "https://qurango.net/radio/shaik_abu_bakr_al_shatri",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/abubakr-shatri/r1/",
@@ -1922,7 +1922,7 @@
     {
       "id": "ali-alhuthaifi",
       "name": "علي الحذيفي",
-      "url": "https://backup.qurango.net/radio/ali_alhuthaifi",
+      "url": "https://qurango.net/radio/ali_alhuthaifi",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/ali-hudhaifi/r1/",
@@ -2048,7 +2048,7 @@
     {
       "id": "abdullah-aljohany",
       "name": "عبد الله الجهني",
-      "url": "https://backup.qurango.net/radio/abdullah_aljohany",
+      "url": "https://qurango.net/radio/abdullah_aljohany",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/abdullah-juhani/r1/",
@@ -2174,7 +2174,7 @@
     {
       "id": "salah-albudair",
       "name": "صلاح البدير",
-      "url": "https://backup.qurango.net/radio/salah_albudair",
+      "url": "https://qurango.net/radio/salah_albudair",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/salah-budair/r1/",
@@ -2300,7 +2300,7 @@
     {
       "id": "fares-abbad",
       "name": "فارس عباد",
-      "url": "https://backup.qurango.net/radio/fares_abbad",
+      "url": "https://qurango.net/radio/fares_abbad",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/fares-abbad/r1/",
@@ -2426,7 +2426,7 @@
     {
       "id": "hani-arrifai",
       "name": "هاني الرفاعي",
-      "url": "https://backup.qurango.net/radio/hani_arrifai",
+      "url": "https://qurango.net/radio/hani_arrifai",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/hani-rifai/r1/",
@@ -2552,7 +2552,7 @@
     {
       "id": "mohammed-jibreel",
       "name": "محمد جبريل",
-      "url": "https://backup.qurango.net/radio/mohammed_jibreel",
+      "url": "https://qurango.net/radio/mohammed_jibreel",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/muhammad-jibreel/r1/",
@@ -2678,7 +2678,7 @@
     {
       "id": "mustafa-ismail",
       "name": "مصطفى إسماعيل",
-      "url": "https://backup.qurango.net/radio/mustafa_ismail",
+      "url": "https://qurango.net/radio/mustafa_ismail",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/mustafa-ismail/r2/",
@@ -2804,7 +2804,7 @@
     {
       "id": "mahmoud-ali--albanna",
       "name": "محمود علي البنا",
-      "url": "https://backup.qurango.net/radio/mahmoud_ali__albanna",
+      "url": "https://qurango.net/radio/mahmoud_ali__albanna",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/mahmoud-banna/r2/",
@@ -2930,7 +2930,7 @@
     {
       "id": "ibrahim-alakdar",
       "name": "إبراهيم الأخضر",
-      "url": "https://backup.qurango.net/radio/ibrahim_alakdar",
+      "url": "https://qurango.net/radio/ibrahim_alakdar",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/ibrahim-akhdar/r1/",
@@ -3056,7 +3056,7 @@
     {
       "id": "khaled-alqahtani",
       "name": "خالد القحطاني",
-      "url": "https://backup.qurango.net/radio/khaled_alqahtani",
+      "url": "https://qurango.net/radio/khaled_alqahtani",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/khalid-qahtani/r1/",
@@ -3182,7 +3182,7 @@
     {
       "id": "ahmad-nauina",
       "name": "أحمد نعينع",
-      "url": "https://backup.qurango.net/radio/ahmad_nauina",
+      "url": "https://qurango.net/radio/ahmad_nauina",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/ahmad-naina/r1/",
@@ -3308,7 +3308,7 @@
     {
       "id": "ali-jaber",
       "name": "علي جابر",
-      "url": "https://backup.qurango.net/radio/ali_jaber",
+      "url": "https://qurango.net/radio/ali_jaber",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/ali-jaber/r1/",
@@ -3434,7 +3434,7 @@
     {
       "id": "mohammad-altablaway",
       "name": "محمد الطبلاوي",
-      "url": "https://backup.qurango.net/radio/mohammad_altablaway",
+      "url": "https://qurango.net/radio/mohammad_altablaway",
       "group": "القرّاء والشيوخ",
       "surahs": {
         "server": "https://cdn.mp3quran.net/audio/muhammad-tablawi/r2/",
@@ -3560,19 +3560,19 @@
     {
       "id": "salma",
       "name": "تلاوات خاشعة",
-      "url": "https://backup.qurango.net/radio/salma",
+      "url": "https://qurango.net/radio/salma",
       "group": "القرّاء والشيوخ"
     },
     {
       "id": "tarateel",
       "name": "تراتيل قصيرة متميزة",
-      "url": "https://backup.qurango.net/radio/tarateel",
+      "url": "https://qurango.net/radio/tarateel",
       "group": "القرّاء والشيوخ"
     },
     {
       "id": "mix",
       "name": "قراءات متنوعة",
-      "url": "https://backup.qurango.net/radio/mix",
+      "url": "https://qurango.net/radio/mix",
       "group": "القرّاء والشيوخ"
     },
     {
@@ -3596,7 +3596,7 @@
     {
       "id": "sakeenah",
       "name": "آيات السكينة",
-      "url": "https://backup.qurango.net/radio/sakeenah",
+      "url": "https://qurango.net/radio/sakeenah",
       "group": "الأذكار والدعاء"
     },
     {
@@ -3608,19 +3608,19 @@
     {
       "id": "roqiah",
       "name": "الرقية الشرعية",
-      "url": "https://backup.qurango.net/radio/roqiah",
+      "url": "https://qurango.net/radio/roqiah",
       "group": "الرقية الشرعية"
     },
     {
       "id": "fi-zilal-alsiyra",
       "name": "في ظلال السيرة النبوية",
-      "url": "https://backup.qurango.net/radio/fi_zilal_alsiyra",
+      "url": "https://qurango.net/radio/fi_zilal_alsiyra",
       "group": "السيرة والقصص"
     },
     {
       "id": "alanbiya",
       "name": "قصص الأنبياء",
-      "url": "https://backup.qurango.net/radio/alanbiya",
+      "url": "https://qurango.net/radio/alanbiya",
       "group": "السيرة والقصص"
     },
     {
@@ -3632,43 +3632,43 @@
     {
       "id": "almukhtasar-fi-alsiyra",
       "name": "المختصر في السيرة النبوية",
-      "url": "https://backup.qurango.net/radio/almukhtasar_fi_alsiyra",
+      "url": "https://qurango.net/radio/almukhtasar_fi_alsiyra",
       "group": "السيرة والقصص"
     },
     {
       "id": "tafseer",
       "name": "تفسير القرآن الكريم",
-      "url": "https://backup.qurango.net/radio/tafseer",
+      "url": "https://qurango.net/radio/tafseer",
       "group": "التفسير والحديث"
     },
     {
       "id": "mukhtasartafsir",
       "name": "المختصر في تفسير القرآن الكريم",
-      "url": "https://backup.qurango.net/radio/mukhtasartafsir",
+      "url": "https://qurango.net/radio/mukhtasartafsir",
       "group": "التفسير والحديث"
     },
     {
       "id": "saheh-bokharee",
       "name": "صحيح البخاري",
-      "url": "https://backup.qurango.net/radio/saheh-bokharee",
+      "url": "https://qurango.net/radio/saheh-bokharee",
       "group": "التفسير والحديث"
     },
     {
       "id": "saheh-muslim",
       "name": "صحيح مسلم",
-      "url": "https://backup.qurango.net/radio/saheh-muslim",
+      "url": "https://qurango.net/radio/saheh-muslim",
       "group": "التفسير والحديث"
     },
     {
       "id": "riyad",
       "name": "رياض الصالحين",
-      "url": "https://backup.qurango.net/radio/riyad",
+      "url": "https://qurango.net/radio/riyad",
       "group": "التفسير والحديث"
     },
     {
       "id": "fatwa",
       "name": "الفتاوى العامة",
-      "url": "https://backup.qurango.net/radio/fatwa",
+      "url": "https://qurango.net/radio/fatwa",
       "group": "محاضرات ودروس"
     }
   ]

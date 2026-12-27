@@ -136,3 +136,127 @@ pub fn channel(a: &Rc<RefCell<App>>, channel: &str, args: &[Value]) -> Option<Va
     }
     Some(Value::Null)
 }
+
+/// (3.6.17) The app fetches the stream itself and hands it to the page over loopback. The page's
+/// own network path (the WebView2 process) delivered no audio at all on the owner's machine -
+/// allowed hosts stalled with no byte arriving, the rest were refused by the page's CSP - while
+/// the app's own WinHTTP path (updates, weather) works. Through here the page loads only
+/// 127.0.0.1, the CSP question disappears, an https address answered by a plain-http edge is
+/// followed on this side, and nova.log names the upstream status and byte count either way.
+static PROXY_PORT: OnceLock<u16> = OnceLock::new();
+
+/// The loopback port the page plays stations through, starting the server on first use.
+pub fn proxy_port() -> u16 {
+    *PROXY_PORT.get_or_init(|| {
+        let listener = match std::net::TcpListener::bind(("127.0.0.1", 0)) {
+            Ok(l) => l,
+            Err(e) => {
+                nova_core::log::error(&format!("[radio] the loopback stream server could not start: {e}"));
+                return 0;
+            }
+        };
+        let port = listener.local_addr().map(|a| a.port()).unwrap_or(0);
+        nova_core::log::info(&format!("[radio] the loopback stream server is on 127.0.0.1:{port}"));
+        std::thread::spawn(move || {
+            for conn in listener.incoming() {
+                match conn {
+                    Ok(sock) => {
+                        std::thread::spawn(move || serve_stream(sock));
+                    }
+                    Err(_) => break,
+                }
+            }
+        });
+        port
+    })
+}
+
+/// The hosts a station may stream from: the checked list's, and no others, so the loopback
+/// server is never an open proxy for whatever asks.
+fn stream_host_ok(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://")) else { return false };
+    let host = rest.split(['/', ':', '?']).next().unwrap_or("").to_ascii_lowercase();
+    const HOSTS: &[&str] = &[
+        "awwabradio.com",
+        "l3.itworkscdn.net",
+        "webradio1.tda.dz",
+        "radio.mp3islam.com",
+        "live.atyaf.co",
+        "halo.streamerr.co",
+        "radio.trtel.vip",
+        "live.trtel.vip",
+        "qurango.net",
+        "cdn.mp3quran.net",
+    ];
+    HOSTS.contains(&host.as_str()) || host.ends_with(".qurango.net") || host.ends_with(".radiojar.com")
+}
+
+fn pct_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
+                out.push(v);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn serve_stream(mut sock: std::net::TcpStream) {
+    use std::io::{Read, Write};
+    let _ = sock.set_read_timeout(Some(std::time::Duration::from_secs(10)));
+    let mut req = Vec::new();
+    let mut buf = [0u8; 4096];
+    while !req.windows(4).any(|w| w == b"\r\n\r\n") && req.len() < 16384 {
+        match sock.read(&mut buf) {
+            Ok(0) | Err(_) => return,
+            Ok(n) => req.extend_from_slice(&buf[..n]),
+        }
+    }
+    let line = String::from_utf8_lossy(&req);
+    let target = line.split_whitespace().nth(1).unwrap_or("");
+    let Some(enc) = target.strip_prefix("/radio?u=") else {
+        let _ = sock.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n");
+        return;
+    };
+    let url = pct_decode(enc.split('&').next().unwrap_or(""));
+    if !stream_host_ok(&url) {
+        nova_core::log::error(&format!("[radio] refused a stream address outside the station hosts: {url}"));
+        let _ = sock.write_all(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n");
+        return;
+    }
+    nova_core::log::info(&format!("[radio] fetching the stream in the app: {url}"));
+    let mut head_sent = false;
+    let result = nova_core::http::stream(
+        &url,
+        &mut |status, content_type| {
+            let ct = if content_type.is_empty() { "audio/mpeg" } else { content_type };
+            nova_core::log::info(&format!("[radio] the station answered {status} {ct}: {url}"));
+            if !(200..300).contains(&status) {
+                let _ = sock.write_all(format!("HTTP/1.1 {status} Upstream\r\nContent-Length: 0\r\n\r\n").as_bytes());
+                return false;
+            }
+            head_sent = sock
+                .write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: {ct}\r\nCache-Control: no-store\r\nAccept-Ranges: none\r\nConnection: close\r\n\r\n").as_bytes())
+                .is_ok();
+            head_sent
+        },
+        &mut |chunk| sock.write_all(chunk).is_ok(),
+    );
+    match result {
+        Ok(bytes) => nova_core::log::info(&format!("[radio] the stream ended after {bytes} bytes: {url}")),
+        Err(e) => {
+            nova_core::log::error(&format!("[radio] the stream failed: {e}: {url}"));
+            if !head_sent {
+                let _ = sock.write_all(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n");
+            }
+        }
+    }
+}

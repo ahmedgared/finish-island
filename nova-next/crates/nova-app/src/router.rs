@@ -651,6 +651,8 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             later(app, id, move || json!(crate::radio::resolve(&u)));
             return;
         }
+        // (3.6.17) the loopback port the page plays stations through; the app fetches the stream
+        "radio-proxy" => json!(crate::radio::proxy_port()),
         "prayer-snapshot" => app.borrow().prayer.snapshot(),
         "net-get" => app.borrow().network.snapshot(),
         // --- apps (icons are made on a worker thread) ---

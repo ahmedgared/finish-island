@@ -26,7 +26,7 @@ const RADIO_BUNDLE: &str = include_str!("../../../plugins/quran-radio.nvp");
 /// machine: the bundle's exact bytes are pinned by sha256 instead, the same way the tracker's were.
 /// A changed copy is refused exactly like a foreign one. (3.6.16) the list was rebuilt Islamic-only
 /// and re-pinned: the old bundle is gone, sig and all, and this hash is the trust anchor.
-const RADIO_SHA: &str = "416dc5e4a838303c6ebc6138d374d7fd5a67b4ebc0f3862bcb5e6bea2e949e7f";
+const RADIO_SHA: &str = "2dc7d77cbf99795f47ecb0079e4e8aceaa5faf44db90a79a35f1bb9b1dc9f90e";
 /// Tasks (1.8.3): the to-do list, built in like the radio
 pub const TASKS_ID: &str = "tasks";
 const TASKS_BUNDLE: &str = include_str!("../../../plugins/tasks.nvp");
@@ -762,7 +762,7 @@ mod radio_tests {
         // (3.3.110) the radio's station list is pinned by hash rather than signed: the signing key
         // is not on the build machine and the list has to be updatable without it.
         let m = check_pinned(RADIO_BUNDLE, RADIO_SHA).expect("pinned and valid");
-        assert_eq!(m["version"], "1.3.0");
+        assert_eq!(m["version"], "1.3.1");
         let st = m["stations"].as_array().unwrap();
         assert_eq!(st.len(), 47);
         let with = st.iter().filter(|s| s.get("surahs").is_some()).count();

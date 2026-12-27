@@ -65,6 +65,8 @@ contextBridge.exposeInMainWorld('nova', {
   network: () => ipcRenderer.invoke('net-get'),
   // (3.6.9) a live station's real address, its redirects resolved by the app
   radioResolve: (url) => ipcRenderer.invoke('radio-resolve', url),
+  // (3.6.17) the loopback port the page plays stations through; the app fetches the stream
+  radioProxy: () => ipcRenderer.invoke('radio-proxy'),
   onShotSaved: on('shot-saved'),
   shotToShelf: () => ipcRenderer.send('shot-to-shelf'),
   onUpdate: on('update'),

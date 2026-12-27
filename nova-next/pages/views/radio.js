@@ -68,29 +68,29 @@
     live = false;
   }
 
-  // (3.6.11) the app resolves the station's redirect on a worker thread. An answer that never comes
-  // must not leave the pill on "Connecting..." for ever, so the wait is bounded and the station's own
-  // address is used when it runs out: the page then says why instead of hanging silently.
-  function resolved(src) {
-    if (!bridge.radioResolve) return Promise.resolve(src);
-    let asked;
-    try { asked = Promise.resolve(bridge.radioResolve(src)).catch(() => src); } catch (_) { return Promise.resolve(src); }
-    return Promise.race([asked, new Promise((ok) => setTimeout(() => ok(src), 20000))])
-      .then((r) => (typeof r === 'string' && r ? r : src));
+  // (3.6.17) the app fetches the stream itself and hands it over loopback: this page's own
+  // network path delivered no audio at all on the owner's machine, and half the stations were
+  // refused by this page's CSP before a byte could arrive. The port is asked for once.
+  let proxyPort = 0;
+  if (bridge.radioProxy) {
+    Promise.resolve(bridge.radioProxy()).then((p) => { proxyPort = Number(p) || 0; }).catch(() => {});
   }
+  const playable = (src) => (proxyPort ? `http://127.0.0.1:${proxyPort}/radio?u=${encodeURIComponent(src)}` : src);
 
   async function connect() {
     if (!want || !station) return;
     clearTimeout(retryTimer);
     live = false;
     status(fails ? 'Reconnecting…' : 'جارٍ الاتصال…');
-    // (3.6.9) a live station's address redirects to plain http, which this page may not load: the
-    // app resolves the redirect and hands back the https address of the edge host that serves it
-    const src = await resolved(url());
+    if (!proxyPort && bridge.radioProxy) {
+      try { proxyPort = Number(await bridge.radioProxy()) || 0; } catch (_) {}
+    }
     if (!want || !station) return;
-    audio.src = src;
+    audio.src = playable(url());
     audio.volume = Math.min(1, Math.max(0, (plugin.values.volume ?? 80) / 100));
-    audio.play().catch(() => {});
+    audio.play().catch((e) => {
+      try { console.error(`[radio] play refused: ${e && e.name} ${e && e.message}`); } catch (_) {}
+    });
     sync();
   }
 
