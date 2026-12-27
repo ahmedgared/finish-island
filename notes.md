@@ -1,3 +1,15 @@
+## 3.6.33 — نسخة مستقرة / stable
+
+**تابات متفاعلة.** كل التابات باينة، واللي تدوس عليه بيكبر ويظهر اسمه، والباقي بيصغر لأيقونته بس، بحركة ناعمة.
+
+---
+
+## 3.6.33 — stable
+
+**Interactive tabs.** Every tab is visible; the one you press grows and shows its name while the rest shrink to their icons, with a smooth morph.
+
+---
+
 ## 3.6.32 — نسخة مستقرة / stable
 
 **الشريط اللي فوق بقى أصغر ومتناسق.** ارتفاع واحد، أيقونات بمقاس واحد 16، مسافات متساوية، والتبويب المختار بقى كبسولة هادية بدل دايرة كبيرة.

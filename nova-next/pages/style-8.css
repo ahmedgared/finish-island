@@ -1,0 +1,30 @@
+/* (3.6.33) Interactive tabs at the owner's word: every tab is visible; the one you press
+   grows and shows its name, the rest shrink to their icons, with a smooth morph. */
+
+.topbar .seg { overflow: hidden; justify-content: flex-start; }
+.topbar .tab {
+  min-width: 34px;
+  padding: 0 var(--sp-2);
+  gap: 0;
+  transition: min-width .38s cubic-bezier(.3, 1.2, .4, 1),
+              padding .38s cubic-bezier(.3, 1.2, .4, 1),
+              background .25s ease, color .25s ease;
+}
+.topbar .tab span {
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width .38s cubic-bezier(.3, 1.2, .4, 1), opacity .25s ease, margin .38s ease;
+}
+.topbar .tab[aria-selected="true"] {
+  min-width: 96px;
+  padding: 0 var(--sp-4);
+  gap: 6px;
+}
+.topbar .tab[aria-selected="true"] span {
+  max-width: 90px;
+  opacity: 1;
+}
+.topbar .tab:hover { background: rgba(244, 241, 232, .08); }
+.topbar .tab[aria-selected="true"]:hover { background: transparent; }
