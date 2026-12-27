@@ -9,6 +9,10 @@
 //! (updates, weather, the stream fetch itself). So the stream is decoded and played here, on
 //! cpal/WASAPI through rodio, and the page only sends commands and reads the state back. Nothing
 //! in the page owns audio any more.
+//! (3.6.37) The decoder is rebuildable: rodio ends a decoder at the first packet error, so a
+//! station that reconnects or sends a bad stretch used to end for good while the page kept
+//! reading "playing". The player now builds a fresh reader on the same byte stream when the sink
+//! goes quiet, and reports the end in Arabic when the station really has stopped.
 use std::{
     io::{Read, Seek, SeekFrom},
     sync::{
@@ -20,6 +24,10 @@ use std::{
 };
 
 use serde_json::{json, Value};
+
+/// (3.6.37) How many readers one silence may cost before the station is called ended: about ten
+/// seconds of rebuilding, then the page is told, instead of claiming it is playing.
+const REBUILD_MAX: u32 = 12;
 
 /// What the page can ask the player. The sink lives on its own thread (a cpal stream is not Send),
 /// so every command travels to it.
@@ -137,6 +145,8 @@ fn feed(url: String, tx: Sender<Vec<u8>>, stop: Arc<AtomicBool>, bytes: Arc<Atom
                         p.error = Some("المحطة مش بتبعت صوت".to_string());
                         p.connecting = false;
                     }
+                    // (3.6.37) the source has ended: the page must stop saying it is playing
+                    p.playing = false;
                 }
                 break;
             }
@@ -165,10 +175,14 @@ pub fn play(url: &str, volume: f32) -> Value {
     let (url_f, stop_f, bytes_f, phase_f) = (url.to_string(), stop_flag.clone(), bytes.clone(), phase.clone());
     std::thread::spawn(move || feed(url_f, tx_bytes, stop_f, bytes_f, phase_f));
 
-    // the player: sound card, sink and decoder, on their own thread (a cpal stream is not Send)
-    let live = Live { rx: Arc::new(Mutex::new(rx_bytes)), buf: Vec::new(), at: 0, pos: 0, stop: stop_flag.clone() };
+    // the player: sound card, sink and decoder, on their own thread (a cpal stream is not Send).
+    // (3.6.37) The byte stream is one receiver shared with the fetcher, so a new reader can be
+    // built on the same bytes when the decoder ends. A fresh ADTS/MP3 reader resyncs on the next
+    // header, so a reconnect or a bad stretch heals instead of ending the station.
+    let rx_live = Arc::new(Mutex::new(rx_bytes));
     let volume = volume.clamp(0.0, 1.0);
-    let (phase_a, stop_a, url_a) = (phase.clone(), stop_flag.clone(), url.to_string());
+    let (phase_a, stop_a, url_a, bytes_a) = (phase.clone(), stop_flag.clone(), url.to_string(), bytes.clone());
+    let rx_live_a = rx_live.clone();
     std::thread::spawn(move || {
         let fail = |phase: &Arc<Mutex<Phase>>, msg: String| {
             if let Ok(mut p) = phase.lock() {
@@ -198,8 +212,12 @@ pub fn play(url: &str, volume: f32) -> Value {
             }
         };
         sink.set_volume(volume);
+        // one reader on the shared bytes, from the head of the stream
+        let open = |rx: &Arc<Mutex<Receiver<Vec<u8>>>>, stop: &Arc<AtomicBool>| {
+            rodio::Decoder::new(Live { rx: rx.clone(), buf: Vec::new(), at: 0, pos: 0, stop: stop.clone() })
+        };
         nova_core::log::info(&format!("[radio] native: opening the decoder on the stream: {url_a}"));
-        match rodio::Decoder::new(live) {
+        match open(&rx_live_a, &stop_a) {
             Ok(dec) => {
                 nova_core::log::info(&format!("[radio] native: the decoder is open, playing: {url_a}"));
                 sink.append(dec);
@@ -215,13 +233,89 @@ pub fn play(url: &str, volume: f32) -> Value {
                 return;
             }
         }
-        while let Ok(cmd) = rx_audio.recv() {
-            match cmd {
-                Cmd::Stop => {
+        // (3.6.37) recv_timeout, not recv: while no command comes, the player also watches the
+        // sink. rodio ends a decoder at the first packet error (decoder/symphonia.rs takes
+        // next_packet().ok()?), so a quiet sink with playback still wanted means the reader has
+        // ended - the station reconnected, or the stretch was bad. Build a reader again.
+        let mut quiet = 0u32; // ticks the sink has been empty
+        let mut sound = 0u32; // ticks it has not been, since the last reader
+        let mut rebuilds = 0u32; // readers built since the sink last played
+        let mut dead = 0u32; // readers in a row that could not open
+        loop {
+            match rx_audio.recv_timeout(Duration::from_millis(400)) {
+                Ok(Cmd::Stop) => {
                     sink.stop();
                     break;
                 }
-                Cmd::Volume(v) => sink.set_volume(v.clamp(0.0, 1.0)),
+                Ok(Cmd::Volume(v)) => sink.set_volume(v.clamp(0.0, 1.0)),
+                Err(RecvTimeoutError::Disconnected) => break,
+                Err(RecvTimeoutError::Timeout) => {
+                    if stop_a.load(Ordering::Relaxed) {
+                        break;
+                    }
+                    if !sink.empty() {
+                        quiet = 0;
+                        sound += 1;
+                        if sound >= 5 {
+                            rebuilds = 0;
+                            dead = 0;
+                        }
+                        continue;
+                    }
+                    quiet += 1;
+                    if quiet < 2 {
+                        continue; // 0.8 s of silence before the reader is called ended
+                    }
+                    if rebuilds >= REBUILD_MAX {
+                        nova_core::log::error(&format!(
+                            "[radio] native: {} readers later the sink is still empty; the station has ended: {url_a}",
+                            rebuilds
+                        ));
+                        fail(&phase_a, "انتهى البث: المحطة مبقتش بتبعت صوت".to_string());
+                        stop_a.store(true, Ordering::Relaxed);
+                        break;
+                    }
+                    rebuilds += 1;
+                    // bytes that piled up while nothing read them are stale: drop them, so the
+                    // new reader starts at the live edge instead of minutes behind
+                    let mut stale = 0usize;
+                    if let Ok(rx) = rx_live_a.lock() {
+                        while let Ok(chunk) = rx.try_recv() {
+                            stale += chunk.len();
+                        }
+                    }
+                    nova_core::log::warn(&format!(
+                        "[radio] native: the sink went quiet after {} bytes; building the decoder again ({rebuilds}), {stale} stale bytes dropped",
+                        bytes_a.load(Ordering::Relaxed)
+                    ));
+                    match open(&rx_live_a, &stop_a) {
+                        Ok(dec) => {
+                            sink.append(dec);
+                            quiet = 0;
+                            sound = 0;
+                            dead = 0;
+                            if let Ok(mut p) = phase_a.lock() {
+                                p.connecting = false;
+                                p.playing = true;
+                            }
+                        }
+                        Err(e) => {
+                            dead += 1;
+                            nova_core::log::warn(&format!(
+                                "[radio] native: the next header has not arrived, the decoder would not open again ({e})"
+                            ));
+                            if dead >= REBUILD_MAX {
+                                nova_core::log::error(&format!(
+                                    "[radio] native: no header in {} tries; the station has ended: {url_a}",
+                                    dead
+                                ));
+                                fail(&phase_a, "انتهى البث: المحطة مبقتش بتبعت صوت".to_string());
+                                stop_a.store(true, Ordering::Relaxed);
+                                break;
+                            }
+                        }
+                    }
+                }
             }
         }
         stop_a.store(true, Ordering::Relaxed);

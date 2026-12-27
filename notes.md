@@ -1,3 +1,19 @@
+## 3.6.37 — نسخة مستقرة / stable
+
+**إذاعات AAC رجعت تشتغل.** الشارقة والكويت بقت بتتفك وتشتغل، بعد ما فاكّ الـ AAC اتشال من النسخ اللي بعد 3.6.24 من غير ما حد ياخد باله.
+
+**ولو البث وقف، المشغّل بيبني الفاكّ من جديد على نفس البث** بدل ما يفضل ساكت والواجهة تقول «شغال»، ولما المحطة تخلص بجد الشاشة بتقول السبب بالعربي.
+
+---
+
+## 3.6.37 — stable
+
+**The AAC stations play again.** Sharjah and Kuwait decode and play: the AAC decoder had dropped out of the builds after 3.6.24 without anyone noticing.
+
+**A stream that drops now heals itself.** The player builds its decoder again on the same bytes instead of going quiet while the page still says "playing", and when the station has really stopped the screen says why in Arabic.
+
+---
+
 ## 3.6.36 — نسخة مستقرة / stable
 
 **عدّاد التثبيتات بقى بيعدّ من أول ما البرنامج يفتح**، باسم الجهاز والنسخة، عشان لوحة المالك تعرف مين ثبّت الأداة فعلًا.
