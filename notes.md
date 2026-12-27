@@ -1,3 +1,15 @@
+## 3.6.34 — نسخة مستقرة / stable
+
+**جزء التابات اتبنى من الأول.** التاب المختار بيكبر بنعومة ويظهر اسمه بحبر غامق على المريمية، والباقي أيقونات هادية بمقاس واحد، وكل التابات باينة.
+
+---
+
+## 3.6.34 — stable
+
+**The tabs part rebuilt from zero.** The selected tab grows smoothly and shows its name in dark ink on sage; the rest are calm icons at one size, and every tab is visible.
+
+---
+
 ## 3.6.33 — نسخة مستقرة / stable
 
 **تابات متفاعلة.** كل التابات باينة، واللي تدوس عليه بيكبر ويظهر اسمه، والباقي بيصغر لأيقونته بس، بحركة ناعمة.

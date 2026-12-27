@@ -1,0 +1,29 @@
+/* (3.6.34) The tabs part rebuilt from zero. The active tab is .tab.active (not aria-selected):
+   it grows smoothly and shows its name in dark ink on sage; every other tab is a calm 34px
+   icon. One height, one icon size, even gaps, all tabs visible. */
+
+.topbar .seg {
+  height: 38px; padding: 3px; gap: 2px;
+  overflow: hidden; justify-content: flex-start;
+  background: rgba(244, 241, 232, .06);
+  border: 1px solid rgba(157, 184, 148, .18);
+  border-radius: 999px;
+}
+.topbar .seg-thumb { background: #9db894; border-radius: 999px; top: 3px; bottom: 3px; }
+.topbar .tab {
+  height: 30px; min-width: 34px; padding: 0 9px; gap: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px; color: var(--text-2);
+  font-size: 12.5px; font-weight: 700;
+  transition: color .25s ease, gap .38s cubic-bezier(.3, 1.2, .4, 1),
+              padding .38s cubic-bezier(.3, 1.2, .4, 1);
+}
+.topbar .tab svg { width: 16px; height: 16px; flex: none; }
+.topbar .tab span {
+  display: inline-block;
+  max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap;
+  transition: max-width .38s cubic-bezier(.3, 1.2, .4, 1), opacity .25s ease;
+}
+.topbar .tab.active { color: #14201a; gap: 7px; padding: 0 14px; min-width: 0; }
+.topbar .tab.active span { max-width: 84px; opacity: 1; }
+.topbar .tab:hover:not(.active) { color: var(--text-1); background: rgba(244, 241, 232, .07); }
