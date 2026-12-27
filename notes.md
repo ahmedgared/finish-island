@@ -1,3 +1,15 @@
+## 3.6.41 — نسخة مستقرة / stable
+
+**الثيم المختار بيظهر في كل حالات الجزيرة**، بما فيها الحبة الصغيرة اللي فيها سرعة النت. قبل كده لون التصميم كان بيغطي صورة الثيم هناك.
+
+---
+
+## 3.6.41 — stable
+
+**The chosen theme shows in every island state**, including the small network-speed pill. The redesign colour used to cover the theme picture there.
+
+---
+
 ## 3.6.40 — نسخة مستقرة / stable
 
 **ثيم CR7 بقى بصورة كريستيانو نفسه** بقميص البرتغال رقم 7 في احتفاله الشهير، مع نبض الإضاءة المتحرك.

@@ -1,0 +1,9 @@
+/* (3.6.41) The chosen theme shows in every island state — compact pill included.
+   The 3.6.29 redesign sheet painted the clip charcoal-green over every theme,
+   so a picture theme (CR7) never appeared in the small pill he sees all day. */
+body[data-theme] #island .clip {
+  background: var(--th-bg, linear-gradient(180deg, rgba(28, 42, 34, .96), rgba(18, 28, 22, .97)));
+}
+body[data-theme="cr7"] #island .clip {
+  border-color: rgba(245, 197, 66, .45);
+}
