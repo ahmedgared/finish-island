@@ -235,40 +235,91 @@ fn serve_stream(mut sock: std::net::TcpStream) {
         return;
     }
     nova_core::log::info(&format!("[radio] fetching the stream in the app: {url}"));
-    let head_sent = std::cell::Cell::new(false);
-    let mut body_sock = match sock.try_clone() {
+    let mut body = match sock.try_clone() {
         Ok(s) => s,
         Err(_) => return,
     };
-    let result = nova_core::http::stream(
-        &url,
-        &mut |status, content_type| {
-            let ct = if content_type.is_empty() { "audio/mpeg" } else { content_type };
-            nova_core::log::info(&format!("[radio] the station answered {status} {ct}: {url}"));
-            if !(200..300).contains(&status) {
-                let _ = sock.write_all(format!("HTTP/1.1 {status} Upstream\r\nContent-Length: 0\r\n\r\n").as_bytes());
-                return false;
+    // (3.6.20) The answer never ends while the page is listening. A live station that closes (or
+    // drops) is opened again and its bytes keep going into the same response: a declared length that
+    // is not reached is a network error to Chromium, and the player falls straight back to
+    // "Reconnecting...". Only a failed write to the page ends the answer.
+    const DECLARED: u64 = 1 << 30;
+    let head_sent = std::cell::Cell::new(false);
+    let total = std::cell::Cell::new(0u64);
+    let gone = std::cell::Cell::new(false);
+    let empty_runs = std::cell::Cell::new(0u32);
+    let started = std::time::Instant::now();
+    let mut first_logged = false;
+    while !gone.get() && total.get() < DECLARED {
+        let before = total.get();
+        let r = nova_core::http::stream(
+            &url,
+            &mut |status, content_type| {
+                if head_sent.get() {
+                    // a reconnect: the head is already out, only the bytes matter now
+                    return true;
+                }
+                let ct = if content_type.is_empty() { "audio/mpeg" } else { content_type };
+                nova_core::log::info(&format!("[radio] the station answered {status} {ct}: {url}"));
+                if !(200..300).contains(&status) {
+                    let _ = sock.write_all(format!("HTTP/1.1 {status} Upstream\r\nContent-Length: 0\r\n\r\n").as_bytes());
+                    return false;
+                }
+                head_sent.set(
+                    sock.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: {ct}\r\nCache-Control: no-store\r\nAccept-Ranges: none\r\nContent-Length: {DECLARED}\r\nConnection: close\r\n\r\n").as_bytes())
+                        .is_ok(),
+                );
+                head_sent.get()
+            },
+            &mut |chunk| {
+                let room = DECLARED.saturating_sub(total.get());
+                if room == 0 {
+                    return false;
+                }
+                let n = (chunk.len() as u64).min(room) as usize;
+                if body.write_all(&chunk[..n]).is_err() {
+                    gone.set(true);
+                    return false;
+                }
+                total.set(total.get() + n as u64);
+                true
+            },
+        );
+        if gone.get() {
+            break;
+        }
+        match r {
+            Ok(_) if !head_sent.get() => {
+                // the station refused before any byte reached the page: nothing to keep open
+                nova_core::log::error(&format!("[radio] the station gave no stream: {url}"));
+                break;
             }
-            // (3.6.19) a declared length, and no chunking: WebView2 Runtime 159.0.4402.72 and
-            // later never start a live MP3 stream that has no Content-Length (readyState stays
-            // 0 however many bytes arrive; MicrosoftEdge/WebView2Feedback#5858, and the owner's
-            // runtime is 159.0.4402.78). A surah file, which has a length, plays. So the stream
-            // is handed over as a very long file that simply never finishes.
-            head_sent.set(
-                sock.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: {ct}\r\nCache-Control: no-store\r\nAccept-Ranges: none\r\nContent-Length: 1073741824\r\nConnection: close\r\n\r\n").as_bytes())
-                    .is_ok(),
-            );
-            head_sent.get()
-        },
-        &mut |chunk| body_sock.write_all(chunk).is_ok(),
-    );
-    match result {
-        Ok(bytes) => nova_core::log::info(&format!("[radio] the stream ended after {bytes} bytes: {url}")),
-        Err(e) => {
-            nova_core::log::error(&format!("[radio] the stream failed: {e}: {url}"));
-            if !head_sent.get() {
-                let _ = sock.write_all(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n");
+            Ok(n) => {
+                nova_core::log::info(&format!("[radio] the station closed after {n} bytes ({} to the page); opening it again: {url}", total.get()));
+            }
+            Err(e) => {
+                if !head_sent.get() {
+                    nova_core::log::error(&format!("[radio] the stream failed: {e}: {url}"));
+                    let _ = sock.write_all(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n");
+                    break;
+                }
+                nova_core::log::warn(&format!("[radio] the stream dropped after {} bytes ({e}); opening it again: {url}", total.get()));
             }
         }
+        if !first_logged && total.get() > 0 {
+            first_logged = true;
+            nova_core::log::info(&format!("[radio] the first bytes reached the page after {} ms", started.elapsed().as_millis()));
+        }
+        if total.get() == before {
+            empty_runs.set(empty_runs.get() + 1);
+            if empty_runs.get() >= 8 {
+                nova_core::log::error(&format!("[radio] the station keeps closing without audio: {url}"));
+                break;
+            }
+        } else {
+            empty_runs.set(0);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(300));
     }
+    nova_core::log::info(&format!("[radio] the stream ended after {} bytes: {url}", total.get()));
 }

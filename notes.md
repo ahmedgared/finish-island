@@ -1,3 +1,19 @@
+## 3.6.20 — نسخة مستقرة / stable
+
+**البث مابيتقطعش لما المحطة تقفل.** البرنامج بيفتح المحطة بنفسه وبيسلّم الصوت للصفحة على 127.0.0.1، وكان لما المحطة تقفل الاتصال (وده بيحصل كل شوية في البث المباشر) الصوت بيتقطع والصفحة ترجع تقول «Reconnecting…». دلوقتي لما المحطة تقفل، البرنامج بيفتحها تاني ويكمّل يكتب في نفس الرد، فالرد مابيخلصش والصوت ما بيتقطعش.
+
+**وبقى فيه سطرين في اللوج بيقولوا الحقيقة بالأرقام:** أول بايت وصل للصفحة بعد كام مللي ثانية، وكام بايت وصلوا، وكام مرة المحطة قفلت واتفتحت تاني.
+
+---
+
+## 3.6.20 — stable
+
+**The stream no longer dies when the station closes.** The app fetches the station itself and hands the audio to the page over 127.0.0.1. When the station closed the connection — which a live stream does every so often — the answer ended short of its declared length, the page treated that as a network error and went back to "Reconnecting…". Now a closed station is opened again and its bytes keep going into the same answer, so the response never ends and the audio never stops.
+
+**And two log lines now carry the numbers:** how long the first byte took to reach the page, how many bytes arrived, and how many times the station closed and was reopened.
+
+---
+
 ## 3.6.19 — نسخة مستقرة / stable
 
 **السبب الحقيقي أخيرًا: عطل في WebView2 نفسه.** إصدارات WebView2 Runtime من 159.0.4402.72 وطالع ما بتشغّلش بث MP3 مباشر مالوش طول معلن — المشغّل بيقف عند الصفر مهما وصلته بيانات، وده عطل موثّق عند مايكروسوفت، وإصدار جهاز صاحب البرنامج 159.0.4402.78 من المصابين. عشان كده السورة من ملف (له طول) اشتغلت والبث المباشر لأ. دلوقتي البرنامج بيقدّم الستريم للصفحة كأنه ملف طويل جدًا ما بيخلصش، فالمشغّل بيبدأ على طول.
