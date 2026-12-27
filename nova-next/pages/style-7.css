@@ -1,0 +1,15 @@
+/* (3.6.32) Top bar, smaller and harmonious at the owner's word: one height, one icon size,
+   even gaps, the selected tab a calm pill instead of a big circle. */
+
+.topbar { height: 52px; padding: 0 var(--sp-4); gap: var(--sp-3); }
+.topbar .chip { height: 28px; padding: 0 var(--sp-3); font-size: var(--fs-xs); }
+.topbar .seg { height: 36px; padding: 3px; gap: 2px; }
+.topbar .tab { height: 28px; min-width: 36px; padding: 0 var(--sp-2); justify-content: center; }
+.topbar .tab svg { width: 16px; height: 16px; }
+.topbar .tab span { font-size: var(--fs-xs); }
+.topbar .gear { width: 32px; height: 32px; }
+.topbar .gear svg { width: 16px; height: 16px; }
+.wx-mini { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-s); }
+.wx-mini svg { width: 16px; height: 16px; }
+.clock-time b { font-size: var(--fs-s); }
+.clock-time span { font-size: 11px; }
