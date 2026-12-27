@@ -1,0 +1,103 @@
+/* (3.6.27) Settings, the comfortable elegant design the owner picked in Canva: warm ivory,
+   calm sage, soft charcoal ink, generous space, large type, soft cards. The options stay a
+   sidebar on the right (3.6.26 layout); only the skin changes. */
+
+body, body[data-theme] {
+  --bg: #f7f4ee;
+  --side: #f1ece1;
+  --surface: #fffdf8;
+  --surface-2: #f3efe4;
+  --stroke: rgba(125, 155, 118, .28);
+  --text-1: #2e2a26;
+  --text-2: rgba(46, 42, 38, .72);
+  --text-3: rgba(46, 42, 38, .5);
+  --accent: #7d9b76;
+  --accent-2: #5f7f57;
+  --green: #7d9b76;
+  background: linear-gradient(180deg, #faf7f0, #f4f0e6);
+  color: var(--text-1);
+  font-size: 14.5px;
+}
+.titlebar { background: #f1ece1; border-bottom: 1px solid rgba(125, 155, 118, .22); }
+.brand b { color: #3c463a; }
+.logo { background: linear-gradient(140deg, #93b18a, #6d8a64); box-shadow: 0 4px 14px rgba(125, 155, 118, .4); }
+.logo i { background: #faf7f0; }
+.win-btns button { color: var(--text-2); }
+.win-btns button:hover { background: rgba(125, 155, 118, .16); color: #2e2a26; }
+.win-btns .close:hover { background: #c42b1c; color: #fff; }
+
+.topbar { background: transparent; border-bottom: 1px solid rgba(125, 155, 118, .18); }
+.search { background: #fffdf8; border: 1px solid rgba(125, 155, 118, .3); color: var(--text-3); }
+.search input { color: #2e2a26; }
+.search:focus-within { box-shadow: 0 0 0 2px rgba(125, 155, 118, .35); }
+.langseg { background: #efe9db; border: 1px solid rgba(125, 155, 118, .25); }
+.langseg button { color: var(--text-2); }
+.langseg button[aria-checked="true"] { background: #7d9b76; color: #fff; }
+.tabs { background: #efe9db; border: 1px solid rgba(125, 155, 118, .22); }
+.tabs button { color: var(--text-2); }
+.tabs button[aria-selected="true"] { background: #7d9b76; box-shadow: none; color: #fff; }
+.topbar .ver { color: var(--text-3); }
+
+/* sidebar on the right, calm */
+.sections {
+  background: #f1ece1;
+  border-inline-start: 1px solid rgba(125, 155, 118, .22);
+  padding: 22px 16px;
+  gap: 6px;
+}
+.sec { height: 44px; border-radius: 14px; color: var(--text-2); font-size: 14px; }
+.sec:hover { background: rgba(125, 155, 118, .14); color: #2e2a26; }
+.sec.on {
+  background: #7d9b76;
+  border-color: transparent;
+  box-shadow: 0 6px 18px rgba(125, 155, 118, .4);
+  color: #fff;
+}
+.sec.on svg { color: #fff; }
+
+/* content: roomy and readable */
+.content { padding: 30px 40px 44px; }
+.page > h1, .page:first-of-type h1 {
+  font-size: 30px; font-weight: 700; color: #2e2a26;
+  border-bottom: 1px solid rgba(125, 155, 118, .25);
+  padding-bottom: 14px; margin-bottom: 24px;
+}
+.page h1 { color: #2e2a26; }
+.page h2 { color: #5f7f57; font-size: 15px; }
+.page > p.lead { color: var(--text-2); font-size: 14px; }
+.group, .card, .pro-group, .un-panel {
+  background: #fffdf8;
+  border: 1px solid rgba(125, 155, 118, .22);
+  border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(90, 80, 60, .08);
+  margin-bottom: 22px;
+}
+.row { padding-block: 15px; }
+.row + .row { border-top: 1px solid rgba(125, 155, 118, .14); }
+.txt small, .row small { color: var(--text-3); }
+
+/* controls */
+.sw { background: rgba(46, 42, 38, .18); box-shadow: none; }
+.sw:checked { background: #7d9b76; box-shadow: 0 4px 12px rgba(125, 155, 118, .45); }
+#themes-page .tb-switch { background: rgba(46, 42, 38, .18); border-color: transparent; }
+#themes-page .tb-switch.on { background: #7d9b76; border-color: transparent; }
+.seg { background: #efe9db; box-shadow: inset 0 0 0 1px rgba(125, 155, 118, .22); }
+.seg button { color: var(--text-2); }
+.seg button[aria-checked="true"] { background: #7d9b76; color: #fff; }
+.btn { background: #f3efe4; border: 1px solid rgba(125, 155, 118, .3); color: #2e2a26; }
+.btn:hover { background: #ece5d4; }
+.btn.accent { background: #7d9b76; color: #fff; border-color: transparent; }
+.btn.accent:hover { background: #6d8a64; }
+.th-card { border: 1px solid rgba(125, 155, 118, .25); }
+.th-card:hover { border-color: rgba(125, 155, 118, .6); }
+.th-card[aria-checked="true"] { border-color: #7d9b76; box-shadow: 0 0 0 2px rgba(125, 155, 118, .35), 0 10px 24px rgba(90, 80, 60, .12); }
+input[type="text"], input[type="number"], select, textarea {
+  background: #fffdf8;
+  border: 1px solid rgba(125, 155, 118, .3);
+  color: #2e2a26;
+}
+input[type="range"] { accent-color: #7d9b76; }
+.content::-webkit-scrollbar-thumb { background: rgba(125, 155, 118, .45); }
+:focus-visible { outline-color: rgba(125, 155, 118, .8); }
+kbd { background: rgba(125, 155, 118, .16); color: var(--text-2); }
+.autosave { color: var(--text-3); }

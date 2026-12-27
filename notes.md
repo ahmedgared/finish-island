@@ -1,3 +1,15 @@
+## 3.6.27 — نسخة مستقرة / stable
+
+**تصميم الإعدادات المريح الأنيق.** عاجي دافي وأخضر مريمية هادي، مساحات واسعة وخط كبير مريح للعين، كروت ناعمة، والقائمة على اليمين. التصميم اتعمل على كانفا واختاره صاحب البرنامج قبل التنفيذ.
+
+---
+
+## 3.6.27 — stable
+
+**The comfortable, elegant Settings design.** Warm ivory and calm sage, generous space, large readable type, soft cards, and the options sidebar on the right. Designed in Canva and chosen by the owner before it was built.
+
+---
+
 ## 3.6.26 — نسخة مستقرة / stable
 
 **شريط الخيارات بقى على اليمين، والتصميم اتغير خالص.** بدل الشريط اللي فوق، الخيارات بقت قائمة جانبية على اليمين بأسمائها كلها، والهوية بقت كحلي ليلي وبنفسجي وفضي بدل الزمردي والدهبي.
