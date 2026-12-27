@@ -1,3 +1,15 @@
+## 3.6.25 — نسخة مستقرة / stable
+
+**إعادة تصميم الإعدادات كلها.** كل الصفحات بقت بهوية واحدة فخمة: أسود فحمي وزمردي ودهبي، كروت زجاجية بحدود دهبية رفيعة، مفاتيح زمردية، وأسماء الأقسام باينة كلها في شريط التنقل. التصميم اتعمل على كانفا الأول واتعرض قبل التنفيذ.
+
+---
+
+## 3.6.25 — stable
+
+**Settings redesigned on every page.** One luxurious identity throughout - deep charcoal, emerald and warm gold, glassy cards with a thin gold edge, emerald switches, and every section name visible in the navigation strip. Designed in Canva first and reviewed before it was built.
+
+---
+
 ## 3.6.23 — نسخة مستقرة / stable
 
 **أوامر الراديو بقت توصل.** أوامر التشغيل الصوتي من البرنامج كانت مسجلة في جدول نافذة المحطات، وصفحة الجزيرة ما بتوصلوش، فالأمر كان بيختفي من غير ما يتكتب حاجة في اللوج والصفحة تفضل على «جارٍ الاتصال». دلوقتي الأوامر بتتجاوب من مكانها الصح.
