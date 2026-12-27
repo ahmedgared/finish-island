@@ -69,6 +69,7 @@ const THEMES = [
   ['qahwa', 'Qahwa', 'Dark coffee, cream'],
   ['layl', 'Layl', 'Indigo night, crescent'],
   ['ward', 'Ward', 'Deep rose'],
+  ['cr7', 'CR7', 'Cristiano Ronaldo'],
 ];
 const GLASS_THEMES = ['original', 'outline', 'snow', 'glass', 'lg2222', 'lg33'];
 $('#themes').innerHTML = THEMES.map(([id, name, desc]) => `

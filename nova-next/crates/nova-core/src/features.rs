@@ -197,13 +197,13 @@ fn range(key: &str) -> Option<(f64, f64)> {
 }
 
 /// Settings that are one of a fixed list.
-pub const THEMES: &[&str] = &["original", "custom", "bakka", "outline", "midnight", "forest", "snow", "cat", "galaxy", "aurora", "ocean", "nody", "lava", "retro", "madar", "graphite", "porcelain", "ink", "ember", "mint", "glass", "nile", "papyrus", "qamar", "turquoise", "onyx", "sand", "hibiscus", "royal", "matcha", "neon", "steel", "lg2222", "lg33", "madina", "fajr", "sahra", "zamrud", "qahwa", "layl", "ward"];
+pub const THEMES: &[&str] = &["original", "custom", "bakka", "outline", "midnight", "forest", "snow", "cat", "galaxy", "aurora", "ocean", "nody", "lava", "retro", "madar", "graphite", "porcelain", "ink", "ember", "mint", "glass", "nile", "papyrus", "qamar", "turquoise", "onyx", "sand", "hibiscus", "royal", "matcha", "neon", "steel", "lg2222", "lg33", "madina", "fajr", "sahra", "zamrud", "qahwa", "layl", "ward", "cr7"];
 /// (3.0) The prayer calculation methods Settings offers; "auto" follows the country.
 pub const PRAYER_METHODS: &[&str] = &["auto", "EGYPT", "MAKKAH", "MWL", "KARACHI", "ISNA", "TURKEY", "DUBAI"];
 /// (3.0) The Hijri calendars Settings offers.
 pub const HIJRI_CALENDARS: &[&str] = &["islamic-umalqura", "islamic-civil"];
 /// Themes without glass: no screen capture behind them.
-pub const SOLID_THEMES: &[&str] = &["bakka", "midnight", "forest", "cat", "galaxy", "aurora", "ocean", "nody", "lava", "retro", "madar", "graphite", "porcelain", "ink", "ember", "mint", "nile", "papyrus", "turquoise", "onyx", "sand", "hibiscus", "royal", "matcha", "neon", "steel", "madina", "fajr", "sahra", "zamrud", "qahwa", "layl", "ward"];
+pub const SOLID_THEMES: &[&str] = &["bakka", "midnight", "forest", "cat", "galaxy", "aurora", "ocean", "nody", "lava", "retro", "madar", "graphite", "porcelain", "ink", "ember", "mint", "nile", "papyrus", "turquoise", "onyx", "sand", "hibiscus", "royal", "matcha", "neon", "steel", "madina", "fajr", "sahra", "zamrud", "qahwa", "layl", "ward", "cr7"];
 
 /// (3.3.80) the features Pro actually sells. A switch here is kept as the user set it, but it is
 /// only honoured while the account is entitled: `get()` hands out the default for it otherwise, so
