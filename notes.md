@@ -1,3 +1,19 @@
+## 3.6.22 — نسخة مستقرة / stable
+
+**إصلاح تهنيجة الراديو.** في 3.6.21 الصوت بقى من البرنامج نفسه، بس فتح الصوت كان بيحصل في نفس مسار الواجهة، فالتطبيق كان بيهنج على «جارٍ الاتصال» ومبيكتبش حاجة في اللوج. دلوقتي الفتح والقراءة في الخلفية، والواجهة بترد فوراً وبتعرض الحالة: جارٍ الاتصال، شغال، أو سبب الخطأ بالعربي. ولو المحطة ما بعتتش صوت في ١٥ ثانية أو فك الترميز ما فتحش في ٢٠ ثانية، بيظهر خطأ واضح بدل التعليق. وكل خطوة بتتكتب في `nova.log` قبل ما تنفذ.
+
+**٧ ثيمات جديدة:** Madina وFajr وSahra وZamrud وQahwa وLayl وWard، واستيراد الثيمات بقى يقبل صورة مضمّنة جوه ملف الثيم نفسه.
+
+---
+
+## 3.6.22 — stable
+
+**The radio hang is fixed.** In 3.6.21 the sound moved into the app, but opening it blocked the page's own thread, so the app hung on "connecting" and logged nothing. Opening and reading now happen in the background, the page answers at once and shows the phase - connecting, playing, or the Arabic reason it failed. A station that sends nothing in 15 s, or a decoder that does not open in 20 s, becomes a visible error instead of a hang. Every step is logged before it runs.
+
+**Seven new themes** - Madina, Fajr, Sahra, Zamrud, Qahwa, Layl, Ward - and theme import now accepts a picture embedded in the theme file itself.
+
+---
+
 ## 3.6.21 — نسخة مستقرة / stable
 
 **الصوت بقى من البرنامج نفسه، مش من صفحة الويب.** كل اللي جربناه قبل كده كان الصفحة هي اللي بتشغّل الصوت، والويندوز عندك ما شغّلش ولا محطة. دلوقتي البرنامج هو اللي بيجيب البث ويفك ترميزه ويشغّله على جهاز الصوت مباشرة، والصفحة بقت بس أزرار: تشغيل، إيقاف، مستوى الصوت، وبتقرا الحالة. يعني الصوت مابقاش معتمد على الصفحة ولا على الشبكة بتاعتها ولا على أي حاجة جوّه WebView2.

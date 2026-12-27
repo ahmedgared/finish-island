@@ -86,7 +86,10 @@
     Promise.resolve(bridge.radioNativeState()).then((s) => {
       if (!want || !s) return;
       if (s.error) { live = false; status(String(s.error)); sync(); return; }
-      if (s.playing && !live) { live = true; status(playingText()); sync(); }
+      if (s.playing && !live) { live = true; status(playingText()); sync(); return; }
+      // (3.6.22) the app opens the sound in the background and reports the phase; while it
+      // connects the page says so, instead of hanging on a promise that never answers
+      if (s.connecting && !live) status('جارٍ الاتصال…');
     }).catch(() => {});
   }
   function nativeStart() {

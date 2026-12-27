@@ -221,3 +221,105 @@ body[data-theme="glass"].th-rec .tint { background: transparent !important; }
 body[data-theme="papyrus"] .ctl.play { background: #9a6a2f; color: #fffaf0; box-shadow: 0 4px 14px rgba(120, 82, 30, .25); }
 body[data-theme="papyrus"] .ctl.play:hover { background: #a9762a; }
 body[data-theme="papyrus"] .eq i { background: #9a6a2f; box-shadow: none; }
+
+/* (3.6.20) seven more, asked for by name: Madina, Fajr, Sahra, Zamrud, Qahwa, Layl, Ward.
+   Same variables, all solid, one still decoration each. */
+
+/* Madina: deep teal-green under a sand-coloured dome glow */
+[data-theme="madina"] {
+  --th-bg: linear-gradient(180deg, #0a2e2a, #06201d);
+  --th-deco: radial-gradient(55% 130% at 50% -40%, rgba(232, 200, 122, .20), transparent 70%);
+  --th-line: rgba(232, 200, 122, .30); --th-line-w: 1px;
+  --th-text: #f3ecd9;
+  --th-soft: rgba(243, 236, 217, .66);
+  --th-text-3: rgba(243, 236, 217, .42);
+  --th-hi: #e8c87a;
+  --th-accent: 232, 200, 122;
+  --th-prev: #0a2a26;
+}
+
+/* Fajr: the sky just before sunrise, indigo over plum over a first amber line */
+[data-theme="fajr"] {
+  --th-bg: linear-gradient(180deg, #141b3d 0%, #33204d 55%, #5c2a44 100%);
+  --th-deco: radial-gradient(80% 90% at 50% 125%, rgba(255, 170, 90, .38), transparent 65%);
+  --th-line: rgba(255, 196, 140, .28); --th-line-w: 1px;
+  --th-text: #fdf3e7;
+  --th-soft: rgba(253, 243, 231, .66);
+  --th-text-3: rgba(253, 243, 231, .42);
+  --th-hi: #ffb37a;
+  --th-accent: 255, 179, 122;
+  --th-prev: #241b40;
+}
+
+/* Sahra: desert night, warm sand and clay */
+[data-theme="sahra"] {
+  --th-bg: linear-gradient(180deg, #2b1d10, #1c1209);
+  --th-deco:
+    radial-gradient(90% 70% at 15% 130%, rgba(224, 164, 88, .22), transparent 65%),
+    radial-gradient(90% 70% at 88% 140%, rgba(190, 120, 60, .16), transparent 65%);
+  --th-line: rgba(224, 164, 88, .26); --th-line-w: 1px;
+  --th-text: #f7ead2;
+  --th-soft: rgba(247, 234, 210, .64);
+  --th-text-3: rgba(247, 234, 210, .4);
+  --th-hi: #e0a458;
+  --th-accent: 224, 164, 88;
+  --th-prev: #241809;
+}
+
+/* Zamrud: rich emerald with a mint light */
+[data-theme="zamrud"] {
+  --th-bg: linear-gradient(180deg, #054636, #03382c);
+  --th-deco: radial-gradient(60% 130% at 82% -30%, rgba(52, 211, 153, .22), transparent 70%);
+  --th-line: rgba(110, 231, 183, .30); --th-line-w: 1px;
+  --th-text: #eafff5;
+  --th-soft: rgba(234, 255, 245, .66);
+  --th-text-3: rgba(234, 255, 245, .42);
+  --th-hi: #34d399;
+  --th-accent: 52, 211, 153;
+  --th-prev: #04402f;
+}
+
+/* Qahwa: dark coffee, cream text, a caramel highlight */
+[data-theme="qahwa"] {
+  --th-bg: linear-gradient(180deg, #241610, #170d08);
+  --th-deco: radial-gradient(55% 120% at 18% -30%, rgba(217, 160, 102, .16), transparent 70%);
+  --th-line: rgba(217, 160, 102, .24); --th-line-w: 1px;
+  --th-text: #f6ead9;
+  --th-soft: rgba(246, 234, 217, .62);
+  --th-text-3: rgba(246, 234, 217, .4);
+  --th-hi: #d9a066;
+  --th-accent: 217, 160, 102;
+  --th-prev: #1e120b;
+}
+
+/* Layl: near-black indigo, a crescent of light in the corner */
+[data-theme="layl"] {
+  --th-bg: linear-gradient(180deg, #0b0e24, #060818);
+  --th-deco:
+    radial-gradient(26px 26px at 90% 22%, rgba(240, 244, 255, .9) 55%, transparent 60%),
+    radial-gradient(22px 22px at 93% 16%, #0b0e24 55%, transparent 60%),
+    radial-gradient(1.4px 1.4px at 14% 30%, #fff, transparent),
+    radial-gradient(1px 1px at 34% 70%, #fffb, transparent),
+    radial-gradient(1.2px 1.2px at 58% 24%, #fff, transparent),
+    radial-gradient(1px 1px at 72% 66%, #fffa, transparent);
+  --th-line: rgba(165, 180, 252, .26); --th-line-w: 1px;
+  --th-text: #eef0ff;
+  --th-soft: rgba(238, 240, 255, .62);
+  --th-text-3: rgba(238, 240, 255, .4);
+  --th-hi: #a5b4fc;
+  --th-accent: 165, 180, 252;
+  --th-prev: #0a0d22;
+}
+
+/* Ward: deep rose, soft pink light */
+[data-theme="ward"] {
+  --th-bg: linear-gradient(180deg, #2e1020, #1d0a15);
+  --th-deco: radial-gradient(60% 130% at 50% -35%, rgba(251, 113, 133, .20), transparent 70%);
+  --th-line: rgba(251, 113, 133, .28); --th-line-w: 1px;
+  --th-text: #fff0f3;
+  --th-soft: rgba(255, 240, 243, .64);
+  --th-text-3: rgba(255, 240, 243, .4);
+  --th-hi: #fb7185;
+  --th-accent: 251, 113, 133;
+  --th-prev: #270e1b;
+}

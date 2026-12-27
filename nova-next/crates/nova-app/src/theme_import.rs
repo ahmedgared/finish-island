@@ -60,8 +60,23 @@ pub fn parse(text: &str) -> Result<(String, String), String> {
             return Err(format!("{k} من غير قيمة"));
         }
         let low = v.to_ascii_lowercase();
+        // (3.6.20) a theme may carry its own picture, embedded: url("data:image/...;base64,...")
+        // is allowed, any other url( still is not - the file must never reach the network.
+        let mut rest = low.as_str();
+        let mut external_url = false;
+        while let Some(i) = rest.find("url(") {
+            let after = rest[i + 4..].trim_start_matches(['"', '\'']);
+            if !(after.starts_with("data:image/png;base64,")
+                || after.starts_with("data:image/jpeg;base64,")
+                || after.starts_with("data:image/webp;base64,"))
+            {
+                external_url = true;
+                break;
+            }
+            rest = &rest[i + 4..];
+        }
         if v.contains('{') || v.contains('}') || v.contains('<') || v.contains('>') || v.contains('@') || v.contains('\\')
-            || low.contains("url(") || low.contains("expression") || low.contains("javascript:")
+            || external_url || low.contains("expression") || low.contains("javascript:")
         {
             return Err(format!("قيمة {k} فيها حاجة مش مسموحة"));
         }
@@ -102,6 +117,13 @@ mod tests {
     #[test]
     fn a_body_selector_is_fine() {
         assert!(parse("body[data-theme=\"mine\"] { --th-bg: #000; }").is_ok());
+    }
+
+    #[test]
+    fn an_embedded_picture_is_fine() {
+        assert!(parse("[data-theme=\"mine\"] { --th-bg: url(\"data:image/jpeg;base64,/9j/4AAQ\"); }").is_ok());
+        assert!(parse("[data-theme=\"mine\"] { --th-bg: url(data:image/png;base64,iVBORw0KGgo=); }").is_ok());
+        assert!(parse("[data-theme=\"mine\"] { --th-bg: url(\"data:text/html;base64,PHNjcmlwdD4=\"); }").is_err());
     }
 
     #[test]

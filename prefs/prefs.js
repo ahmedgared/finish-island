@@ -62,6 +62,13 @@ const THEMES = [
   ['glass', 'Liquid Glass', 'Clear glass over your desktop'],
   ['lg2222', 'Liquid Glass 2222', 'Refracted glass, the snippet'],
   ['lg33', 'Liquid Glass 33', 'Liquid glass, his own numbers'],
+  ['madina', 'Madina', 'Deep teal, sand gold'],
+  ['fajr', 'Fajr', 'Dawn over the city'],
+  ['sahra', 'Sahra', 'Desert night, clay'],
+  ['zamrud', 'Zamrud', 'Emerald, mint light'],
+  ['qahwa', 'Qahwa', 'Dark coffee, cream'],
+  ['layl', 'Layl', 'Indigo night, crescent'],
+  ['ward', 'Ward', 'Deep rose'],
 ];
 const GLASS_THEMES = ['original', 'outline', 'snow', 'glass', 'lg2222', 'lg33'];
 $('#themes').innerHTML = THEMES.map(([id, name, desc]) => `
