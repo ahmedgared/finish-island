@@ -1,6 +1,6 @@
 [package]
 name = "nova-app"
-version = "3.6.23"
+version = "3.6.24"
 edition = "2021"
 publish = false
 description = "Finish Island"
@@ -21,7 +21,9 @@ webview2-com = "=0.39.1"
 serde_json = "1"
 sha2 = "0.10"
 # (3.6.21) the radio's sound is played by the app itself, not by WebView2
-rodio = { version = "0.19", default-features = false, features = ["symphonia-mp3"] }
+# (3.6.24) and the AAC decoder with it: Sharjah and Kuwait answer audio/aacp, and an MP3-only
+# decoder cannot even probe those streams, so those stations could never play.
+rodio = { version = "0.19", default-features = false, features = ["symphonia-mp3", "symphonia-aac"] }
 
 [dependencies.windows]
 version = "0.62"

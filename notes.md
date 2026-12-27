@@ -1,3 +1,19 @@
+## 3.6.24 — نسخة مستقرة / stable
+
+**إذاعات القرآن اللي بتبعت AAC — زي الشارقة والكويت — بقى ليها فاكّ ترميز.** البرنامج كان فيه فاكّ MP3 بس، والمحطتين دول مستحيل يشتغلوا بغيره، وكان هيظهر خطأ «مش قادر أفك ترميز الصوت». دلوقتي بيتفكوا ويتشغلوا.
+
+**ولو محطة ما ردتش، الشاشة بتقول السبب بالعربي**، واللوج فيه سطر `[radio]` لكل خطوة.
+
+---
+
+## 3.6.24 — stable
+
+**The stations that answer with AAC - Sharjah and Kuwait - have a decoder now.** The build carried an MP3 decoder only, and those two could never have played with it: the screen would have shown "cannot decode the audio". They decode and play now.
+
+**If a station does not answer, the screen says why in Arabic**, and the log carries a `[radio]` line for each step.
+
+---
+
 ## 3.6.23 — نسخة مستقرة / stable
 
 **أوامر الراديو بقت توصل.** أوامر التشغيل الصوتي من البرنامج كانت مسجلة في جدول نافذة المحطات، وصفحة الجزيرة ما بتوصلوش، فالأمر كان بيختفي من غير ما يتكتب حاجة في اللوج والصفحة تفضل على «جارٍ الاتصال». دلوقتي الأوامر بتتجاوب من مكانها الصح.
