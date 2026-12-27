@@ -30,9 +30,20 @@ pub fn suwar() -> Value {
 /// idea of where it ended up, every outcome is written to nova.log, and the https address is handed
 /// over even when its confirmation request fails: a plain-http address can never be played, so the
 /// https one is always the better answer and the page names the reason if it still will not play.
+///
+/// (3.6.15) An https address is handed back untouched, with no request made at all. The stations
+/// that needed the walk (https answered by a plain-http edge) left the list in 3.6.12, and every
+/// station since is https with no redirect off it, so the walk only spent connections: redirect_to
+/// and final_url each open a real GET on the stream server, and a server that caps listeners per
+/// address can then refuse the page's own connection, the one that was supposed to make the sound.
+/// Only a plain-http address still walks, to be upgraded to its https edge.
 pub fn resolve(url: &str) -> String {
     let u = url.trim();
-    if !u.starts_with("https://") && !u.starts_with("http://") {
+    if u.starts_with("https://") {
+        nova_core::log::info(&format!("[radio] resolve skipped, already https: {u}"));
+        return u.to_string();
+    }
+    if !u.starts_with("http://") {
         return u.to_string();
     }
     let out = resolve_now(u);

@@ -1,3 +1,19 @@
+## 3.6.15 — نسخة مستقرة / stable
+
+**الراديو بقى يتصل بالمحطة مرة واحدة بس.** قبل كده، قبل ما الصوت يبدأ، البرنامج كان بيفتح اتصالين زيادة على سيرفر المحطة عشان يتتبع التحويلات ويتأكد من العنوان. المحطات الحالية كلها https من غير تحويل، فالاتصالين دول ما كانوش بيضيفوا حاجة، وكانوا ممكن يخبطوا حد أقصى لعدد المستمعين من نفس العنوان عند السيرفر، فيترفض اتصال الصفحة نفسه اللي المفروض يطلّع الصوت. دلوقتي العنوان الـ https بيروح للتشغيل على طول من غير أي اتصال قبله، والعنوان الـ http بس هو اللي لسه بيتحوّل لنسخته الآمنة.
+
+**عشان تتأكد بنفسك:** في `%APPDATA%\dynamic-nova\nova.log` هتلاقي سطر `[radio] resolve skipped, already https: …` وبعده سطر `[radio] playing vol=… url=…` لو الصوت اشتغل فعلاً.
+
+---
+
+## 3.6.15 — stable
+
+**The radio now connects to a station once, not three times.** Before the sound started, the app used to open two extra connections on the station's server, walking redirects and confirming the address. Every station in the list is https with no redirect off it, so those connections added nothing, and on a server that caps listeners per address they could get the page's own connection - the one meant to make the sound - refused. An https address now goes straight to playback with no request before it; only a plain-http address still walks, to be upgraded to its https edge.
+
+**To check it yourself:** `%APPDATA%\dynamic-nova\nova.log` shows `[radio] resolve skipped, already https: …`, followed by `[radio] playing vol=… url=…` when the sound really starts.
+
+---
+
 ## 3.6.14 — نسخة مستقرة / stable
 
 **قائمة المحطات بقت مصرية وعربية، وكل محطة فيها اتجرّبت بنفسها قبل ما تتحط.** المحطات القديمة اللي كانت بترد بتحويل لرابط غير آمن اتشالت، والباقي اتجرّب واحدة واحدة من السيرفر: رد ٢٠٠، النوع صوت، والصوت وصل فعلاً، ومن غير أي تحويل لرابط غير آمن.
