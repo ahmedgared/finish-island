@@ -111,6 +111,8 @@
             <small>${p.note || ''}</small>
           </button>`).join('')}
       </div>
+      <div class="acct-btns" style="margin:14px 0 4px"><button class="btn accent" id="pro-trial">${lang === 'ar' ? 'جرّب مجانًا 14 يوم — من غير إيميل ولا كلمة سر' : 'Try free for 14 days - no email, no password'}</button></div>
+      <small class="acct-msg" id="pro-trial-msg"></small>
       <div class="pro-note" style="padding-top:16px;font-weight:600">${t('How to subscribe')}</div>
       <div style="padding:16px 0 2px"><b>${t('Step 1 - transfer on Vodafone Cash')}</b></div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 6px">
@@ -154,6 +156,17 @@
     $('pro-site')?.addEventListener('click', () => {
       try { window.prefs.openUrl?.('https://finish-island-accounts.finish-island.workers.dev/#sub'); } catch {}
     });
+    $('pro-trial')?.addEventListener('click', async () => {
+      const el = $('pro-trial-msg');
+      const r = await window.prefs.acctCall({ path: '/api/trial', body: {}, token: '' });
+      if (r && r.status === 200) {
+        if (el) el.textContent = lang === 'ar' ? 'الفترة التجريبية اشتغلت — استمتع ببرو' : 'Your free trial is live';
+        const token = (r.body && r.body.token) || '';
+        if (token) window.prefs.setFeatures({ acctToken: token });
+      } else if (el) {
+        el.textContent = (r && r.body && r.body.error) || t('Could not reach the service.');
+      }
+    });
     $('pro-redeem')?.addEventListener('click', async () => {
       const email = ($('pro-email').value || '').trim();
       const code = ($('pro-code').value || '').trim();
@@ -177,6 +190,8 @@
   function say(text) { const el = $('pro-msg'); if (el) el.textContent = text || ''; }
 
   async function load() {
+    // install counter: one ping per device, the site shows the total
+    try { await window.prefs.acctCall({ path: '/api/install', body: {}, token: '' }); } catch {}
     const r = await window.prefs.acctCall({ path: '/api/plans', body: null, token: '' });
     plans = (r && r.body && r.body.plans) || [];
     render();
