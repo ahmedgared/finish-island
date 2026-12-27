@@ -1,3 +1,15 @@
+## 3.6.18 — نسخة مستقرة / stable
+
+**إصلاح تسليم الستريم للصفحة.** في 3.6.17 البرنامج بقى يجيب صوت المحطة فعلًا — اللوج بيبين المحطات بترد 200 ومئات الكيلوبايت بتوصل، وسورة من ملف اشتغلت — بس البث المباشر ما بدأش: جسم بلا طول وبلا تقطيع (chunked) المشغّل بيضل يخزّنه بدل ما يشغّله. دلوقتي الستريم بيتبعت مقطّعًا بصيغة HTTP القياسية للبث.
+
+---
+
+## 3.6.18 — stable
+
+**The stream handover to the page, fixed.** In 3.6.17 the app really fetched the stations' audio — the log shows stations answering 200 with hundreds of kilobytes arriving, and a surah file playing — but the live stream never started: a body with neither a length nor chunking is one the player keeps buffering instead of playing. The stream is now sent chunked, HTTP's standard framing for a live body.
+
+---
+
 ## 3.6.17 — نسخة مستقرة / stable
 
 **الراديو بقى يتشغّل من جوّه البرنامج نفسه.** القائمة الجديدة في 3.6.16 كانت صح والروابط شغالة، بس الصفحة اللي بتشغّل الصوت ما وصلّهاش أي صوت على جهاز صاحب البرنامج: نص المحطات اترفضت من سياسة أمان الصفحة (CSP) قبل ما تبدأ، والباقي وقف على «Reconnecting» من غير ما يوصل بايت واحد. دلوقتي البرنامج نفسه بيجيب الستريم من المحطة ويسلّمه للصفحة على عنوان محلي (127.0.0.1)، فلا سياسة الصفحة ولا شبكة المتصفح المدمج في الطريق. واتضافت مضيفات المحطات الجديدة لسياسة الصفحة كمان، واتنقل القراء من خادم qurango الاحتياطي للأساسي (ما عدا محطتين الأساسي بيرد عليهم بخطأ).

@@ -248,13 +248,22 @@ fn serve_stream(mut sock: std::net::TcpStream) {
                 return false;
             }
             head_sent.set(
-                sock.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: {ct}\r\nCache-Control: no-store\r\nAccept-Ranges: none\r\nConnection: close\r\n\r\n").as_bytes())
+                sock.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: {ct}\r\nCache-Control: no-store\r\nAccept-Ranges: none\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n").as_bytes())
                     .is_ok(),
             );
             head_sent.get()
         },
-        &mut |chunk| body_sock.write_all(chunk).is_ok(),
+        // (3.6.18) chunked framing, not a close-delimited body: the page received the bytes
+        // (hundreds of KB in the log) and still never started, while a surah file with a
+        // Content-Length played at once. An endless body with neither length nor chunks is
+        // one the media stack keeps buffering instead of playing.
+        &mut |chunk| {
+            body_sock.write_all(format!("{:x}\r\n", chunk.len()).as_bytes()).is_ok()
+                && body_sock.write_all(chunk).is_ok()
+                && body_sock.write_all(b"\r\n").is_ok()
+        },
     );
+    let _ = sock.write_all(b"0\r\n\r\n");
     match result {
         Ok(bytes) => nova_core::log::info(&format!("[radio] the stream ended after {bytes} bytes: {url}")),
         Err(e) => {
