@@ -41,14 +41,20 @@ fn builtin_bundle(id: &str) -> Option<&'static str> {
 /// address answers with a plain-http redirect (radiojar's two live stations) cannot be played by
 /// the app's page at all, so it is dropped rather than offered and left to fail.
 const LIVE: &[(&str, &str, &str)] = &[
-    // (3.6.13) a file, not a stream: it plays or it fails in two seconds, and it tells us whether the
-    // page's own audio works at all before any station is blamed
-    ("file-fatiha", "سورة الفاتحة — إبراهيم الأخضر", "https://cdn.mp3quran.net/audio/ibrahim-akhdar/r1/001.mp3"),
-    ("live-maher", "بث مباشر: ماهر المعيقلي", "https://backup.qurango.net/radio/maher"),
-    ("live-alakdar", "بث مباشر: إبراهيم الأخضر", "https://backup.qurango.net/radio/ibrahim_alakdar"),
-    ("live-ajmy", "بث مباشر: أحمد العجمي", "https://backup.qurango.net/radio/ahmad_alajmy"),
-    ("live-shakhashero", "بث مباشر: ماهر شخاشيرو", "https://backup.qurango.net/radio/maher_shakhashero"),
-    ("live-tablaway", "بث مباشر: محمد الطبلاوي", "https://backup.qurango.net/radio/mohammad_altablaway"),
+    // (3.6.14) Egyptian and Arabic stations, each one requested from its own server before it was
+    // added: 200, an audio content type, audio arriving, and no redirect that leaves https. The two
+    // radiojar live stations and everything on nrpstream failed that check and are not here.
+    ("live-quran-cairo", "إذاعة القرآن الكريم من القاهرة", "https://radio.xecod.com/station/quran-cairo"),
+    ("live-nogoum", "نجوم إف إم", "https://stream.zeno.fm/qb1zvsykm98uv"),
+    ("live-hits", "راديو هيتس ٨٨.٢", "https://radiohits882.radioca.st/;"),
+    ("live-arabmix", "عرب ميكس", "https://stream.zeno.fm/na3vpvn10qruv"),
+    ("live-9090", "راديو ٩٠٩٠", "https://9090streaming.mobtada.com/9090FMEGYPT"),
+    ("live-sotak", "راديو صوتك", "https://radio.radiosotak.com/sotak_128"),
+    ("live-awwab", "إذاعة أوّاب القاهرة", "https://awwabradio.com/cairo"),
+    ("live-afasy", "إذاعة مشاري العفاسي", "https://radio.xecod.com/station/alafasi"),
+    ("live-wayak", "راديو وياك", "https://work.radiowayak.org/listen/live/live.mp3"),
+    ("live-gowaya", "راديو جوّايا", "https://radio.gowayaband.com/live.mp3"),
+    ("live-nogoum-cairo", "نجوم القاهرة", "https://stream.zeno.fm/z803g250uchvv"),
 ];
 
 /// A radio plugin's stations as the app offers them: the checked live ones first, then the bundle's
@@ -304,7 +310,32 @@ impl Plugins {
         let me = Arc::new(Plugins { ctx, st: Mutex::new(st) });
         me.load_installed();
         me.builtins();
+        me.radio_migration();
         me
+    }
+
+    /// (3.6.14) One time: the radio opens on the first of the new stations. The station he had saved
+    /// was one of the old streams that would not play, and an update that leaves it selected looks
+    /// exactly like no fix at all.
+    fn radio_migration(&self) {
+        let mut save = false;
+        {
+            let mut st = self.st.lock().unwrap();
+            let entry = st.state.entry(RADIO_ID.to_string()).or_insert_with(|| json!({ "enabled": true, "settings": {} }));
+            let Some(obj) = entry.as_object_mut() else { return };
+            let settings = obj.entry("settings").or_insert_with(|| json!({}));
+            let Some(s) = settings.as_object_mut() else { return };
+            if s.get("stationsVersion").and_then(Value::as_str) != Some(env!("CARGO_PKG_VERSION")) {
+                s.insert("station".into(), json!(LIVE[0].0));
+                s.insert("stationsVersion".into(), json!(env!("CARGO_PKG_VERSION")));
+                save = true;
+            }
+        }
+        if save {
+            let state = Value::Object(self.st.lock().unwrap().state.clone());
+            let _ = self.ctx.store().save("plugins.json", &state);
+            nova_core::log::info("[radio] the station is set to the new list's first one");
+        }
     }
 
     fn dir(&self) -> PathBuf {

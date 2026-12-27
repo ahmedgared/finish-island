@@ -1,3 +1,27 @@
+## 3.6.14 — نسخة مستقرة / stable
+
+**قائمة المحطات بقت مصرية وعربية، وكل محطة فيها اتجرّبت بنفسها قبل ما تتحط.** المحطات القديمة اللي كانت بترد بتحويل لرابط غير آمن اتشالت، والباقي اتجرّب واحدة واحدة من السيرفر: رد ٢٠٠، النوع صوت، والصوت وصل فعلاً، ومن غير أي تحويل لرابط غير آمن.
+
+**اللي في أول القائمة:** إذاعة القرآن الكريم من القاهرة، نجوم إف إم، راديو هيتس ٨٨.٢، عرب ميكس، راديو ٩٠٩٠، راديو صوتك، إذاعة أوّاب القاهرة، إذاعة مشاري العفاسي، راديو وياك، راديو جوّايا، ونجوم القاهرة. اللي فشل في الاختبار (زي نايل إف إم على سيرفرها الحالي) اتشال ومش موجود.
+
+**والراديو بيفتح على أول محطة في القائمة الجديدة** — المحطة القديمة اللي كانت متسجلة عندك بتتغيّر مرة واحدة مع التحديث، وبعد كده اختيارك هو اللي بيفضل.
+
+**ولو لسه مفيش صوت:** سطر `[radio] playing vol=… url=…` في `%APPDATA%\dynamic-nova\nova.log` بيقول إذا كان البرنامج شغّل فعلاً ولا لأ.
+
+---
+
+## 3.6.14 — stable
+
+**The station list is Egyptian and Arabic now, and every station in it was requested from its own server before it went in.** The old stations that answered with an insecure redirect are gone; the rest were checked one by one: 200, an audio content type, audio that actually arrived, and no redirect that leaves https.
+
+**At the top of the list:** the Quran Radio of Cairo, Nogoum FM, Radio Hits 88.2, Arab Mix, Radio 9090, Radio Sotak, Awwab Cairo, Mishary al-Afasy, Radiowayak, Gowaya and Nogoum Cairo. Whatever failed the check (Nile FM on its current server, for one) is not in the list.
+
+**And the radio opens on the first station of the new list** — the old station saved on your PC is changed once by the update, and after that your own choice stays.
+
+**If there is still no sound:** the `[radio] playing vol=… url=…` line in `%APPDATA%\dynamic-nova\nova.log` says whether the app actually played it.
+
+---
+
 ## 3.6.13 — نسخة مستقرة / stable
 
 **أول حاجة في الراديو بقت ملف، مش بث.** سورة الفاتحة بصوت إبراهيم الأخضر، ملف mp3 عادي من سيرفر mp3quran. الملف بيشتغل أو بيفشل في ثانيتين، فبقينا نعرف نفصل بين حاجتين: لو الملف شغال والبث لأ، المشكلة في البث أو الشبكة؛ ولو الملف نفسه مش شغال، المشكلة في صوت البرنامج أو الجهاز، ومهما غيّرنا المحطات مش هتشتغل.
