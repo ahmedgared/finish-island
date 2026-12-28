@@ -61,3 +61,30 @@ button.primary, .btn-primary { background: linear-gradient(180deg, #f2bc6b, #e8a
 input, select, textarea { background: #16223a; border: 1px solid rgba(246, 241, 231, .14); color: #f6f1e7; }
 input:focus, select:focus, textarea:focus { border-color: #e8a94e; outline: none; }
 a { color: #e8a94e; }
+
+/* The three shapes in Settings too. */
+body[data-theme="fi-ivory"] {
+  --bg: #f7f4ee; --side: #f1ece1; --surface: #fffdf8; --surface-2: #f3efe4;
+  --stroke: rgba(95, 127, 87, .3); --text-1: #2e2a26;
+  --text-2: rgba(46, 42, 38, .72); --text-3: rgba(46, 42, 38, .5);
+  --accent: #5f7f57; --accent-2: #7d9b76; --green: #5f7f57;
+  background: linear-gradient(180deg, #faf7f0, #f4f0e6);
+}
+body[data-theme="fi-ivory"] .titlebar, body[data-theme="fi-ivory"] .sections { background: #f1ece1; }
+body[data-theme="fi-ivory"] .topbar { background: #fffdf8; }
+body[data-theme="fi-ivory"] .brand b, body[data-theme="fi-ivory"] .page h1 { color: #2e2a26; }
+body[data-theme="fi-ivory"] .group, body[data-theme="fi-ivory"] .card { background: #fffdf8; border-color: rgba(95,127,87,.18); }
+body[data-theme="fi-ivory"] .search, body[data-theme="fi-ivory"] .langseg, body[data-theme="fi-ivory"] .tabs, body[data-theme="fi-ivory"] .seg { background: #efe9db; }
+body[data-theme="fi-ivory"] .search input { color: #2e2a26; }
+body[data-theme="fi-ivory"] input, body[data-theme="fi-ivory"] select, body[data-theme="fi-ivory"] textarea { background: #fffdf8; color: #2e2a26; border-color: rgba(95,127,87,.3); }
+body[data-theme="fi-ivory"] .sec.on, body[data-theme="fi-ivory"] .langseg button[aria-checked="true"], body[data-theme="fi-ivory"] .tabs button[aria-selected="true"] { background: linear-gradient(180deg, #7d9b76, #5f7f57); color: #fff; }
+body[data-theme="fi-emerald"] {
+  --bg: #050a08; --side: #07100c; --surface: #0a1510; --surface-2: #0e1d16;
+  --stroke: rgba(46, 230, 168, .35); --text-1: #eafff6;
+  --text-2: rgba(234, 255, 246, .72); --text-3: rgba(234, 255, 246, .5);
+  --accent: #2ee6a8; --accent-2: #5ff2c0; --green: #2ee6a8;
+  background: linear-gradient(180deg, #07100c, #040806);
+}
+body[data-theme="fi-emerald"] .titlebar, body[data-theme="fi-emerald"] .sections { background: #07100c; }
+body[data-theme="fi-emerald"] .topbar, body[data-theme="fi-emerald"] .group, body[data-theme="fi-emerald"] .card { background: #0a1510; }
+body[data-theme="fi-emerald"] .sec.on, body[data-theme="fi-emerald"] .langseg button[aria-checked="true"], body[data-theme="fi-emerald"] .tabs button[aria-selected="true"] { background: linear-gradient(180deg, #5ff2c0, #2ee6a8); color: #04120c; }

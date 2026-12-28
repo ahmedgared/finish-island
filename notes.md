@@ -1,3 +1,15 @@
+## 3.6.44 — نسخة مستقرة / stable
+
+**التلات أشكال كلهم في البرنامج.** كحلي ليلي ودهبي، عاجي نهاري وأخضر حكيم، أسود فحمي وزمردي متوهج. اختار من الإعدادات › المظاهر وجرّب بنفسك، والشكل بيطبق على الجزيرة والإعدادات مع بعض.
+
+---
+
+## 3.6.44 — stable
+
+**All three shapes in the app.** Midnight navy and amber, ivory daytime sage, charcoal emerald glow. Pick from Settings › Appearances and try them yourself; the shape applies to island and settings together.
+
+---
+
 ## 3.6.43 — نسخة مستقرة / stable
 
 **إصلاح شكل الإعدادات.** النسخة اللي فاتت خلطت الهوية الجديدة مع القديمة فالنص بقى مش مقروء. دلوقتي الإعدادات كلها كحلي ليلي ودهبي، والنص واضح في كل صفحة.

@@ -76,3 +76,31 @@ button.primary, .btn-primary { background: linear-gradient(180deg, #f2bc6b, var(
 input, select, textarea { background: rgba(246, 241, 231, .06); border: 1px solid var(--fi-card-line); color: var(--fi-ink); }
 input:focus, select:focus, textarea:focus { border-color: var(--fi-gold); outline: none; }
 a { color: var(--fi-gold); }
+
+/* The three shapes he can try: same layout, three identities. */
+body[data-theme="fi-ivory"] {
+  --fi-bg: linear-gradient(180deg, rgba(250, 247, 240, .98), rgba(243, 238, 226, .98));
+  --fi-gold: #5f7f57;
+  --fi-gold-soft: rgba(95, 127, 87, .14);
+  --fi-line: rgba(95, 127, 87, .35);
+  --fi-ink: #2e2a26;
+  --fi-soft: rgba(46, 42, 38, .72);
+  --fi-faint: rgba(46, 42, 38, .5);
+  --fi-card: rgba(255, 253, 248, .85);
+  --fi-card-line: rgba(95, 127, 87, .18);
+}
+body[data-theme="fi-ivory"] .topbar .tab.active { color: #fff; }
+body[data-theme="fi-ivory"] .topbar .seg-thumb { background: linear-gradient(180deg, #7d9b76, #5f7f57); }
+body[data-theme="fi-emerald"] {
+  --fi-bg: linear-gradient(180deg, rgba(8, 14, 12, .98), rgba(4, 8, 7, .99));
+  --fi-gold: #2ee6a8;
+  --fi-gold-soft: rgba(46, 230, 168, .13);
+  --fi-line: rgba(46, 230, 168, .4);
+  --fi-ink: #eafff6;
+  --fi-soft: rgba(234, 255, 246, .7);
+  --fi-faint: rgba(234, 255, 246, .46);
+  --fi-card: rgba(234, 255, 246, .04);
+  --fi-card-line: rgba(46, 230, 168, .16);
+}
+body[data-theme="fi-emerald"] .topbar .tab.active { color: #04120c; }
+body[data-theme="fi-emerald"] .topbar .seg-thumb { background: linear-gradient(180deg, #5ff2c0, #2ee6a8); box-shadow: 0 4px 16px rgba(46, 230, 168, .45); }

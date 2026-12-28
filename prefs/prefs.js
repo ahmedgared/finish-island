@@ -41,35 +41,9 @@ function nope(el) {
 
 // ---- themes: a gallery of live previews (colors from ../themes.css) ----
 const THEMES = [
-  ['original', 'Original', 'Liquid glass'],
-  ['bakka', 'Bakka', 'Deep green and gold'],
-  ['outline', 'Outline', 'Glass with a clean line'],
-  ['midnight', 'Midnight', 'Pure black'],
-  ['forest', 'Forest', 'Pine green'],
-  ['snow', 'Snow', 'Winter glass'],
-  ['cat', 'Cat', 'Little ears, paws for eyes'],
-  ['galaxy', 'Galaxy', 'Violet sky and stars'],
-  ['aurora', 'Aurora', 'Northern lights'],
-  ['ocean', 'Ocean', 'Deep blue waves'],
-  ['nody', 'Nody', 'Sakura pink, flowers for eyes'],
-  ['lava', 'Lava', 'Glowing embers'],
-  ['retro', 'Retro', 'Pixel green'],
-  ['graphite', 'Graphite', 'Light grey, iOS blue'],
-  ['porcelain', 'Porcelain', 'Warm paper, brass'],
-  ['ink', 'Ink', 'Deep navy, square corners'],
-  ['ember', 'Ember', 'Warm dark, amber'],
-  ['mint', 'Mint', 'Deep teal, green'],
-  ['glass', 'Liquid Glass', 'Clear glass over your desktop'],
-  ['lg2222', 'Liquid Glass 2222', 'Refracted glass, the snippet'],
-  ['lg33', 'Liquid Glass 33', 'Liquid glass, his own numbers'],
-  ['madina', 'Madina', 'Deep teal, sand gold'],
-  ['fajr', 'Fajr', 'Dawn over the city'],
-  ['sahra', 'Sahra', 'Desert night, clay'],
-  ['zamrud', 'Zamrud', 'Emerald, mint light'],
-  ['qahwa', 'Qahwa', 'Dark coffee, cream'],
-  ['layl', 'Layl', 'Indigo night, crescent'],
-  ['ward', 'Ward', 'Deep rose'],
-  ['cr7', 'CR7', 'Cristiano Ronaldo'],
+  ['fi-navy', 'كحلي ليلي', 'كحلي غامق ودهبي كهرماني'],
+  ['fi-ivory', 'عاجي نهاري', 'عاجي دافئ وأخضر حكيم'],
+  ['fi-emerald', 'أسود زمردي', 'أسود فحمي وزجاج زمردي متوهج'],
 ];
 const GLASS_THEMES = ['original', 'outline', 'snow', 'glass', 'lg2222', 'lg33'];
 $('#themes').innerHTML = THEMES.map(([id, name, desc]) => `
