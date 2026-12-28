@@ -1,27 +1,63 @@
-/* (3.6.42) Settings from zero: midnight navy + amber gold, one identity. */
-:root, body[data-theme] {
+/* (3.6.43) Settings from zero, fixed properly: midnight navy + amber gold.
+   3.6.42 set the wrong variable names, so the old ivory skin showed through
+   with white text on it — unreadable. This sheet overrides the ivory skin
+   selector by selector, same names, loaded last. */
+body, body[data-theme] {
   --bg: #0a1120;
+  --side: #0d1628;
   --surface: #101a2e;
   --surface-2: #16223a;
-  --ink: #f6f1e7;
-  --soft: rgba(246, 241, 231, .68);
-  --faint: rgba(246, 241, 231, .44);
+  --stroke: rgba(232, 169, 78, .26);
+  --text-1: #f6f1e7;
+  --text-2: rgba(246, 241, 231, .72);
+  --text-3: rgba(246, 241, 231, .5);
   --accent: #e8a94e;
-  --line: rgba(232, 169, 78, .22);
+  --accent-2: #f2bc6b;
+  --green: #e8a94e;
+  background: linear-gradient(180deg, #0d1628, #080f1e);
+  color: var(--text-1);
 }
-body { background: linear-gradient(180deg, #0d1628, #080f1e); color: var(--ink); }
-.titlebar, .topbar { background: rgba(16, 26, 46, .85); border-bottom: 1px solid var(--line); }
-.sections .sec { color: var(--soft); border-radius: 14px; }
-.sections .sec:hover { background: rgba(246, 241, 231, .06); color: var(--ink); }
-.sections .sec.active, .sections .sec[aria-selected="true"] {
-  background: linear-gradient(180deg, #f2bc6b, #e8a94e); color: #1a1206; font-weight: 700;
+.titlebar { background: #0d1628; border-bottom: 1px solid rgba(232, 169, 78, .2); }
+.brand b { color: #f6f1e7; }
+.logo i { background: #101a2e; }
+.win-btns button { color: var(--text-2); }
+.win-btns button:hover { background: rgba(232, 169, 78, .16); color: #f6f1e7; }
+.win-btns .close:hover { background: #c42b1c; color: #fff; }
+.topbar { background: #101a2e; border-bottom: 1px solid rgba(232, 169, 78, .18); }
+.search { background: #16223a; border: 1px solid rgba(246, 241, 231, .14); color: var(--text-3); }
+.search input { color: #f6f1e7; }
+.search:focus-within { box-shadow: 0 0 0 2px rgba(232, 169, 78, .4); }
+.langseg { background: #16223a; border: 1px solid rgba(246, 241, 231, .12); }
+.langseg button { color: var(--text-2); }
+.langseg button[aria-checked="true"] { background: linear-gradient(180deg, #f2bc6b, #e8a94e); color: #1a1206; }
+.tabs { background: #16223a; border: 1px solid rgba(246, 241, 231, .12); }
+.tabs button { color: var(--text-2); }
+.tabs button[aria-selected="true"] { background: linear-gradient(180deg, #f2bc6b, #e8a94e); color: #1a1206; }
+.topbar .ver { color: var(--text-3); }
+.sections { background: #0d1628; }
+.sec { color: var(--text-2); }
+.sec:hover { background: rgba(232, 169, 78, .12); color: #f6f1e7; }
+.sec.on { background: linear-gradient(180deg, #f2bc6b, #e8a94e); color: #1a1206; font-weight: 700; }
+.sec.on svg { color: #1a1206; }
+.content { background: transparent; }
+.page h1 { color: #f6f1e7; }
+.page h2 { color: #e8a94e; }
+.page > p.lead { color: var(--text-2); }
+.group, .card, .pro-group, .un-panel {
+  background: #101a2e;
+  border: 1px solid rgba(246, 241, 231, .09);
+  color: var(--text-1);
 }
-.card, .panel, .group { background: var(--surface); border: 1px solid rgba(246, 241, 231, .08); border-radius: 18px; }
-.row { border-bottom: 1px solid rgba(246, 241, 231, .06); }
-.chip { background: rgba(246, 241, 231, .05); border: 1px solid rgba(246, 241, 231, .1); color: var(--soft); }
-.chip:has(input:checked) { background: rgba(232, 169, 78, .18); border-color: var(--accent); color: var(--accent); }
+.row + .row { border-top: 1px solid rgba(246, 241, 231, .07); }
+.txt small, .row small { color: var(--text-3); }
+.sw { background: rgba(246, 241, 231, .18); }
+.sw:checked { background: #e8a94e; box-shadow: 0 4px 12px rgba(232, 169, 78, .45); }
+.seg { background: #16223a; box-shadow: inset 0 0 0 1px rgba(246, 241, 231, .12); }
+.seg button { color: var(--text-2); }
+.seg button[aria-selected="true"], .seg button.on { background: linear-gradient(180deg, #f2bc6b, #e8a94e); color: #1a1206; }
+.chip { background: rgba(246, 241, 231, .05); border: 1px solid rgba(246, 241, 231, .12); color: var(--text-2); }
+.chip:has(input:checked) { background: rgba(232, 169, 78, .18); border-color: #e8a94e; color: #e8a94e; }
 button.primary, .btn-primary { background: linear-gradient(180deg, #f2bc6b, #e8a94e); color: #1a1206; border: none; }
-input, select, textarea { background: rgba(246, 241, 231, .06); border: 1px solid rgba(246, 241, 231, .12); color: var(--ink); }
-input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; }
-.tb-switch input:checked + .track, .switch input:checked + .track { background: #e8a94e; }
-a { color: var(--accent); }
+input, select, textarea { background: #16223a; border: 1px solid rgba(246, 241, 231, .14); color: #f6f1e7; }
+input:focus, select:focus, textarea:focus { border-color: #e8a94e; outline: none; }
+a { color: #e8a94e; }
