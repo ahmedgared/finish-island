@@ -109,7 +109,7 @@
   // not named here never gets a tab however present it is in the document. That is why the import
   // button was unreachable even after the removal above was taken out.
   // (3.6.8) the Dock page is gone with the dock itself; the code below stays for the later pass
-  const ORDER = ['general', 'island', 'themes-page', 'faith', 'alerts', 'games', 'connections', 'plugins', 'pro-page', 'about'];
+  const ORDER = ['general', 'island', 'faith', 'alerts', 'games', 'connections', 'plugins', 'pro-page', 'about'];
 
   const labelOf = (p) => (p.querySelector('h1')?.textContent || p.id).trim();
 

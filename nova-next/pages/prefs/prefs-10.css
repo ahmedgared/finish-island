@@ -1,0 +1,27 @@
+/* (3.6.42) Settings from zero: midnight navy + amber gold, one identity. */
+:root, body[data-theme] {
+  --bg: #0a1120;
+  --surface: #101a2e;
+  --surface-2: #16223a;
+  --ink: #f6f1e7;
+  --soft: rgba(246, 241, 231, .68);
+  --faint: rgba(246, 241, 231, .44);
+  --accent: #e8a94e;
+  --line: rgba(232, 169, 78, .22);
+}
+body { background: linear-gradient(180deg, #0d1628, #080f1e); color: var(--ink); }
+.titlebar, .topbar { background: rgba(16, 26, 46, .85); border-bottom: 1px solid var(--line); }
+.sections .sec { color: var(--soft); border-radius: 14px; }
+.sections .sec:hover { background: rgba(246, 241, 231, .06); color: var(--ink); }
+.sections .sec.active, .sections .sec[aria-selected="true"] {
+  background: linear-gradient(180deg, #f2bc6b, #e8a94e); color: #1a1206; font-weight: 700;
+}
+.card, .panel, .group { background: var(--surface); border: 1px solid rgba(246, 241, 231, .08); border-radius: 18px; }
+.row { border-bottom: 1px solid rgba(246, 241, 231, .06); }
+.chip { background: rgba(246, 241, 231, .05); border: 1px solid rgba(246, 241, 231, .1); color: var(--soft); }
+.chip:has(input:checked) { background: rgba(232, 169, 78, .18); border-color: var(--accent); color: var(--accent); }
+button.primary, .btn-primary { background: linear-gradient(180deg, #f2bc6b, #e8a94e); color: #1a1206; border: none; }
+input, select, textarea { background: rgba(246, 241, 231, .06); border: 1px solid rgba(246, 241, 231, .12); color: var(--ink); }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; }
+.tb-switch input:checked + .track, .switch input:checked + .track { background: #e8a94e; }
+a { color: var(--accent); }

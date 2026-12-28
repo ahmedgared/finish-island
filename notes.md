@@ -1,3 +1,15 @@
+## 3.6.42 — نسخة مستقرة / stable
+
+**البرنامج من الصفر.** هوية واحدة جديدة: كحلي ليلي غامق ودهبي كهرماني وزجاج هادي، في الجزيرة والحبة الصغيرة والإعدادات والصلاة والراديو والأذكار. الثيمات اتشالت، البرنامج بقى بشكل واحد متناسق.
+
+---
+
+## 3.6.42 — stable
+
+**The app from zero.** One new identity: deep midnight navy, warm amber gold, calm glass — island, compact pill, settings, prayer, radio and dhikr. Themes are gone; the app has one harmonious look.
+
+---
+
 ## 3.6.41 — نسخة مستقرة / stable
 
 **الثيم المختار بيظهر في كل حالات الجزيرة**، بما فيها الحبة الصغيرة اللي فيها سرعة النت. قبل كده لون التصميم كان بيغطي صورة الثيم هناك.

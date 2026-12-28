@@ -1,0 +1,78 @@
+/* (3.6.42) Finish Island from zero: one identity, no themes.
+   Deep midnight navy glass, warm amber gold, ivory ink. Every surface,
+   every state — compact pill, expanded island, cards, tabs, prayer,
+   radio, dhikr — speaks the same language. */
+:root, body[data-theme] {
+  --fi-bg: linear-gradient(180deg, rgba(16, 26, 46, .97), rgba(9, 15, 30, .98));
+  --fi-gold: #e8a94e;
+  --fi-gold-soft: rgba(232, 169, 78, .16);
+  --fi-line: rgba(232, 169, 78, .28);
+  --fi-ink: #f6f1e7;
+  --fi-soft: rgba(246, 241, 231, .68);
+  --fi-faint: rgba(246, 241, 231, .44);
+  --fi-card: rgba(246, 241, 231, .05);
+  --fi-card-line: rgba(246, 241, 231, .09);
+}
+#island {
+  --text-1: var(--fi-ink);
+  --text-2: var(--fi-soft);
+  --text-3: var(--fi-faint);
+  --fill-1: rgba(246, 241, 231, .06);
+  --fill-2: rgba(246, 241, 231, .10);
+  --fill-3: rgba(246, 241, 231, .16);
+  --accent: var(--fi-gold);
+  color: var(--fi-ink);
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+body[data-theme] #island .clip, #island .clip {
+  background: var(--fi-bg);
+  border: 1px solid var(--fi-line);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(246, 241, 231, .08);
+}
+body[data-theme] .clip::after { background: radial-gradient(80% 160% at 50% -60%, rgba(232, 169, 78, .14), transparent 70%); }
+body[data-theme] .sheen { box-shadow: inset 0 0 0 1px var(--fi-line); }
+
+/* top bar */
+.topbar .seg { background: rgba(246, 241, 231, .05); border: 1px solid var(--fi-card-line); }
+.topbar .tab { color: var(--fi-soft); }
+.topbar .tab:hover { color: var(--fi-ink); background: rgba(246, 241, 231, .06); }
+.topbar .tab.active { color: #1a1206; }
+.topbar .seg-thumb { background: linear-gradient(180deg, #f2bc6b, var(--fi-gold)); box-shadow: 0 4px 14px rgba(232, 169, 78, .35); }
+.topbar .chip { background: var(--fi-card); border: 1px solid var(--fi-card-line); color: var(--fi-ink); }
+.topbar .gear { color: var(--fi-soft); }
+.topbar .gear:hover { color: var(--fi-gold); background: var(--fi-gold-soft); }
+.clock-time b { color: var(--fi-ink); }
+.clock-time span { color: var(--fi-faint); }
+
+/* generic cards and rows */
+.view .card, .pr-row, .shelf-card, .app-tile, .dl-row, .notif-row {
+  background: var(--fi-card);
+  border: 1px solid var(--fi-card-line);
+  border-radius: 16px;
+}
+
+/* prayer */
+.pr-chips { background: rgba(246, 241, 231, .05); border: 1px solid var(--fi-card-line); }
+.pr-chip { color: var(--fi-soft); }
+.pr-chip.active, .pr-chip[aria-selected="true"] { background: linear-gradient(180deg, #f2bc6b, var(--fi-gold)); color: #1a1206; }
+#pr-next-name { color: var(--fi-gold); }
+#pr-count { color: var(--fi-ink); }
+.pr-row.next { background: var(--fi-gold-soft); border-color: var(--fi-line); }
+.pr-row.next .pr-name, .pr-row.next .pr-time { color: var(--fi-gold); }
+.pr-row.past { opacity: .45; }
+.pr-foot { color: var(--fi-faint); }
+
+/* radio */
+.radio-station, .station-row { background: var(--fi-card); border: 1px solid var(--fi-card-line); border-radius: 14px; }
+.radio-station.active, .station-row.active { background: var(--fi-gold-soft); border-color: var(--fi-line); color: var(--fi-gold); }
+.eq i { background: var(--fi-gold); }
+
+/* dhikr */
+.dhikr-ring { background: conic-gradient(var(--fi-gold) calc(var(--p, 0) * 1%), rgba(246, 241, 231, .08) 0); }
+.dhikr-count { color: var(--fi-gold); }
+
+/* buttons and inputs */
+button.primary, .btn-primary { background: linear-gradient(180deg, #f2bc6b, var(--fi-gold)); color: #1a1206; border: none; }
+input, select, textarea { background: rgba(246, 241, 231, .06); border: 1px solid var(--fi-card-line); color: var(--fi-ink); }
+input:focus, select:focus, textarea:focus { border-color: var(--fi-gold); outline: none; }
+a { color: var(--fi-gold); }
