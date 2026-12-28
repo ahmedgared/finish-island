@@ -104,3 +104,33 @@ body[data-theme="fi-emerald"] {
 }
 body[data-theme="fi-emerald"] .topbar .tab.active { color: #04120c; }
 body[data-theme="fi-emerald"] .topbar .seg-thumb { background: linear-gradient(180deg, #5ff2c0, #2ee6a8); box-shadow: 0 4px 16px rgba(46, 230, 168, .45); }
+
+/* (3.6.45) Prayer times readable: solid cards, clear ink, nothing cut off. */
+.pr-list { gap: 10px; padding-bottom: 6px; }
+#island .pr-row {
+  background: var(--fi-card) !important;
+  border: 1px solid var(--fi-card-line) !important;
+  border-radius: 16px;
+  min-height: 88px;
+  padding: 14px 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; text-align: center; overflow: visible;
+}
+#island .pr-row b { color: var(--fi-soft) !important; font-size: 14px; font-weight: 700; }
+#island .pr-row span { color: var(--fi-ink) !important; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#island .pr-row.past { opacity: .5; }
+#island .pr-row.next {
+  background: var(--fi-gold-soft) !important;
+  border-color: var(--fi-line) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .35);
+}
+#island .pr-row.next b, #island .pr-row.next span { color: var(--fi-gold) !important; }
+.pr-eta { color: var(--fi-soft) !important; }
+.pr-eta #pr-next-name { color: var(--fi-gold) !important; font-weight: 800; }
+.pr-eta #pr-count { color: var(--fi-ink) !important; font-weight: 800; }
+.pr-chip { color: var(--fi-soft) !important; }
+.pr-chip.on { background: var(--fi-gold) !important; color: #1a1206 !important; }
+body[data-theme="fi-ivory"] .pr-chip.on { color: #fff !important; }
+body[data-theme="fi-emerald"] .pr-chip.on { color: #04120c !important; }
+.pr-foot { color: var(--fi-faint) !important; }
+.pr-bell { background: var(--fi-card) !important; border: 1px solid var(--fi-card-line) !important; color: var(--fi-ink) !important; }
