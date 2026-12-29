@@ -1,3 +1,15 @@
+## 3.6.46 — نسخة مستقرة / stable
+
+**الواجهة اتقلبت 360 درجة.** هوية برقوقية غروب ومرجاني، شريط التنقل بقى دوك عائم تحت، أشكال كبيرة وناعمة، والتلات أشكال لسه موجودين بألوانهم الجديدة.
+
+---
+
+## 3.6.46 — stable
+
+**The interface turned 360 degrees.** Sunset plum and coral identity, navigation as a floating dock at the bottom, big soft shapes, and the three shapes remain in their new colours.
+
+---
+
 ## 3.6.45 — نسخة مستقرة / stable
 
 **مواقيت الصلاة بقت واضحة.** كروت صلبة بلون الشكل المختار، نص مقروء، والصلاة الجاية مميزة، ومفيش حاجة مقصوصة.

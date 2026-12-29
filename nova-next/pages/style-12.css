@@ -1,0 +1,50 @@
+/* (3.6.46) 360-degree rebuild: sunset plum identity, dock at the bottom,
+   big soft shapes, prayer as a horizontal strip. Same app, new face. */
+:root, body[data-theme] {
+  --fi-bg: linear-gradient(160deg, rgba(43, 18, 48, .98), rgba(24, 10, 34, .99));
+  --fi-gold: #ff8a5c;
+  --fi-gold-soft: rgba(255, 138, 92, .16);
+  --fi-line: rgba(255, 138, 92, .35);
+  --fi-ink: #fff4ec;
+  --fi-soft: rgba(255, 244, 236, .72);
+  --fi-faint: rgba(255, 244, 236, .48);
+  --fi-card: rgba(255, 244, 236, .06);
+  --fi-card-line: rgba(255, 138, 92, .16);
+}
+body[data-theme="fi-ivory"] {
+  --fi-bg: linear-gradient(160deg, rgba(255, 248, 238, .99), rgba(250, 236, 220, .99));
+  --fi-gold: #d96f3c; --fi-gold-soft: rgba(217, 111, 60, .14); --fi-line: rgba(217, 111, 60, .4);
+  --fi-ink: #33241a; --fi-soft: rgba(51, 36, 26, .72); --fi-faint: rgba(51, 36, 26, .5);
+  --fi-card: rgba(255, 255, 255, .8); --fi-card-line: rgba(217, 111, 60, .2);
+}
+body[data-theme="fi-emerald"] {
+  --fi-bg: linear-gradient(160deg, rgba(6, 24, 20, .99), rgba(3, 12, 10, .99));
+  --fi-gold: #34e0b0; --fi-gold-soft: rgba(52, 224, 176, .14); --fi-line: rgba(52, 224, 176, .4);
+  --fi-ink: #eafff8; --fi-soft: rgba(234, 255, 248, .72); --fi-faint: rgba(234, 255, 248, .48);
+  --fi-card: rgba(234, 255, 248, .05); --fi-card-line: rgba(52, 224, 176, .18);
+}
+#island .clip { border-radius: 34px !important; }
+.l-expanded { flex-direction: column-reverse !important; padding: 14px 18px 12px !important; gap: 10px; }
+.topbar {
+  order: 2;
+  background: var(--fi-card);
+  border: 1px solid var(--fi-card-line);
+  border-radius: 999px;
+  padding: 6px 10px !important;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .35);
+}
+.topbar .seg { background: transparent; border: none; }
+.topbar .tab { border-radius: 999px; }
+.topbar .seg-thumb { background: linear-gradient(180deg, #ffa37a, var(--fi-gold)); border-radius: 999px; }
+.topbar .tab.active { color: #2a1206; }
+body[data-theme="fi-ivory"] .topbar .tab.active { color: #fff; }
+body[data-theme="fi-emerald"] .topbar .tab.active { color: #04120c; }
+.view { padding: 6px 4px 4px !important; }
+.view .card, .pr-row, .shelf-card, .app-tile, .dl-row, .notif-row { border-radius: 24px !important; }
+.pr-list { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+#island .pr-row { border-radius: 24px; min-height: 92px; }
+#island .pr-row.next { transform: scale(1.03); }
+.pr-chip.on { background: var(--fi-gold) !important; color: #2a1206 !important; }
+body[data-theme="fi-ivory"] .pr-chip.on { color: #fff !important; }
+body[data-theme="fi-emerald"] .pr-chip.on { color: #04120c !important; }
+button.primary, .btn-primary { background: linear-gradient(180deg, #ffa37a, var(--fi-gold)); color: #2a1206; border-radius: 999px; }
