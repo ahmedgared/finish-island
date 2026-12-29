@@ -1,3 +1,15 @@
+## 3.6.47 — نسخة مستقرة / stable
+
+**هوية جديدة نهائيًا.** أبيض نقي، خط عربي أسود عريض، أزرق كهربائي واحد. مفيش زجاج ولا كروت ولا تدرجات: مواقيت الصلاة قائمة سطر سطر، والإعدادات صفحة بيضا نضيفة.
+
+---
+
+## 3.6.47 — stable
+
+**A completely new identity.** Pure white, bold black Arabic type, one electric blue. No glass, no cards, no gradients: prayer times as a clean list, settings as a clean white page.
+
+---
+
 ## 3.6.46 — نسخة مستقرة / stable
 
 **الواجهة اتقلبت 360 درجة.** هوية برقوقية غروب ومرجاني، شريط التنقل بقى دوك عائم تحت، أشكال كبيرة وناعمة، والتلات أشكال لسه موجودين بألوانهم الجديدة.

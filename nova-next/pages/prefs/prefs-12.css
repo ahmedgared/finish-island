@@ -1,0 +1,40 @@
+/* (3.6.47) Settings, new identity: white, black type, electric blue. */
+body, body[data-theme] {
+  --bg: #ffffff; --side: #ffffff; --surface: #ffffff; --surface-2: #f4f6fb;
+  --stroke: rgba(10,10,10,.12); --text-1: #0a0a0a;
+  --text-2: rgba(10,10,10,.66); --text-3: rgba(10,10,10,.45);
+  --accent: #1447e6; --accent-2: #1447e6; --green: #1447e6;
+  background: #ffffff; color: #0a0a0a;
+}
+.titlebar { background: #fff; border-bottom: 1px solid rgba(10,10,10,.1); }
+.brand b { color: #0a0a0a; }
+.logo i { background: #f4f6fb; }
+.win-btns button { color: rgba(10,10,10,.6); }
+.win-btns button:hover { background: rgba(20,71,230,.08); color: #0a0a0a; }
+.topbar { background: #fff; border-bottom: 1px solid rgba(10,10,10,.1); }
+.search { background: #f4f6fb; border: 1px solid rgba(10,10,10,.12); color: rgba(10,10,10,.45); }
+.search input { color: #0a0a0a; }
+.langseg, .tabs, .seg { background: #f4f6fb; border: 1px solid rgba(10,10,10,.1); }
+.langseg button, .tabs button, .seg button { color: rgba(10,10,10,.6); }
+.langseg button[aria-checked="true"], .tabs button[aria-selected="true"], .seg button[aria-selected="true"], .seg button.on {
+  background: #1447e6; color: #fff;
+}
+.sections { background: #fff; border-inline-end: 1px solid rgba(10,10,10,.1); }
+.sec { color: rgba(10,10,10,.6); border-radius: 12px; }
+.sec:hover { background: rgba(20,71,230,.07); color: #0a0a0a; }
+.sec.on { background: rgba(20,71,230,.1); color: #1447e6; font-weight: 800; box-shadow: inset 3px 0 0 #1447e6; }
+.sec.on svg { color: #1447e6; }
+.page h1 { color: #0a0a0a; font-weight: 800; }
+.page h2 { color: #1447e6; }
+.page > p.lead { color: rgba(10,10,10,.66); }
+.group, .card, .pro-group, .un-panel { background: #fff; border: none; border-bottom: 1px solid rgba(10,10,10,.1); border-radius: 0; color: #0a0a0a; }
+.row + .row { border-top: 1px solid rgba(10,10,10,.08); }
+.txt small, .row small { color: rgba(10,10,10,.45); }
+.sw { background: rgba(10,10,10,.18); }
+.sw:checked { background: #1447e6; box-shadow: 0 4px 12px rgba(20,71,230,.35); }
+.chip { background: #f4f6fb; border: 1px solid rgba(10,10,10,.12); color: rgba(10,10,10,.66); }
+.chip:has(input:checked) { background: rgba(20,71,230,.1); border-color: #1447e6; color: #1447e6; }
+button.primary, .btn-primary { background: #1447e6; color: #fff; border: none; border-radius: 999px; }
+input, select, textarea { background: #fff; border: 1px solid rgba(10,10,10,.18); color: #0a0a0a; border-radius: 12px; }
+input:focus, select:focus, textarea:focus { border-color: #1447e6; outline: none; }
+a { color: #1447e6; }

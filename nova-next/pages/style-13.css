@@ -1,0 +1,75 @@
+/* (3.6.47) New identity, whole app: pure white, black Arabic type, one
+   electric blue. No glass, no gradients, no cards — thin lines, lists. */
+:root, body[data-theme] {
+  --fi-bg: #ffffff;
+  --fi-gold: #1447e6;
+  --fi-gold-soft: rgba(20, 71, 230, .08);
+  --fi-line: rgba(20, 71, 230, .35);
+  --fi-ink: #0a0a0a;
+  --fi-soft: rgba(10, 10, 10, .66);
+  --fi-faint: rgba(10, 10, 10, .45);
+  --fi-card: #ffffff;
+  --fi-card-line: rgba(10, 10, 10, .12);
+}
+#island {
+  --text-1: #0a0a0a; --text-2: rgba(10,10,10,.66); --text-3: rgba(10,10,10,.45);
+  --fill-1: rgba(10,10,10,.04); --fill-2: rgba(10,10,10,.07); --fill-3: rgba(10,10,10,.12);
+  --accent: #1447e6; color: #0a0a0a;
+}
+body[data-theme] #island .clip, #island .clip {
+  background: #ffffff !important;
+  border: 1px solid rgba(10, 10, 10, .14) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 24px 60px rgba(10, 10, 30, .18) !important;
+}
+body[data-theme] .clip::after { background: none !important; }
+body[data-theme] .sheen { box-shadow: none !important; }
+.l-expanded { flex-direction: column !important; padding: 12px 20px 16px !important; gap: 8px; }
+.topbar {
+  order: 0; background: transparent !important; border: none !important;
+  border-bottom: 1px solid rgba(10,10,10,.1) !important;
+  border-radius: 0 !important; box-shadow: none !important; padding: 4px 0 10px !important;
+}
+.topbar .seg { background: transparent; border: none; }
+.topbar .tab { color: rgba(10,10,10,.55) !important; border-radius: 999px; }
+.topbar .tab:hover { color: #0a0a0a !important; background: rgba(20,71,230,.07); }
+.topbar .tab.active { color: #1447e6 !important; font-weight: 800; }
+.topbar .seg-thumb { background: rgba(20,71,230,.1) !important; box-shadow: inset 0 0 0 1px rgba(20,71,230,.35); border-radius: 999px; }
+.topbar .chip { background: #fff; border: 1px solid rgba(10,10,10,.14); color: #0a0a0a; }
+.topbar .gear { color: rgba(10,10,10,.55); }
+.topbar .gear:hover { color: #1447e6; background: rgba(20,71,230,.07); }
+.clock-time b { color: #0a0a0a; } .clock-time span { color: rgba(10,10,10,.45); }
+.view { padding: 8px 2px 4px !important; }
+.view .card, .shelf-card, .app-tile, .dl-row, .notif-row {
+  background: #fff !important; border: none !important;
+  border-bottom: 1px solid rgba(10,10,10,.1) !important; border-radius: 0 !important;
+}
+/* prayer as editorial list */
+.pr-chips { background: transparent; border: none; }
+.pr-chip { color: rgba(10,10,10,.55) !important; font-weight: 700; }
+.pr-chip.on { background: transparent !important; color: #1447e6 !important; box-shadow: inset 0 -3px 0 #1447e6; border-radius: 0; }
+.pr-eta { color: rgba(10,10,10,.6) !important; }
+.pr-eta #pr-next-name { color: #0a0a0a !important; font-weight: 800; }
+.pr-eta #pr-count { color: #1447e6 !important; font-weight: 800; }
+.pr-list { display: flex !important; flex-direction: column; gap: 0 !important; }
+#island .pr-row {
+  background: #fff !important; border: none !important;
+  border-bottom: 1px solid rgba(10,10,10,.12) !important; border-radius: 0 !important;
+  min-height: 0; padding: 10px 4px; flex-direction: row !important;
+  justify-content: space-between !important; text-align: start;
+}
+#island .pr-row b { color: #0a0a0a !important; font-size: 16px; font-weight: 700; }
+#island .pr-row span { color: #0a0a0a !important; font-size: 18px; font-weight: 600; }
+#island .pr-row.past { opacity: .4; }
+#island .pr-row.next { background: rgba(20,71,230,.06) !important; box-shadow: inset 3px 0 0 #1447e6; transform: none; }
+#island .pr-row.next b, #island .pr-row.next span { color: #1447e6 !important; }
+.pr-foot { color: rgba(10,10,10,.45) !important; }
+.pr-bell { background: #fff !important; border: 1px solid rgba(10,10,10,.16) !important; color: #0a0a0a !important; border-radius: 999px; }
+.radio-station, .station-row { background: #fff !important; border: none !important; border-bottom: 1px solid rgba(10,10,10,.1) !important; border-radius: 0 !important; color: #0a0a0a; }
+.radio-station.active, .station-row.active { color: #1447e6 !important; box-shadow: inset 3px 0 0 #1447e6; }
+.eq i { background: #1447e6; }
+.dhikr-count { color: #0a0a0a; font-weight: 800; }
+button.primary, .btn-primary { background: #1447e6 !important; color: #fff !important; border: none; border-radius: 999px; }
+input, select, textarea { background: #fff; border: 1px solid rgba(10,10,10,.18); color: #0a0a0a; border-radius: 12px; }
+input:focus, select:focus, textarea:focus { border-color: #1447e6; outline: none; }
+a { color: #1447e6; }
