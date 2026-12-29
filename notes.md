@@ -1,3 +1,15 @@
+## 3.6.50 — نسخة مستقرة / stable
+
+**الكارت رجع لثيمك.** البطاقة بقت بتاخد لون الثيم اللي انت مختاره تاني — الافتراضي غامق زي الموك-أب — بدل الأبيض، والتاب المفتوح في الدوك بلون الأكسنت. وصلّحت الدوك كمان: مبقاش يغطي أزرار التشغيل، وشريط التقدم باين.
+
+---
+
+## 3.6.50 — stable
+
+**The card follows your theme again.** The card takes the theme's own surface again — Original is the dark card of the mock-up — instead of the forced white, and the open dock tab carries the accent. The dock no longer covers the transport buttons and the seek bar is visible.
+
+---
+
 ## 3.6.49 — نسخة مستقرة / stable
 
 **دوك سفلي.** التبويبات سابت الهيدر وبقت صف أيقونات في دوك على حرف البطاقة السفلي زي دوك الماك، والتاب المفتوح في مربع أزرق. اختاره من الإعدادات › المظاهر › شكل البطاقة، أو من أيقونة البرنامج في شريط المهام.

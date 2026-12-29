@@ -1,40 +1,55 @@
 /* (3.6.49) m8 — the bottom dock.
    He picked the dock from the six shapes: the card stays the same wide card, but the tabs leave
    the header and become a row of icons in a rounded dock along the card's bottom edge, the way the
-   Mac's dock sits. Everything else — the chip, the clock, the settings and news buttons — stays on
-   the top line, and the panel between the two keeps the whole width.
+   Mac's dock sits. Everything else — the chip, the settings and news buttons — stays on the top
+   line, and the panel between the two keeps the whole width.
 
    CSS only, like the other shapes: the pill, the card and the window are the same boxes, so the
-   dock cannot break a behaviour. Colours come from the identity (style-13.css), so the dock is
-   white paper with an electric-blue active tile, not the mock-up's charcoal.
+   dock cannot break a behaviour. Colours come from the theme (style-13.css), so the dock is the
+   theme's own surface with the accent on the open tab, as in the mock-up he picked.
 
-   The card keeps its 548×308 box; the dock takes 40 of those pixels off the panel, so the player's
-   artwork steps down a size here to keep the title, the bar and the transport above the dock. */
+   (3.6.50) The dock is pinned to the card's bottom edge and the panel is given the room above it:
+   the first cut used a grid with the panel still on the classic card's 238px floor, so on the media
+   tab the transport row ran under the dock. Now the panel simply ends where the dock begins. */
+
+html[data-mode="m8"] #island.expanded { --h: min(308px, calc(100vh - 8px)); }
 
 html[data-mode="m8"] body .l-expanded {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  row-gap: 8px;
-  padding: 12px 16px 12px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 12px 16px 58px !important;
+  gap: 6px;
 }
 
-/* the header stops being a box of its own: its three children are placed in the card's grid */
-html[data-mode="m8"] body .topbar { display: contents !important; }
-html[data-mode="m8"] body .topbar .chip { grid-row: 1; grid-column: 1; justify-self: start; align-self: center; }
-html[data-mode="m8"] body .topbar .clock { grid-row: 1; grid-column: 1; justify-self: end; align-self: center; }
-html[data-mode="m8"] body .view.active { grid-row: 2; grid-column: 1; }
+/* the layer already fills the card (position:absolute, inset:0), so the dock's bottom is the card's
+   bottom edge; the header is one line again: the chip at the start, the news and settings buttons at the end */
+html[data-mode="m8"] body .topbar {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html[data-mode="m8"] body .view.active { flex: 1; min-height: 0 !important; }
 
 /* ---- the dock itself ---- */
 html[data-mode="m8"] body .topbar .seg {
-  grid-row: 3; grid-column: 1; justify-self: center;
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
   display: flex; flex-wrap: nowrap; gap: 4px;
   padding: 5px 6px; border-radius: 18px;
   background: var(--fill-1) !important;
   border: none !important;
   box-shadow: inset 0 0 0 1px var(--fill-2);
   overflow: visible;
-  max-width: 100%;
+  max-width: calc(100% - 24px);
 }
 html[data-mode="m8"] body .seg-thumb { display: none; }
 html[data-mode="m8"] body .topbar .tab {
@@ -54,8 +69,8 @@ html[data-mode="m8"] body .topbar .tab.active {
 html[data-mode="m8"] body .topbar .tab.active svg { stroke-width: 2.2; }
 html[data-mode="m8"] body .topbar .tab:active { transform: scale(.94); }
 
-/* the panel between the two lines is shorter than in the other shapes: the player gives up a
-   little artwork so the title, the bar and the transport still fit above the dock */
-html[data-mode="m8"] body.tab-media #v-media .media > .art-wrap { width: 78px; height: 78px; }
+/* the panel is shorter than in the other shapes: the player gives up some artwork so the title,
+   the bar and the transport all sit above the dock */
+html[data-mode="m8"] body.tab-media #v-media .media > .art-wrap { width: 64px; height: 64px; }
 html[data-mode="m8"] body #v-media .media .m-wave { display: none; }
-html[data-mode="m8"] body #v-media .media { gap: 3px; }
+html[data-mode="m8"] body #v-media .media { gap: 2px; }
