@@ -105,6 +105,13 @@ pub fn parse_latest(yml: &str) -> Option<Release> {
 }
 
 /// semver: a.b.c newer than the running version (a pre-release is older than its release)
+/// (3.6.51) Whether a start should announce the update its marker names as failed: only while that
+/// version is still ahead of the one running. A marker for the same build, or for a build this start
+/// has already gone past (a manual install over an older failed attempt), is stale and stays quiet.
+pub fn report_wanted(want: &str, now: &str) -> bool {
+    !want.is_empty() && newer(want, now)
+}
+
 pub fn newer(a: &str, b: &str) -> bool {
     let split = |s: &str| {
         // build metadata (+...) has no say in the order
@@ -230,7 +237,11 @@ impl Updater {
             .and_then(|j| j["version"].as_str().map(str::to_string))
             .unwrap_or_default();
         let now = env!("CARGO_PKG_VERSION");
-        if want.is_empty() || want == now {
+        // (3.6.51) Only announce a failure while the version the marker names is still newer than
+        // this start. He installed 3.6.50 by hand from the setup link over a marker left by an
+        // earlier attempt, and the next start told him "Update didn't start" about a version he had
+        // already gone past. `want == now` covered only the exact match.
+        if !report_wanted(&want, now) {
             return;
         }
         update_log(&format!("this start is {now}: the update to {want} didn't finish"));
@@ -527,6 +538,18 @@ impl Updater {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stale_marker_does_not_announce_a_failure() {
+        // (3.6.51) the marker is written before the installer runs and removed on the next start.
+        // He installed 3.6.50 by hand over a marker for 3.6.49 and the app still said the update
+        // didn't start; only a version still ahead of this start is worth saying.
+        assert!(report_wanted("3.6.50", "3.6.49"));
+        assert!(report_wanted("3.7.0", "3.6.51"));
+        assert!(!report_wanted("3.6.49", "3.6.50"));
+        assert!(!report_wanted("3.6.50", "3.6.50"));
+        assert!(!report_wanted("", "3.6.51"));
+    }
 
     #[test]
     fn latest_yml() {

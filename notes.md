@@ -1,3 +1,19 @@
+## 3.6.51 — نسخة مستقرة / stable
+
+**أزرار التشغيل رجعت جوّه الكارت.** في الشكل القديم (276 ارتفاع) الكروم بتاع 3.6.47 كان بياكل مساحة المشغّل، فصف prev/play/next كان بيطلع بره حرف البطاقة السفلي — ده اللي شفته في الجهاز. قصّرت الكروم، والصورة بقت تاخد المساحة اللي فاضلة، فالعنوان وشريط التقدم وأزرار التشغيل كلهم جوّه الكارت، على 100% و125% و150% تكبير. ونفس الحاجة للدوك (m8) عشان ميحصلش تراكب مع الدوك.
+
+**«التحديث مبدأش» مبقاش إنذار كاذب.** الرسالة دي كانت بتطلع لو الماركر بتاع محاولة قديمة لسه موجود بعد ما نصّبت نسخة أحدث بإيدك. دلوقتي مبتطلعش إلا لو النسخة اللي المحاولة كانت بتحاول تنزّبها لسه أحدث من اللي شغّالة. ولو حصل فشل حقيقي، الكارت بقى يقول السبب (آخر سطور update.log) ومسار اللوج يبان على التولتيب.
+
+---
+
+## 3.6.51 — stable
+
+**The transport row is inside the card again.** In the classic shape (276 tall) the 3.6.47 chrome ate the player's room, so the prev/play/next row sat on the card's bottom edge and spilled past it — what you saw on your machine. The chrome is trimmed and the artwork takes whatever height is left, so the title, the seek bar and the transport all sit inside the card at 100%, 125% and 150% scaling. The dock shape (m8) gets the same treatment so it cannot overlap the dock.
+
+**"Update didn't start" is no longer a false alarm.** That message came from a marker left by an older attempt when you had already installed a newer build by hand. It now only appears while the version that attempt wanted is still newer than the one running, and a real failure names its reason (the last lines of update.log) on the card, with the log's path on its tooltip.
+
+---
+
 ## 3.6.50 — نسخة مستقرة / stable
 
 **الكارت رجع لثيمك.** البطاقة بقت بتاخد لون الثيم اللي انت مختاره تاني — الافتراضي غامق زي الموك-أب — بدل الأبيض، والتاب المفتوح في الدوك بلون الأكسنت. وصلّحت الدوك كمان: مبقاش يغطي أزرار التشغيل، وشريط التقدم باين.

@@ -74,3 +74,12 @@ html[data-mode="m8"] body .topbar .tab:active { transform: scale(.94); }
 html[data-mode="m8"] body.tab-media #v-media .media > .art-wrap { width: 64px; height: 64px; }
 html[data-mode="m8"] body #v-media .media .m-wave { display: none; }
 html[data-mode="m8"] body #v-media .media { gap: 2px; }
+
+/* (3.6.51) The dock card is 308 tall at 100% scaling but 248 at 125% and 205 at 150%, and the
+   artwork was a fixed 64: at those scalings the player pushed the transport row into the dock.
+   The artwork takes whatever height is left above the dock, so the transport stays above it. */
+html[data-mode="m8"] body.tab-media #v-media .media > .art-wrap {
+  width: clamp(0px, calc(100vh - 231px), 64px);
+  height: clamp(0px, calc(100vh - 231px), 64px);
+}
+html[data-mode="m8"] body #v-media .media > .m-body { flex: none; }

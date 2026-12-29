@@ -59,7 +59,15 @@
         clearInterval(again);
         again = null;
       }
-      showToast('update', "Update didn't start", u.version ? 'Try again' : '', 0, SHOW_MS);
+      // (3.6.51) the app sends why it stopped - the last lines of update.log - and where that log
+      // is. "Update didn't start" on its own gave him nothing to act on, so the reason goes on the
+      // card, the full line and the log's path go on its tooltip, and the console keeps both.
+      const why = String(u.reason || '').split(' | ').map((s) => s.trim()).filter(Boolean).pop() || '';
+      const short = why.replace(/^\[[^\]]*\]\s*/, '').slice(0, 42);
+      showToast('update', short ? `Update didn't start · ${short}` : "Update didn't start", u.version ? 'Try again' : '', 0, SHOW_MS);
+      const toast = $('.l-toast');
+      if (toast) toast.title = [why, u.log ? `Log: ${u.log}` : ''].filter(Boolean).join('\n');
+      if (why || u.log) console.warn('update failed:', why || '(no reason given)', u.log || '');
       state.toastAction = u.version ? countdown : null;
       return;
     }
