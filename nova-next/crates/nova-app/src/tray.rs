@@ -20,8 +20,8 @@ pub const ID_QUIT: u32 = 7;
 /// (3.3.9) the card's shape: ID_MODE_BASE + the shape's place in MODES.
 pub const ID_MODE_BASE: u32 = 100;
 
-/// (3.3.9) the eight card shapes, in Settings' order (pages/views/modes.js). The tray offers the
-/// same eight, so the shape no longer needs the header button or Settings to change.
+/// (3.3.9) the nine card shapes, in Settings' order (pages/views/modes.js). The tray offers the
+/// same nine, so the shape no longer needs the header button or Settings to change.
 pub const MODES: &[(&str, &str)] = &[
     ("classic", "الكلاسيكية"),
     ("m1", "الشريط الجانبي"),
@@ -31,6 +31,7 @@ pub const MODES: &[(&str, &str)] = &[
     ("m5", "بطاقة مقسومة"),
     ("m6", "كومة بطاقات"),
     ("m7", "قراءة هادئة"),
+    ("m8", "دوك سفلي"),
 ];
 
 /// (3.3.9) the shape a menu id picks, when it picks one.

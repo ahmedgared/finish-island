@@ -1,4 +1,4 @@
-// 3.3.5: the card's shape. Seven ways to wear the open card (style-3.css), plus the classic card
+// 3.3.5: the card's shape. Eight ways to wear the open card (style-3.css, style-14.css), plus the classic card
 // the app has always had. Chosen from the button in the card's header, from Settings › Themes ›
 // Card shape, or from the tray. Kept in features.lookJson.mode, beside the customisation knobs, so
 // one pref holds the whole look and switching back is one click.
@@ -12,6 +12,7 @@
     ['m5', 'بطاقة مقسومة', 'Split card'],
     ['m6', 'كومة بطاقات', 'Card stack'],
     ['m7', 'قراءة هادئة', 'Quiet readout'],
+    ['m8', 'دوك سفلي', 'Bottom dock'],
   ];
 
   const shape = (f) => {

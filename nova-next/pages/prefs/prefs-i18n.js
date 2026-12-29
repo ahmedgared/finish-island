@@ -437,8 +437,8 @@
     "Back to the theme's own look": 'العودة إلى شكل المظهر الأصلي',
     // 3.3.5: the card's shape (Settings › Themes › Card shape, and the island's own picker)
     'Card shape': 'شكل البطاقة',
-    'The open card, eight ways. Each one keeps Arabic, your theme, the glass and everything on the Island page; switching is instant and nothing else changes.':
-      'البطاقة المفتوحة بثمانية أشكال. كل شكل يحتفظ بالعربية والمظهر والزجاج وكل ما في صفحة الجزيرة؛ والتبديل فوري ولا يتغير شيء آخر.',
+    'The open card, nine ways. Each one keeps Arabic, your theme, the glass and everything on the Island page; switching is instant and nothing else changes.':
+      'البطاقة المفتوحة بتسعة أشكال. كل شكل يحتفظ بالعربية والمظهر والزجاج وكل ما في صفحة الجزيرة؛ والتبديل فوري ولا يتغير شيء آخر.',
     'Classic': 'الكلاسيكية',
     'The card as it has always been': 'البطاقة كما كانت دائمًا',
     'Side rail': 'الشريط الجانبي',
@@ -451,6 +451,8 @@
     'One capsule: the pill and the open card are the same shape': 'كبسولة واحدة: القرص والبطاقة المفتوحة الشكل نفسه',
     'Split card': 'بطاقة مقسومة',
     'A hairline cuts the card in two: information, then controls': 'خط رفيع يقسم البطاقة: المعلومة ثم التحكم',
+    'Bottom dock': 'دوك سفلي',
+    "A dock of icons along the card's bottom edge, the way the Mac's dock sits": 'صف أيقونات في دوك على حرف البطاقة السفلي، زي دوك الماك',
     'Card stack': 'كومة بطاقات',
     'Two cards peek above the open one': 'بطاقتان تظهران خلف البطاقة المفتوحة',
     'Quiet readout': 'قراءة هادئة',

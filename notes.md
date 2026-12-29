@@ -1,3 +1,15 @@
+## 3.6.49 — نسخة مستقرة / stable
+
+**دوك سفلي.** التبويبات سابت الهيدر وبقت صف أيقونات في دوك على حرف البطاقة السفلي زي دوك الماك، والتاب المفتوح في مربع أزرق. اختاره من الإعدادات › المظاهر › شكل البطاقة، أو من أيقونة البرنامج في شريط المهام.
+
+---
+
+## 3.6.49 — stable
+
+**Bottom dock.** The tabs left the header and became a row of icons in a dock along the card's bottom edge, the way the Mac's dock sits, with the open tab in a blue tile. Pick it from Settings › Appearances › Card shape, or from the tray icon.
+
+---
+
 ## 3.6.48 — نسخة مستقرة / stable
 
 **إصلاح مواقيت الصلاة.** الصفوف كانت مضغوطة ومتداخلة؛ دلوقتي كل صلاة في سطر بارتفاع مريح والقائمة بتتمرر لوحدها.

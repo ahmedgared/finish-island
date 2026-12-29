@@ -1,4 +1,4 @@
-// 3.3.5: Settings › Themes › Card shape. The eight shapes the island can wear, each with a picture
+// 3.3.5: Settings › Themes › Card shape. The nine shapes the island can wear, each with a picture
 // of the real thing so the choice is made by looking rather than by name. Kept in
 // features.lookJson.mode, the same pref the island's own button writes.
 (() => {
@@ -14,21 +14,24 @@
     ['m5', 'Split card', 'A hairline cuts the card in two: information, then controls'],
     ['m6', 'Card stack', 'Two cards peek above the open one'],
     ['m7', 'Quiet readout', 'Text-only tabs, hairlines, nothing filled in'],
+    ['m8', 'Bottom dock', "A dock of icons along the card's bottom edge, the way the Mac's dock sits"],
   ];
+  // (3.6.49) the classic card and the bottom dock are free; the rest are Pro
+  const FREE = ['classic', 'm8'];
 
   const group = document.createElement('div');
   group.className = 'group';
   group.innerHTML = '<h2>Card shape</h2>' +
-    '<p class="lead">The open card, eight ways. Each one keeps Arabic, your theme, the glass and ' +
+    '<p class="lead">The open card, nine ways. Each one keeps Arabic, your theme, the glass and ' +
     'everything on the Island page; switching is instant and nothing else changes.</p>' +
     '<div class="modes" id="modes" role="radiogroup" aria-label="Card shape"></div>';
   page.insertBefore(group, page.querySelector('.group'));
 
   const grid = group.querySelector('#modes');
   grid.innerHTML = MODES.map(([id, name, desc]) => `
-    <button class="mode-card" role="radio" data-mode="${id}" aria-checked="false"${id === 'classic' ? '' : ' data-pro="1"'}>
+    <button class="mode-card" role="radio" data-mode="${id}" aria-checked="false"${FREE.includes(id) ? '' : ' data-pro="1"'}>
       <img src="../modes/${id}.png" alt="" loading="lazy">
-      <b>${name}${id === 'classic' ? '' : '<span class="pro-chip">PRO</span>'}</b><small>${desc}</small>
+      <b>${name}${FREE.includes(id) ? '' : '<span class="pro-chip">PRO</span>'}</b><small>${desc}</small>
     </button>`).join('');
 
   let look = {};

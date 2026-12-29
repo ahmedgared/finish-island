@@ -215,6 +215,11 @@ pub const PRO_KEYS: &[&str] = &["clickOnly"];
 /// classic one (kept in lookJson.mode) and a theme imported from a .css file.
 pub const PRO_LOOK_MODE: &str = "classic";
 
+/// (3.6.49) the one shape that is not behind Pro: he picked the bottom dock out of the six
+/// drawings, and a shape that silently falls back to the classic card would read as the update
+/// having done nothing at all.
+pub const FREE_LOOK_MODE: &str = "m8";
+
 /// Keeps only known keys with values of the right type (numbers rounded and clamped to their range).
 pub fn pick(obj: &Value, defaults: &Map<String, Value>) -> Map<String, Value> {
     let mut out = Map::new();
@@ -328,8 +333,8 @@ const LOOK_NUMS: &[(&str, f64, f64)] = &[
     ("x", -400.0, 400.0), ("y", -100.0, 400.0),
 ];
 const LOOK_COLORS: &[&str] = &["pillBg", "expBg", "textColor", "accent", "tabAccent", "progColor"];
-/// (3.3.5) the card shapes Settings may pick: the classic card, then the seven modes.
-const LOOK_MODES: &[&str] = &["classic", "m1", "m2", "m3", "m4", "m5", "m6", "m7"];
+/// (3.3.5) the card shapes Settings may pick: the classic card, then the eight modes.
+const LOOK_MODES: &[&str] = &["classic", "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"];
 
 /// (3.6.7) The dock's folders, cleaned before they are stored: at most 24 folders of 40 apps, an
 /// id of plain ascii, and a name of at most 24 characters. Anything else is dropped, so a folder
@@ -453,7 +458,10 @@ impl Features {
             if let Some(look) = out.get("lookJson").and_then(Value::as_str) {
                 if let Ok(mut v) = serde_json::from_str::<Value>(look) {
                     if let Some(o) = v.as_object_mut() {
-                        o.insert("mode".into(), json!(PRO_LOOK_MODE));
+                        // (3.6.49) the dock survives a free account; every other shape does not
+                        if o.get("mode").and_then(Value::as_str) != Some(FREE_LOOK_MODE) {
+                            o.insert("mode".into(), json!(PRO_LOOK_MODE));
+                        }
                     }
                     out.insert("lookJson".into(), json!(serde_json::to_string(&v).unwrap_or_else(|_| "{}".into())));
                 }
