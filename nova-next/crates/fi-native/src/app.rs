@@ -414,6 +414,25 @@ fn card_shape(f: &Features) -> Shape {
     Shape::parse(&mode)
 }
 
+/// The chosen theme onto the island, live. (3.6.55) An imported or paid theme ("custom")
+/// applies from its own sheet: inline in the features, or theme.css beside them when the
+/// sheet was too big to keep inline. Before, it fell back to Liquid without a word.
+fn apply_theme(f: &Features, dir: &Path) {
+    let all = f.get();
+    if all["theme"].as_str() == Some("custom") {
+        let inline = all["userThemeCss"].as_str().unwrap_or("");
+        let css = if inline.is_empty() {
+            std::fs::read_to_string(dir.join("theme.css")).unwrap_or_default()
+        } else {
+            inline.to_string()
+        };
+        theme::set_custom(&css, all["userTheme"].as_str().unwrap_or(""));
+    } else {
+        theme::set(all["theme"].as_str().unwrap_or("madar"));
+    }
+    theme::wear_closed(f.bool("closedTheme"));
+}
+
 /// Tabs Settings hid, and the clock switch, onto the facts (3.6.53: these applied nowhere).
 fn apply_tab_switches(facts: &mut Facts, f: &Features) {
     facts.hidden[0] = !f.bool("tabMedia");
@@ -987,8 +1006,7 @@ pub fn run(trial: Trial) -> Result<()> {
         let _ = crate::FOLDER.set(own_folder(&trial));
         let place = Place::load(&own_folder(&trial));
         let features = Features::load(Store::new(own_folder(&trial)));
-        theme::set(features.get()["theme"].as_str().unwrap_or("madar"));
-        theme::wear_closed(features.bool("closedTheme"));
+        apply_theme(&features, &own_folder(&trial));
         names::choose(features.get()["teamName"].as_str().unwrap_or(""));
         let kit = Kit::new(place.k)?;
         let s = Surface::new(&kit, place.size().0, place.size().1, place.k)?;
@@ -1248,8 +1266,7 @@ impl App {
         *self.ctx.features.lock().unwrap() = self.features.get();
         self.dots.store(self.features.bool("privacyDots"), std::sync::atomic::Ordering::Relaxed);
         self.facts.alerts = self.features.bool("prayerAlerts");
-        theme::set(self.features.get()["theme"].as_str().unwrap_or("madar"));
-        theme::wear_closed(self.features.bool("closedTheme"));
+        apply_theme(&self.features, &self.dir.clone());
         if names::choose(self.features.get()["teamName"].as_str().unwrap_or("")) && cfg!(feature = "store") {
             self.scene.forget_names();
         }

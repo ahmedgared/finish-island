@@ -862,8 +862,10 @@
       sw.disabled = !!window.__tbBusy;
     };
     const themeColor = () => {
-      const v = getComputedStyle(document.body).getPropertyValue('--th-prev').trim()
-        || getComputedStyle(document.body).getPropertyValue('--th-bg').trim();
+      // (3.6.55) the selected theme's own preview stage, not the pinned body
+      const stage = document.querySelector('.th-card[aria-checked="true"] .th-stage') || document.body;
+      const v = getComputedStyle(stage).getPropertyValue('--th-prev').trim()
+        || getComputedStyle(stage).getPropertyValue('--th-bg').trim();
       return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v) ? v : '#22232b';
     };
     const applyNow = async () => {

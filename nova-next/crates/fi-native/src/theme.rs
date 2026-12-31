@@ -76,6 +76,17 @@ pub fn set(name: &str) {
     NOW.set(if name == "liquid" { None } else { read(&css, name).map(Rc::new) });
 }
 
+/// (3.6.55) An imported or paid theme: its own sheet, read the same way. The block is named
+/// after the theme; a sheet whose block carries another name still applies (its first block).
+pub fn set_custom(css: &str, name: &str) {
+    let found = read(css, name).or_else(|| {
+        let at = css.find("[data-theme=\"")? + "[data-theme=\"".len();
+        let rest = &css[at..];
+        read(css, &rest[..rest.find('"')?])
+    });
+    NOW.set(found.map(Rc::new));
+}
+
 fn all_css() -> String {
     ["themes.css", "themes-3.css", "themes-4.css"].iter()
         .filter_map(|f| nova_web::asset(f))
@@ -83,13 +94,15 @@ fn all_css() -> String {
         .collect::<Vec<_>>().join("\n")
 }
 
-/// The closed notch wears the theme too (Settings); it is black under every theme otherwise.
+/// Kept for the old `closedTheme` setting, which had no switch in Settings: the capsule
+/// always wears the theme now (3.6.55, Ahmed: «الكبسولة بتبقي لونها اسود المفروض نفس لون
+/// الثيم الخلفية»), so this no longer turns it black.
 pub fn wear_closed(on: bool) {
     CLOSED.set(on);
 }
-/// There is a theme, and the closed notch is black all the same.
+/// The closed capsule is the theme's own surface, never a black coat over it.
 pub fn black_closed() -> bool {
-    !CLOSED.get() && NOW.with_borrow(Option::is_some)
+    false
 }
 /// What `f` draws lies on the black closed notch: of the theme only its accent.
 pub fn on_black<T>(on: bool, f: impl FnOnce() -> T) -> T {
@@ -136,6 +149,16 @@ pub fn paint(c: Rgba) -> Rgba {
         if is(255.0, 255.0, 255.0) && c.3 == 0.72 {
             return t.soft;
         }
+        // the faintest text (DIM) and the white fills: on a light surface they vanish
+        if is(235.0, 235.0, 245.0) {
+            return t.soft.alpha((c.3 * 1.5).min(0.85));
+        }
+        if t.light && is(255.0, 255.0, 255.0) && c.3 < 0.6 {
+            return t.text.alpha(c.3 * 0.85);
+        }
+        if t.light && is(0.0, 0.0, 0.0) && c.3 > 0.3 {
+            return c.alpha(0.3);
+        }
         // the light box behind the open tab, and the tab on it
         if !t.light && is(255.0, 255.0, 255.0) && c.3 == 0.92 {
             return if t.mint { Rgba(0.0, 0.0, 0.0, 0.28) } else { c.alpha(0.2 / 0.92) };
@@ -158,6 +181,18 @@ pub fn paint(c: Rgba) -> Rgba {
             return ROSE.alpha(c.3 * 0.4);
         }
         c
+    })
+}
+
+/// The theme surface's own colour, for panels that sit on the island (device menu, ears).
+pub fn tone() -> Option<Rgba> {
+    NOW.with_borrow(|t| {
+        let t = t.as_ref()?;
+        match if t.glass { &t.solid } else { &t.bg }.first()? {
+            Coat::Flat(c) => Some(c.alpha(0.985)),
+            Coat::Down(stops) => Some(stops[stops.len() / 2].1.alpha(0.985)),
+            _ => None,
+        }
     })
 }
 
@@ -194,21 +229,26 @@ fn read(css: &str, name: &str) -> Option<Theme> {
     let c = |k: &str, or: Rgba| var(k).and_then(color).unwrap_or(or);
     let px = |k: &str| var(k).and_then(|v| v.strip_suffix("px")?.parse::<f32>().ok());
     let white = Rgba(255.0, 255.0, 255.0, 1.0);
-    let tint = c("tint", Rgba(0.0, 0.0, 0.0, 0.0));
+    // a glass theme with no tint of its own (glass) wears its --th-bg as the sheet over the capture
+    let tint = c("tint", var("bg").and_then(color).unwrap_or(Rgba(0.0, 0.0, 0.0, 0.0)));
+    let text = c("text", white);
     Some(Theme {
         glass: var("glass").is_some(),
-        light: var("light").is_some(),
+        // (3.6.55) a light surface is known by its dark text too: graphite, porcelain, papyrus,
+        // sand and matcha never set --th-light, so their controls vanished white on white
+        light: var("light").is_some() || (text.0 + text.1 + text.2) / 3.0 < 110.0,
         mono: var("font").is_some_and(|f| f.contains("mono")),
         ears: var("ears").is_some(),
         mint: name == "madar",
-        radius: px("radius"),
+        // themes-3/4 name the open card's corners --th-r-lg; only retro says --th-radius
+        radius: px("r-lg").or_else(|| px("radius")),
         tint: [tint, c("tint-strong", tint)],
         line: c("line", white.alpha(0.0)),
         line_w: px("line-w").unwrap_or(1.0),
         live: var("fx").and_then(fx::Kind::parse),
         glow: c("glow", white.alpha(0.0)),
         play: [c("play", white), c("play-ink", Rgba(16.0, 16.0, 24.0, 1.0))],
-        text: c("text", white),
+        text,
         soft: c("soft", white.alpha(0.7)),
         hi: c("hi", white),
         bg: coats(var("bg")),
@@ -241,8 +281,13 @@ fn color(s: &str) -> Option<Rgba> {
         let at = |i: usize| u8::from_str_radix(long.get(i..i + 2)?, 16).ok().map(f32::from);
         return Some(Rgba(at(0)?, at(2)?, at(4)?, at(6).unwrap_or(255.0) / 255.0));
     }
-    let v: Vec<f32> = s.strip_prefix("rgba(")?.strip_suffix(')')?.split(',').filter_map(|v| v.trim().parse().ok()).collect();
-    (v.len() == 4).then(|| Rgba(v[0], v[1], v[2], v[3]))
+    let inner = s.strip_prefix("rgba(").or_else(|| s.strip_prefix("rgb("))?.strip_suffix(')')?;
+    let v: Vec<f32> = inner.split(',').filter_map(|v| v.trim().parse().ok()).collect();
+    match v.len() {
+        4 => Some(Rgba(v[0], v[1], v[2], v[3])),
+        3 => Some(Rgba(v[0], v[1], v[2], 1.0)),
+        _ => None,
+    }
 }
 
 fn len(s: &str) -> Option<Len> {
@@ -293,17 +338,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_the_accent_on_black() {
+    fn the_capsule_wears_the_theme() {
+        // (3.6.55) the closed capsule is the theme's background, never black over it
         let (white, mint) = (Rgba(255.0, 255.0, 255.0, 1.0), Rgba(126.0, 240.0, 200.0, 1.0));
-        assert!(!black_closed());
         set("nody");
-        assert!(black_closed() && paint(white) != white);
-        assert_eq!(on_black(true, || paint(white)), white);
-        assert!(on_black(true, || paint(mint)) != mint);
-        assert!(paint(white) != white);
-        wear_closed(true);
         assert!(!black_closed());
         wear_closed(false);
+        assert!(!black_closed(), "the old setting cannot blacken the capsule");
+        assert!(paint(white) != white, "closed text is the theme's dark text");
+        assert!(paint(mint) != mint, "closed accent is the theme's");
         set("liquid");
     }
 
@@ -323,6 +366,28 @@ mod tests {
         }
         assert!(read(&css, "galaxy").unwrap().live.is_none());
         let t = |n| read(&css, n).unwrap();
+        // (3.6.55) every light surface is known as light, --th-light or not, and its text
+        // stands far from its surface; dark themes the other way round
+        for name in ["nody", "fi-ivory", "graphite", "porcelain", "papyrus", "sand", "matcha"] {
+            assert!(t(name).light, "{name}: light surface not known");
+        }
+        for name in nova_core::features::THEMES.iter().filter(|n| **n != "custom") {
+            let th = t(name);
+            let lum = |c: Rgba| (0.299 * c.0 + 0.587 * c.1 + 0.114 * c.2) / 255.0;
+            let surface = match if th.glass { &th.solid } else { &th.bg }.first() {
+                Some(Coat::Flat(c)) => *c,
+                Some(Coat::Down(stops)) => stops[stops.len() / 2].1,
+                _ => continue,
+            };
+            assert!((lum(th.text) - lum(surface)).abs() > 0.35, "{name}: text on surface");
+            assert_eq!(th.light, lum(surface) > 0.55, "{name}: light flag vs surface");
+        }
+        // an imported sheet applies by its own block name, or its first block
+        set_custom("[data-theme=\"mine\"] { --th-bg: #123456; --th-line: #fff; --th-text: #fff; --th-hi: #ff0; }", "mine");
+        assert!(now().is_some());
+        set_custom("[data-theme=\"other\"] { --th-bg: #123456; --th-line: #fff; --th-text: #fff; --th-hi: #ff0; }", "mine");
+        assert!(now().is_some());
+        set("liquid");
         assert_eq!(t("galaxy").bg.len(), 3);
         assert_eq!(t("galaxy").deco.len(), 6);
         assert_eq!(t("snow").deco[0], Coat::Band(3.0, Rgba(232.0, 241.0, 251.0, 0.85)));

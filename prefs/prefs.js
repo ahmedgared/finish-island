@@ -73,6 +73,14 @@ const THEMES = [
   ['layl', 'Layl', 'Indigo night, crescent'],
   ['ward', 'Ward', 'Deep rose'],
   ['cr7', 'CR7', 'Cristiano Ronaldo'],
+  // (3.6.55) the native island's own glass and its animated themes were never offered here
+  ['liquid', 'Liquid', 'The island glass itself'],
+  ['electric', 'Electric', 'Animated with the song'],
+  ['chrome', 'Chrome', 'Animated with the song'],
+  ['blackhole', 'Blackhole', 'Animated with the song'],
+  ['fx-neon', 'Neon Flow', 'Animated with the song'],
+  ['flares', 'Flares', 'Animated with the song'],
+  ['balls', 'Balls', 'Animated with the song'],
 ];
 const GLASS_THEMES = ['original', 'outline', 'snow', 'glass', 'lg2222', 'lg33'];
 $('#themes').innerHTML = THEMES.map(([id, name, desc]) => `
@@ -93,6 +101,7 @@ $('#themes').addEventListener('click', (e) => {
   if (!card || card.getAttribute('aria-checked') === 'true') return;
   $$('.th-card').forEach((c) => c.setAttribute('aria-checked', String(c === card)));
   api.setFeatures({ theme: card.dataset.theme });
+  document.dispatchEvent(new CustomEvent('theme:applied', { detail: card.dataset.theme }));
   saved(`${card.querySelector('b').textContent} theme`);
 });
 

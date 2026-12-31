@@ -34,7 +34,8 @@ const DIM: Rgba = Rgba(235.0, 235.0, 245.0, 0.45); // --text-3
 const FILL_1: Rgba = Rgba(255.0, 255.0, 255.0, 0.10);
 const INK: Rgba = Rgba(29.0, 29.0, 31.0, 1.0); // the active tab
 const PLAY_INK: Rgba = Rgba(16.0, 32.0, 27.0, 1.0);
-pub const TINT_CLOSED: Rgba = Rgba(0.0, 0.0, 0.0, 1.0);
+/// The Liquid capsule shut: its own solid glass colour (themes.css --th-solid), not black.
+pub const TINT_CLOSED: Rgba = Rgba(35.0, 42.0, 44.0, 1.0);
 pub const TINT_OPEN: Rgba = Rgba(16.0, 18.0, 30.0, 0.52);
 pub const TINT_CARD: Rgba = Rgba(10.0, 10.0, 16.0, 0.64);
 const ORANGE: Rgba = Rgba(255.0, 159.0, 10.0, 1.0);
@@ -1939,7 +1940,7 @@ impl Scene {
         }
         if fr.pose == Pose::Low && !fr.is_line && look.is_some_and(|t| t.ears) {
             for x in [sr.x + sr.w * 0.16, sr.x + sr.w * 0.84 - 16.0] {
-                s.icon(kit, &["M0 24 12 0 24 24Z"], Rect::new(x, sr.y - 9.0, 16.0, 11.0), None, if theme::black_closed() { Rgba(0.0, 0.0, 0.0, 1.0).mix(Rgba(43.0, 43.0, 51.0, 1.0), fr.tint.clamp(0.0, 1.0)) } else { Rgba(43.0, 43.0, 51.0, 1.0) })?;
+                s.icon(kit, &["M0 24 12 0 24 24Z"], Rect::new(x, sr.y - 9.0, 16.0, 11.0), None, theme::tone().unwrap_or(Rgba(43.0, 43.0, 51.0, 1.0)))?;
             }
         }
         if fr.is_line {
@@ -3370,7 +3371,7 @@ impl Scene {
         let Some(m) = v.menu else { return Ok(()) };
         let all = s.snap_rect(Rect::new(cards[0].x, cards[0].y, 229.0, cards[2].h));
         s.shadow(kit, all, 14.0, false, Shadow { y: 12.0, blur: 30.0, spread: 0.0, color: black(0.35) })?;
-        s.fill(all, 14.0, Rgba(30.0, 32.0, 46.0, 0.985))?;
+        s.fill(all, 14.0, theme::tone().unwrap_or(Rgba(30.0, 32.0, 46.0, 0.985)))?;
         s.ring(kit, all, 14.0, all.inset(1.0), 13.0, white(0.14))?;
         if v.devices[m].is_empty() {
             return self.text_left(kit, s, "مفيش أجهزة", plain, all.x + 16.0, all.y + 14.0, 0.0, DIM);
@@ -3762,7 +3763,7 @@ impl Scene {
     fn from_phone(&self, kit: &Kit, s: &Surface, r: Rect, t: &Toast) -> Result<()> {
         if let Some(code) = &t.code {
             let b = s.snap_rect(Rect::new(r.x + 16.0, r.y + 13.0, 118.0, 118.0));
-            s.fill(b, 13.0, WHITE)?;
+            s.fill(b, 13.0, Rgba(254.0, 254.0, 254.0, 1.0))?; // QR stays white under every theme
             // whole pixels a square, so a camera sees sharp ones
             let cell = (b.w * s.k / (qr::N + 7) as f32).floor() / s.k;
             let edge = ((b.w - cell * qr::N as f32) / 2.0 * s.k).round() / s.k;

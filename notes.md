@@ -1,3 +1,27 @@
+## 3.6.55 — نسخة مستقرة / stable
+
+**الثيمات بقت بتتطبق كاملة، والكبسولة بلون الثيم.** قبل كده الكبسولة المقفولة كانت سودا دايماً مهما اخترت ثيم — كان فيه اختيار داخلي مخفي ومفيش له زرار في الإعدادات أصلاً. دلوقتي الكبسولة المقفولة والمضغوطة والتنبيهات بتلبس خلفية الثيم نفسه ونصه، والثيم بيطبق وانت واقف من غير إعادة تشغيل.
+
+**الثيمات الفاتحة بقت مقروءة.** الجرافيت والبورسلين وبردية ورمال وماتشا مكانتش معروفة كثيمات فاتحة، فالنصوص الخفيفة والأزرار كانت بتختفي أبيض على أبيض. دلوقتي بتتعرف من لون نصها، وكل ثيم اتفحص: نصه بعيد عن خلفيته بفرق واضح. وكمان زوايا البطاقة بتاعة كل ثيم بقت بتتقرأ، وقائمة أجهزة الصوت بقت بلون الثيم، وكود QR بتاع الموبايل يفضل أبيض دايماً عشان الكاميرا تقراه.
+
+**ثيمات كانت مستخبية أو واقعة.** مدار (الثيم الافتراضي) مكانش له تعريف تقراه الجزيرة فكان بيقع على زجاج Liquid؛ بقى له تعريف حقيقي. وزجاج الجزيرة نفسه والثيمات المتحركة الستة (كهربائي، كروم، الثقب الأسود، نيون متحرك، توهجات، كرات ضوئية) بقوا في معرض المظاهر. والثيم المستورد أو المدفوع بقى بيطبق على الجزيرة فعلاً بدل ما يقع على Liquid من غير ما يقول.
+
+**بصراحة لسه:** صورة CR7 اللي جوه ثيمه مش بتترسم في الجزيرة (ألوانه بتتطبق)، ونوافذ الراديو والمهام المنفصلة لسه بهويتها الغامقة الثابتة، وتبويبات التطبيقات والرف والتنزيلات والبلوتوث والأخبار لسه جاية.
+
+---
+
+## 3.6.55 — stable
+
+**Themes now apply completely, and the capsule wears the theme.** The closed capsule used to stay black whatever theme you picked — an internal switch with no control in Settings kept it black. Now the closed and compact capsule and toasts wear the theme's own background and text, live, no restart.
+
+**Light themes are readable.** Graphite, Porcelain, Papyrus, Sand and Matcha were not known as light surfaces, so faint text and controls vanished white on white. They are recognised by their dark text now, and every theme is checked: its text stands well clear of its surface. Each theme's card corners are read too, the sound device menu wears the theme colour, and the phone QR code stays white so a camera can read it.
+
+**Hidden or fallen-back themes fixed.** Madar (the default) had no definition the island could read and fell back to Liquid glass; it has a real one now. The island's own Liquid glass and the six animated themes (Electric, Chrome, Blackhole, Neon Flow, Flares, Balls) are in the Looks gallery. Imported and paid themes now actually apply to the island instead of silently falling back to Liquid.
+
+**Still honestly:** the CR7 photo inside its theme is not drawn on the island (its colours apply), the separate Radio/Tasks windows keep their fixed dark identity, and Apps/Shelf/Downloads/Bluetooth/News tabs are still coming.
+
+---
+
 ## 3.6.54 — نسخة مستقرة / stable
 
 **تكملة ظبط الإعدادات.** عناصر الإعدادات اللي اتربطت في 3.6.53 (إظهار التبويبات، الساعة، إزالة البلور، الفتح بالنقر فقط، العيون) بقت باينة في صفحة الإعدادات نفسها — كانت مستخبية. وعناصر تانية لسه مش مبنية في الجزيرة الأصلية (مجلد الموسيقى، مرايا الإشعارات المكررة، مقابض تخصيص الشكل، مفاتيح صفحة الألعاب ما عدا إحصائيات المعالج) بقت مقفولة ومكتوب جنبها إنها قريباً، بدل ما تدوس وميحصلش حاجة.

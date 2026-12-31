@@ -31,7 +31,7 @@ pub struct Figures {
 }
 
 pub fn draw(kit: &Kit, s: &Surface, v: &Figures) -> Result<()> {
-    const MINT: Rgba = Rgba(125.0, 242.0, 200.0, 1.0);
+    const MINT: Rgba = Rgba(126.0, 240.0, 200.0, 1.0);
     const RED: Rgba = Rgba(255.0, 105.0, 97.0, 1.0);
     const WHITE: Rgba = Rgba(255.0, 255.0, 255.0, 1.0);
     let f = Font { size: 13.0, weight: 700, spacing: 0.0, tabular: true, mono: false };
