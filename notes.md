@@ -2,7 +2,9 @@
 
 **قائمة المحطات اللي كانت تحت المشغّل في تبويب الراديو اتشالت.** زي ما قلت: «ما أنا بدوس المحطات وبيجي كل حاجة» — نافذة «محطات راديو إسلامي» فيها كل المحطات بأقسامها، فتكرارها تحت المشغّل ملوش لازمة. مكانها دلوقتي **المفضلة**: محطاتك اللي علّمتها بالقلب بتظهر تحت المشغّل على طول، دوسة واحدة على أي واحدة تشغّلها وتحفظها، واللي شغالة باينة بموجة الصوت. لو مفضلتك أكتر من ست محطات، مرّر بالعجلة فوقها. ولو لسه معلّمتش أي محطة، المكان بيقولك تعمل إيه ودوسة عليه تفتح نافذة الإذاعات. بطاقة المشغّل زي ما هي: الصورة واسم المحطة والموجة وأزرار التشغيل والصوت و«مغلق» وزر «الإذاعات»، والألوان من الثيم فاتح أو غامق.
 
-**بصراحة لسه:** نوافذ الراديو والمهام المنفصلة بهويتها الغامقة، وتبويبات الرف والتنزيلات والبلوتوث والأخبار جاية. ومحتاج تجربته على جهازك: المفضلة تحت المشغّل ودوسة التشغيل، التمرير لو كتير، والمكان الفاضي لو مفيش مفضلة.
+**السحب وشريط الصوت اتصلحوا.** دوس على الجزيرة من فوق خالص واسحب، هتتحرك معاك — وهي مفتوحة وهي مقفولة. وشريط صوت الراديو بقى مربوط بالكامل: دوس في أي حتة على الشريط يقفز لها، واسحب براحتك من أوله لآخره والصوت بيتبعك لحظة بلحظة والجزيرة ثابتة ما بتتحركش. سبب المشكلة إن حسابات الشريط كانت على مكان البطاقة الكلاسيكية وانت على شكل الشريط الجانبي، فالصوت كان بيقفز بين أماكن والضغطة بره الخط الرفيع كانت بتحرك الجزيرة. نفس الإصلاح اتعمل لشريط صوت النظام وصوت كل تطبيق والسطوع وشريط الأغنية.
+
+**بصراحة لسه:** نوافذ الراديو والمهام المنفصلة بهويتها الغامقة، وتبويبات الرف والتنزيلات والبلوتوث والأخبار جاية. ومحتاج تجربته على جهازك: المفضلة تحت المشغّل ودوسة التشغيل، التمرير لو كتير، والمكان الفاضي لو مفيش مفضلة، والسحب من فوق خالص، وشريط الصوت من أوله لآخره على مهلك والجزيرة ثابتة.
 
 ---
 
@@ -10,7 +12,9 @@
 
 **The station list under the player in the Radio tab is gone.** As you said, the «محطات راديو إسلامي» window already has every station in its sections, so repeating them under the player served nothing. In its place now stand **your favourites**: the stations you hearted, right under the player — one press plays and saves one, and the playing one shows its equalizer. With more than six favourites, scroll over the panel with the wheel. With none hearted yet, the panel says what to do and pressing it opens the stations window. The player card is unchanged: artwork, station name, waveform, transport, volume, «مغلق» and the «الإذاعات» tile, colours from your theme, light or dark.
 
-**Honestly still:** the separate radio/tasks windows keep their dark identity, and the Shelf/Downloads/Bluetooth/News tabs are still to come. It needs your device: the favourites under the player and one-press play, scrolling when there are many, and the empty panel when there are none.
+**Dragging and the volume line are fixed.** Press the island at its very top and drag — it moves with you, open or closed. The radio volume line is fully bound now: press anywhere on it and it jumps there, drag freely end to end and the volume follows you moment by moment while the island stays put. The cause: the line's maths used the classic card's place while you were on the side-rail shape, so the value jumped between spots and a press off the thin track dragged the island. The same fix covers the system volume, per-app volume, brightness and the song bar.
+
+**Honestly still:** the separate radio/tasks windows keep their dark identity, and the Shelf/Downloads/Bluetooth/News tabs are still to come. It needs your device: the favourites under the player and one-press play, scrolling when there are many, the empty panel when there are none, dragging from the very top, and the volume line slowly end to end with the island staying put.
 
 ---
 

@@ -963,6 +963,8 @@ const LEAGUE: Font = font(12.5, 600);
 /// Where the open island's parts are, for drawing and for the mouse.
 pub struct Places {
     pub tabs: [Rect; TABS],
+    /// the classic card the tab content stands in, whatever the shape
+    content: Rect,
     seg: Rect,
     gear: Rect,
     keep: Rect,
@@ -1117,6 +1119,7 @@ impl Places {
             cx = bx + bw / 2.0;
         }
         Places {
+            content,
             presets: if f.tab == 2 { timer_parts(kit, content) } else { vec![] },
             tabs,
             seg,
@@ -1175,48 +1178,48 @@ impl Places {
         }
         if f.tab == MATCHES {
             let v = f.matches.as_ref()?;
-            if let Some((t, ..)) = game_parts(kit, self.art.x, v).into_iter().find(|(_, b, _)| b.has(x, y)) {
+            if let Some((t, ..)) = game_parts(kit, self.content.x + 16.0, v).into_iter().find(|(_, b, _)| b.has(x, y)) {
                 return Some(t);
             }
             if v.game.is_some() {
                 return None;
             }
-            let hit = table_parts(kit, self.art.x, v).into_iter().find(|(_, b)| b.has(x, y)).map(|(t, _)| t);
+            let hit = table_parts(kit, self.content.x + 16.0, v).into_iter().find(|(_, b)| b.has(x, y)).map(|(t, _)| t);
             // one league has nothing to choose from
             return hit.filter(|t| *t != Target::Table(2) || v.table.as_ref().is_some_and(|t| t.many));
         }
         if f.tab == ALERTS {
-            return inbox_hit(self.art.x, f.inbox.as_ref()?, x, y);
+            return inbox_hit(self.content.x + 16.0, f.inbox.as_ref()?, x, y);
         }
         if f.tab == 1 {
             return (f.prayer.is_some() && self.bell().has(x, y)).then_some(Target::Bell);
         }
         if f.tab == 2 {
-            let r = Rect::new(self.art.x - 16.0, 0.0, OPEN.0, OPEN.1);
+            let r = self.content;
             return timer_hit(kit, &self.presets, r, &f.timer, x, y);
         }
         if f.tab == 4 {
-            let r = Rect::new(self.art.x - 16.0, 0.0, OPEN.0, OPEN.1);
+            let r = self.content;
             if boost_pill(r).has(x, y) {
                 return Some(Target::Boost);
             }
             let (bx, by, w) = bright_line(r);
-            return (f.sys.bright.is_some() && Rect::new(bx, by - 9.0, w, 18.0).has(x, y)).then_some(Target::Bright);
+            return (f.sys.bright.is_some() && Rect::new(bx - 10.0, by - 14.0, w + 20.0, 28.0).has(x, y)).then_some(Target::Bright);
         }
         if f.tab == RADIO {
-            return radio_hit(self.art.x, &f.radio, x, y);
+            return radio_hit(self.content.x + 16.0, &f.radio, x, y);
         }
         if f.tab == APPS {
-            return apps_hit(self.art.x, &f.apps, x, y);
+            return apps_hit(self.content.x + 16.0, &f.apps, x, y);
         }
         if f.tab == PRO {
-            return pro_hit(self.art.x, x, y);
+            return pro_hit(self.content.x + 16.0, x, y);
         }
         if f.tab >= 5 {
-            return lists_hit(kit, self.art.x, f.tab == 6, &f.lists, x, y);
+            return lists_hit(kit, self.content.x + 16.0, f.tab == 6, &f.lists, x, y);
         }
         if f.tab == 3 {
-            return sound_hit(Rect::new(self.art.x - 16.0, 0.0, OPEN.0, OPEN.1), &f.sound, x, y);
+            return sound_hit(self.content, &f.sound, x, y);
         }
         if !f.has {
             return None;
@@ -1350,12 +1353,22 @@ fn apps_box(card: Rect, n: usize) -> (Rect, f32) {
     let b = Rect::new(card.x + 14.0, card.y + 38.0, 201.0, (card.h - 50.0).max(0.0));
     (b, (n as f32 * 30.0 - 12.0 - b.h).max(0.0))
 }
-fn still_cards() -> [Rect; 3] {
-    sound_cards(Rect::new((WIN_W - OPEN.0) / 2.0, 0.0, OPEN.0, OPEN.1))
+/// The classic card inside the open island of this shape, where it is drawn:
+/// the rail stands beside it, so the card starts further left than classic.
+pub fn content_rect(shape: Shape, tab: usize) -> Rect {
+    let size = shape.size(tab);
+    shape.content(Rect::new((WIN_W - size.0) / 2.0, 0.0, size.0, size.1), tab)
+}
+/// The Radio tab's left edge in this shape, for the volume line's own maths.
+pub fn radio_left(shape: Shape) -> f32 {
+    content_rect(shape, RADIO).x + 16.0
+}
+fn still_cards(shape: Shape) -> [Rect; 3] {
+    sound_cards(content_rect(shape, 3))
 }
 /// How far the apps can be scrolled, when the mouse is over them.
-pub fn apps_over(v: &sound::View, x: f32, y: f32) -> f32 {
-    let card = still_cards()[2];
+pub fn apps_over(shape: Shape, v: &sound::View, x: f32, y: f32) -> f32 {
+    let card = still_cards(shape)[2];
     if card.has(x, y) { apps_box(card, v.apps.len()).1 } else { 0.0 }
 }
 fn app_line(b: Rect, over: f32, scroll: f32, i: usize) -> (f32, f32, f32) {
@@ -1366,7 +1379,7 @@ fn device_row(cards: &[Rect; 3], i: usize) -> Rect {
 }
 fn sound_hit(r: Rect, v: &sound::View, x: f32, y: f32) -> Option<Target> {
     let cards = sound_cards(r);
-    let on = |(lx, ly, w): (f32, f32, f32)| Rect::new(lx, ly - 9.0, w, 18.0).has(x, y);
+    let on = |(lx, ly, w): (f32, f32, f32)| Rect::new(lx - 10.0, ly - 14.0, w + 20.0, 28.0).has(x, y);
     let (b, over) = apps_box(cards[2], v.apps.len());
     if b.has(x, y) {
         return (0..v.apps.len()).find(|i| on(app_line(b, over, v.scroll, *i))).map(Target::App);
@@ -1450,7 +1463,8 @@ fn radio_hit(x0: f32, v: &radio_tab::View, x: f32, y: f32) -> Option<Target> {
         return Some(Target::RadioOpen);
     }
     let (vx, vy, vw) = radio_vol(x0);
-    if Rect::new(vx, vy - 9.0, vw, 18.0).has(x, y) {
+    // the whole volume row is the slider's: a press there never drags the island
+    if Rect::new(vx - 28.0, vy - 15.0, vw + 38.0, 30.0).has(x, y) {
         return Some(Target::RadioVol);
     }
     let favs = v.favourite_stations();
@@ -1781,12 +1795,12 @@ pub fn letter_at(kit: &Kit, l: &Line, f: &lists::Field, x: f32) -> usize {
     f.text.char_indices().map(|(i, _)| i).chain([f.text.len()]).min_by(|a, b| off(*a).total_cmp(&off(*b))).unwrap_or(0)
 }
 /// Where on a slider of the Sound or System tab `x` is, 0..1.
-pub fn along_slider(t: Target, v: &sound::View, x: f32) -> f32 {
-    let cards = still_cards();
+pub fn along_slider(shape: Shape, t: Target, v: &sound::View, x: f32) -> f32 {
+    let cards = still_cards(shape);
     let (b, over) = apps_box(cards[2], v.apps.len());
     let (left, _, w) = match t {
         Target::App(i) => app_line(b, over, v.scroll, i),
-        Target::Bright => bright_line(Rect::new((WIN_W - OPEN.0) / 2.0, 0.0, OPEN.0, OPEN.1)),
+        Target::Bright => bright_line(content_rect(shape, 4)),
         _ => volume_line(&cards),
     };
     ((x - left) / w).clamp(0.0, 1.0)
@@ -4485,6 +4499,34 @@ mod tests {
         let v = radio_tab::View { favourites: vec![], ..v };
         let (cx, cy) = radio_fav_empty(16.0).center();
         assert_eq!(radio_hit(16.0, &v, cx, cy), Some(Target::RadioOpen));
+    }
+    #[test]
+    fn the_volume_line_is_the_sliders_never_a_drag() {
+        // (3.6.58) Ahmed, in the rail shape: dragging the radio volume moved the
+        // island and the value jumped between spots — the maths used the classic
+        // card's left while the rail draws it 26px further left, and the press
+        // only counted on the thin track itself.
+        let v = radio_tab::View { stations: vec![radio_tab::Station { id: "a".into(), name: "محطة".into(), url: String::new(), group: radio_tab::SECTIONS[0].into(), custom: false, hidden: false }], picked: 0, enabled: true, ..Default::default() };
+        for shape in [Shape::Classic, Shape::Rail, Shape::Capsule, Shape::Dock, Shape::Quiet] {
+            let x0 = radio_left(shape);
+            let (vx, vy, vw) = radio_vol(x0);
+            // every spot on and around the track is the slider's
+            for x in [vx - 20.0, vx, vx + vw / 3.0, vx + vw / 2.0, vx + vw, vx + vw + 8.0] {
+                assert_eq!(radio_hit(x0, &v, x, vy), Some(Target::RadioVol), "{shape:?} at {x}");
+                assert_eq!(radio_hit(x0, &v, x, vy - 12.0), Some(Target::RadioVol), "{shape:?} above {x}");
+            }
+            // and the value follows the mouse continuously, end to end
+            assert_eq!(radio_along(x0, vx), 0.0);
+            assert_eq!(radio_along(x0, vx + vw), 1.0);
+            let mut last = -1.0;
+            for i in 0..=20 {
+                let at = radio_along(x0, vx + vw * i as f32 / 20.0);
+                assert!(at > last && (at - i as f32 / 20.0).abs() < 0.001, "{shape:?} step {i}: {at}");
+                last = at;
+            }
+        }
+        // the rail really does draw the card further left than classic
+        assert!(radio_left(Shape::Rail) < radio_left(Shape::Classic) - 20.0);
     }
     #[test]
     fn times() {

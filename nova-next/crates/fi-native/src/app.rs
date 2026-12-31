@@ -713,8 +713,9 @@ struct App {
     popping: bool,
     /// hidden from the menu
     away: bool,
-    /// pressed on an empty part: where, and that it is dragged now
-    press: Option<(POINT, bool)>,
+    /// pressed on an empty part: where, that it is dragged now, and that the press
+    /// was on the very top, so it only ever moves the island (never a song swipe)
+    press: Option<(POINT, bool, bool)>,
     /// it takes the mouse though it is still shut: the wheel, a press and a swipe are its own
     touch: bool,
     /// dragged sideways for another song: how far, CSS px
@@ -2156,7 +2157,7 @@ impl App {
         let Some(t) = self.slide else { return };
         if t == Target::RadioVol {
             // the radio's volume is the volume only: the sink, never the station or the stream
-            let v = radio_along((WIN_W - OPEN.0) / 2.0 + 16.0, x);
+            let v = radio_along(radio_left(self.facts.shape), x);
             self.facts.radio.volume = v;
             self.dirty = true;
             if !self.trial.hidden {
@@ -2164,7 +2165,7 @@ impl App {
             }
             return;
         }
-        let v = along_slider(t, &self.facts.sound, x);
+        let v = along_slider(self.facts.shape, t, &self.facts.sound, x);
         if let Target::App(i) = t {
             if let Some(a) = self.facts.sound.apps.get_mut(i) {
                 (a.vol, self.dirty) = (v, true);
@@ -2707,13 +2708,14 @@ impl App {
         let off = self.s.at.get();
         let at = || (((m.lParam.0 & 0xffff) as i16 as i32 - off.0) as f32 / k, ((m.lParam.0 >> 16 & 0xffff) as i16 as i32 - off.1) as f32 / k);
         match m.message {
-            WM_LBUTTONDOWN if (self.active || self.touch) && self.hit(at().0, at().1).is_none() => {
+            // an empty part, or the very top strip: pressing there moves the island
+            WM_LBUTTONDOWN if (self.active || self.touch) && (at().1 <= 14.0 || self.hit(at().0, at().1).is_none()) => {
                 let mut p = POINT::default();
                 unsafe {
                     let _ = GetCursorPos(&mut p);
                     SetCapture(self.hwnd);
                 }
-                self.press = Some((p, false));
+                self.press = Some((p, false, at().1 <= 14.0));
             }
             WM_MOUSEMOVE if self.drag()? => return Ok(()),
             WM_LBUTTONUP if self.drop(now) => return Ok(()),
@@ -2836,8 +2838,8 @@ impl App {
                 v.scroll = if down { (v.scroll + 1).min(v.chips.len() - 3) } else { v.scroll.saturating_sub(1) };
                 self.dirty = true;
             }
-            WM_MOUSEWHEEL if self.active && self.mode == Mode::Open && self.facts.tab == 3 && apps_over(&self.facts.sound, self.cursor().0, self.cursor().1) > 0.0 => {
-                let most = apps_over(&self.facts.sound, self.cursor().0, self.cursor().1);
+            WM_MOUSEWHEEL if self.active && self.mode == Mode::Open && self.facts.tab == 3 && apps_over(self.facts.shape, &self.facts.sound, self.cursor().0, self.cursor().1) > 0.0 => {
+                let most = apps_over(self.facts.shape, &self.facts.sound, self.cursor().0, self.cursor().1);
                 let v = &mut self.facts.sound;
                 // 100 px a notch, as the browser
                 v.scroll = (v.scroll - (m.wParam.0 >> 16) as i16 as f32 / 1.2).clamp(0.0, most);
@@ -3122,7 +3124,7 @@ impl App {
     // ---- dragging it ----
     /// The cursor moved with the island pressed; true once it is a drag.
     fn drag(&mut self) -> Result<bool> {
-        let Some((from, dragging)) = self.press else { return Ok(false) };
+        let Some((from, dragging, move_only)) = self.press else { return Ok(false) };
         let mut p = POINT::default();
         let _ = unsafe { GetCursorPos(&mut p) };
         let (dx, dy) = ((p.x - from.x) as f32 / self.place.k, (p.y - from.y) as f32 / self.place.k);
@@ -3131,7 +3133,7 @@ impl App {
                 return Ok(false);
             }
             // sideways is another song, down takes it off the edge
-            if self.swipe.is_some() || (self.can_swipe() && dx.abs() > dy.abs()) {
+            if !move_only && (self.swipe.is_some() || (self.can_swipe() && dx.abs() > dy.abs())) {
                 self.swipe = Some(dx);
                 self.m.pull = Anim::new(12.0 * (dx / 60.0).tanh());
                 self.dirty = true;
@@ -3141,7 +3143,7 @@ impl App {
             let (p, a) = (self.place, self.place.anchor());
             let (x, y) = ((from.x - p.x()) as f32 / p.k - a.0, (from.y - p.y()) as f32 / p.k - a.1);
             self.grab = (x.clamp(16.0 - IDLE.0 / 2.0, IDLE.0 / 2.0 - 16.0), if p.pose.side() { y.clamp(20.0 - HALF.1, HALF.1 - 20.0) } else { y.clamp(4.0, 28.0) });
-            self.press = Some((from, true));
+            self.press = Some((from, true, move_only));
             (self.hover, self.pinned, self.out_at) = (false, false, None);
         }
         let on = Place::at(p, 0.0, 0.0, Pose::Top);
@@ -3161,7 +3163,7 @@ impl App {
 
     /// Let go of; true when it was dragged.
     fn drop(&mut self, now: Instant) -> bool {
-        let Some((_, dragged)) = self.press.take() else { return false };
+        let Some((_, dragged, _)) = self.press.take() else { return false };
         unsafe {
             let _ = ReleaseCapture();
         }
@@ -3307,7 +3309,8 @@ impl App {
     }
 
     fn along(&self, x: f32) -> f32 {
-        let b = Places::new(&self.kit, Rect::new((WIN_W - OPEN.0) / 2.0, 0.0, OPEN.0, OPEN.1), &self.facts, &tab_looks(0)).bar;
+        let size = self.facts.shape.size(0);
+        let b = Places::new(&self.kit, Rect::new((WIN_W - size.0) / 2.0, 0.0, size.0, size.1), &self.facts, &tab_looks(0)).bar;
         ((x - b.x) / b.w).clamp(0.0, 1.0)
     }
 
