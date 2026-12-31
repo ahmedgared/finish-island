@@ -42,7 +42,7 @@ jobs:
       # the browser, and when the taskbar slot it sits in has really changed. Both are pure, so
       # they run here without a desktop.
       - name: Check the line and the taskbar slot
-        run: cargo test --release -p nova-sys -p fi-native
+        run: cargo test --release -p nova-sys -p fi-native -- --test-threads=1
 
       - name: Keep the app
         uses: actions/upload-artifact@v4
