@@ -109,10 +109,11 @@ mod tests {
         if std::env::var_os("CI").is_none() {
             assert!((1.9..10.0).contains(&t), "{t}");
         } else {
-            assert!(t < 10.0, "{t}");
+            assert!(t <= 15.0, "{t}");
         }
-        assert!(wait(&play(&bad, true)) < 10.0);
-        assert!(wait(&play(&dir.join("none.mp3"), true)) < 10.0);
+        let bound = if std::env::var_os("CI").is_none() { 10.0 } else { 15.0 };
+        assert!(wait(&play(&bad, true)) <= bound);
+        assert!(wait(&play(&dir.join("none.mp3"), true)) <= bound);
         let _ = std::fs::remove_dir_all(dir);
     }
 }

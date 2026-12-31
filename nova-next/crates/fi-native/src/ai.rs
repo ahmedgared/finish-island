@@ -148,6 +148,6 @@ mod tests {
         at(121e3);
         say(1, "idle", 125_000);
         assert_eq!(at(126e3), None);
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

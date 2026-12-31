@@ -77,13 +77,14 @@ pub fn devices(mic: bool) -> windows::core::Result<Vec<Device>> {
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         let flow = if mic { eCapture } else { eRender };
-        let en: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+        // a PC (or CI runner) with no audio service has no devices, not an error
+        let Ok(en) = CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL) else { return Ok(Vec::new()) };
         let default = en.GetDefaultAudioEndpoint(flow, eMultimedia).and_then(|d| d.GetId()).map(|p| {
             let s = p.to_string().unwrap_or_default();
             CoTaskMemFree(Some(p.0 as _));
             s
         }).unwrap_or_default();
-        let list = en.EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE)?;
+        let Ok(list) = en.EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE) else { return Ok(Vec::new()) };
         let mut out = Vec::new();
         for i in 0..list.GetCount()? {
             let dev = list.Item(i)?;

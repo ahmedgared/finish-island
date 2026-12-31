@@ -424,8 +424,14 @@ mod tests {
         assert!(ask(post("text", 2 << 20), b"", me).starts_with("HTTP/1.1 413"));
         let at = s.at;
         drop(s);
-        std::thread::sleep(Duration::from_millis(300));
-        assert!(TcpStream::connect_timeout(&at, Duration::from_millis(500)).is_err());
+        // the accept thread needs a moment to wake and close the listener; on a
+        // loaded CI runner that can take longer than a fixed sleep
+        let mut shut = false;
+        for _ in 0..50 {
+            if TcpStream::connect_timeout(&at, Duration::from_millis(200)).is_err() { shut = true; break; }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        assert!(shut, "the phone server did not stop");
         let _ = std::fs::remove_dir_all(dir);
     }
 
