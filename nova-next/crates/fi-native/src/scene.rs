@@ -4057,6 +4057,7 @@ mod tests {
     fn every_card_shape_places_its_tabs() {
         // (3.6.53) each shape from Settings lays its tabs out inside its own open size,
         // and the mouse finds them there
+        unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED); }
         let Some(kit) = kit_or_skip(1.0) else { return };
         for shape in [Shape::Classic, Shape::Rail, Shape::Artwork, Shape::Narrow, Shape::Capsule, Shape::Split, Shape::Stack, Shape::Quiet, Shape::Dock] {
             let f = Facts { shape, time: "9:41 PM".into(), has: true, dur: 200.0, ..Default::default() };
