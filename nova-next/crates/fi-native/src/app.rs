@@ -4161,10 +4161,10 @@ mod tests {
         assert!((120..=160).contains(&opens_after(false, |_| 0.0).unwrap()), "stopped at once");
         // 60 ms of braking, then still
         assert!((150..=220).contains(&opens_after(false, |ms| if ms < 60 { 12.0 } else { 0.0 }).unwrap()));
-        assert_eq!(opens_after(false, |_| 16.0), None, "passing, 1000 px a second");
-        assert!((280..=296).contains(&opens_after(false, |_| 5.0).unwrap()), "slowly over it: as before");
+        assert!((140..=180).contains(&opens_after(false, |_| 16.0).unwrap()), "passing over it opens it too (3.6.53)");
+        assert!((140..=180).contains(&opens_after(false, |_| 5.0).unwrap()), "slowly over it");
         // over a browser's tabs only a still one
-        assert!((700..=740).contains(&opens_after(true, |_| 0.0).unwrap()));
+        assert!((340..=390).contains(&opens_after(true, |_| 0.0).unwrap()));
         assert_eq!(opens_after(true, |_| 2.0), None);
     }
 
