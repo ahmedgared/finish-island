@@ -154,6 +154,26 @@
   --th-solid: linear-gradient(180deg, #2c3537, #1b2022);
   --th-prev: #1d2326;
 }
+/* (3.6.61) «أحمد» — real clear liquid glass, from the patch + sheet Ahmed supplied
+   (blur 22->7, lensing rim in every state, half-size backdrop capture) and named
+   after him at his request: «حطه باسم احمد». */
+[data-theme="ahmed"] {
+  --th-glass: 1;
+  --th-tint: rgba(196, 226, 255, .06);
+  --th-tint-strong: rgba(14, 24, 42, .24);
+  --th-deco: radial-gradient(70% 45% at 24% 0%, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .08) 45%, transparent 100%), radial-gradient(55% 60% at 100% 100%, rgba(120, 214, 255, .26) 0%, transparent 100%), radial-gradient(45% 55% at 0% 100%, rgba(196, 160, 255, .20) 0%, transparent 100%), linear-gradient(180deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0) 76%, rgba(255, 255, 255, .07) 100%);
+  --th-solid: linear-gradient(180deg, #34465c 0%, #1c2739 45%, #141c2b 100%);
+  --th-bg: linear-gradient(180deg, rgba(58, 78, 104, .78) 0%, rgba(18, 27, 44, .72) 100%);
+  --th-line: rgba(228, 243, 255, .46);
+  --th-line-w: 1px;
+  --th-text: #ffffff;
+  --th-soft: rgba(236, 245, 255, .80);
+  --th-hi: #9fe3ff;
+  --th-accent: 159, 227, 255;
+  --th-r: 24px;
+  --th-r-lg: 34px;
+  --th-prev: #1c2739;
+}
 [data-theme="electric"] {
   --th-fx: electric; --th-glow: #4a7dff; --th-play: #eaf6ff; --th-play-ink: #0a1330;
   --th-bg: linear-gradient(180deg, #0b0a24, #1a0f4a);

@@ -219,7 +219,7 @@ fn range(key: &str) -> Option<(f64, f64)> {
 /// itself, and shots.rs takes THEMES[0] for it). The six at the end are its animated themes,
 /// which move with the song (fi-native fx.rs, named by --th-fx in themes.css); Notchy's "neon"
 /// is "fx-neon" here, because "neon" is already this app's black-and-lime theme.
-pub const THEMES: &[&str] = &["liquid", "original", "custom", "bakka", "outline", "midnight", "forest", "snow", "cat", "galaxy", "aurora", "ocean", "nody", "lava", "retro", "madar", "graphite", "porcelain", "ink", "ember", "mint", "glass", "nile", "papyrus", "qamar", "turquoise", "onyx", "sand", "hibiscus", "royal", "matcha", "neon", "steel", "lg2222", "lg33", "madina", "fajr", "sahra", "zamrud", "qahwa", "layl", "ward", "cr7", "fi-navy", "fi-ivory", "fi-emerald", "electric", "chrome", "blackhole", "fx-neon", "flares", "balls"];
+pub const THEMES: &[&str] = &["liquid", "original", "custom", "bakka", "outline", "midnight", "forest", "snow", "cat", "galaxy", "aurora", "ocean", "nody", "lava", "retro", "madar", "graphite", "porcelain", "ink", "ember", "mint", "glass", "nile", "papyrus", "qamar", "turquoise", "onyx", "sand", "hibiscus", "royal", "matcha", "neon", "steel", "lg2222", "lg33", "madina", "fajr", "sahra", "zamrud", "qahwa", "layl", "ward", "cr7", "fi-navy", "fi-ivory", "fi-emerald", "electric", "chrome", "blackhole", "fx-neon", "flares", "balls", "ahmed"]; // (3.6.61) «أحمد»: real clear liquid glass, named after Ahmed
 /// (3.6.52) The closed notch's looks (fi-native closed.rs).
 pub const CLOSED_LOOKS: &[&str] = &["classic", "eyes", "black", "ring", "cat", "sound", "match", "smoke", "colour"];
 /// (3.6.52) A song on the closed notch: over all of it, a small wave at its end, or only its cover.

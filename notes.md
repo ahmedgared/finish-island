@@ -1,3 +1,19 @@
+## 3.6.61 — نسخة مستقرة / stable
+
+**زجاج سائل شفاف بجد، وثيم جديد اسمه «أحمد».** التعديل اللي بعتّه اتركّب زي ما هو واتظبط على النسخة الحالية: التغبيش على اللي ورا الجزيرة نزل من 22 لـ 7 فاللي وراها بيبان أوضح بكتير، وانكسار الحواف (الخلفية بتتلوي عند الأطراف زي العدسة) بقى شغال في كل حالات الجزيرة مش الإشعارات بس، وصورة الخلفية بتتاخد بنص المقاس بدل التلت فأنضف. وطبقة اللون الخفيفة اللي بعتّها بقت ثيم جاهز في المعرض باسم **«أحمد»** زي ما طلبت — اختاره من الإعدادات › المظاهر وهيتطبق على طول، الكبسولة المقفولة والمفتوحة زجاج شفاف فوق اللي وراه.
+
+**بصراحة:** التعديل بيأثر على كل الثيمات الزجاجية مش ثيم «أحمد» بس، فكلها بقت أوضح. والخلفية بتتحدّث كل 0.7 ثانية تقريباً، فالفيديو اللي ورا الجزيرة هيبان متأخر شوية — الزجاج اللحظي محتاج إعادة كتابة الرسم على كارت الشاشة ودي لسه جاية. وعلى خلفية بيضا الكلام ممكن يبقى أصعب، جرّب وقولي. محتاج تجربته على جهازك: اختار «أحمد» فوق نافذة بيضا وفوق فيديو أو خلفية ملونة، شوف القراءة وانكسار الحواف، وحسّ لو فيه بطء.
+
+---
+
+## 3.6.61 — stable
+
+**Real clear liquid glass, and a new theme named «أحمد» (Ahmed).** The patch you sent is integrated as-is, adapted to the current version: the blur over what is behind the island drops from 22 to 7 so it shows through far clearer, the edge refraction (the backdrop bending at the rim like a lens) now works in every island state, not notifications only, and the backdrop picture is captured at half size instead of a third, so it is cleaner. The light tint sheet you sent is now a ready theme in the gallery named **«أحمد»**, as you asked — pick it in Settings › Appearances and it applies at once, closed capsule and open card as clear glass over whatever is behind.
+
+**Honestly:** the change affects every glass theme, not only «أحمد», so they are all clearer now. The backdrop refreshes about every 0.7 seconds, so video behind the island will lag a little — truly live glass needs the drawing rewritten on the GPU, still to come. On a white backdrop the words may read harder; try it and tell me. It needs your device: pick «أحمد» over a white window and over video or a colourful wallpaper, check readability and the rim refraction, and feel for any lag.
+
+---
+
 ## 3.6.60 — نسخة مستقرة / stable
 
 **صور الثيمات اتظبطت على مقاس الجزيرة.** زي ما قلت: بعض الثيمات صورها ما كانتش بتظهر، واللي بتظهر ما كانتش مناسبة. السبب كان حاجتين: صورة كريستيانو كانت بتتقص من نصها وتتغطى بتدرج غامق تقيل، فالكبسولة المقفولة كانت شريحة غامقة مفيهاش حد، والمفتوحة باين منها التيشيرت بس. والثيمات المدفوعة اللي فيها صورة لاعب (كريستيانو وميسي) صورتها WebP، وويندوز ما بيفكش WebP إلا بحزمة اختيارية مش عند كل الناس، فالصورة ما كانتش بتظهر أصلاً. دلوقتي: الصورة الكاملة بتتظبط على وش صاحبها (الكبسولة المقفولة والمضغوطة والمفتوحة ومعاينة المعرض كلهم بيورّوك الشخص)، والتعتيم فوقها خف عشان الصورة تبان والنص يفضل مقروء، وصورة اللاعب الشفافة بتقف كاملة على جنب الجزيرة زي بطاقة المعاينة بالظبط، وفك WebP بقى جوه البرنامج نفسه مش محتاج حاجة من ويندوز. أي ثيم مستورده بصورة هيتظبط بنفس الطريقة.

@@ -123,7 +123,8 @@ fn stretch(line: impl Fn(usize, usize) -> f32, xs: &[(usize, usize, f32)], ys: i
 }
 
 /// The glass behind the open island: the small screen picture (BGRA) stretched to the window, then
-/// over it the same, 24 px larger each way, with blur(22px) saturate(180%) brightness(.92).
+/// over it the same, 24 px larger each way, with blur(7px) saturate(180%) brightness(.92) —
+/// clear enough to see through since 3.6.61 (Ahmed's real-liquid-glass patch).
 pub fn glass(small: &[u8], sw: usize, sh: usize) -> Vec<u8> {
     const M: usize = 24;
     let (w, h) = (GLASS_W + 2 * M, GLASS_H + 2 * M);
@@ -142,7 +143,7 @@ pub fn glass(small: &[u8], sw: usize, sh: usize) -> Vec<u8> {
             (0..3).for_each(|c| o[c] = t[c] * (1.0 - a) + b[c] * a);
         }
     });
-    blur::<4>(&mut big, lw, lh, 22.0 / D as f32);
+    blur::<4>(&mut big, lw, lh, 7.0 / D as f32); // (3.6.61) real clear glass, was 22 (Ahmed's patch)
     for p in big.chunks_exact_mut(4) {
         saturate(p, 1.8);
         p[..3].iter_mut().for_each(|v| *v *= 0.92);

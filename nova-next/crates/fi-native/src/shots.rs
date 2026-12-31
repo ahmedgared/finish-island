@@ -649,7 +649,7 @@ pub fn theme_shots(out: &str) -> Result<()> {
     let song = Facts { time: "9:41 PM".into(), temp: Some("17°".into()), has: true, title: "Blinding Lights".into(), artist: "The Weeknd".into(), playing: true, pos: 83.0, dur: 200.0, vol: 0.4, alerts: true, ..Default::default() };
     let none = Facts { has: false, playing: false, ..song.clone() };
     let prayer = Facts { tab: 1, prayer: Some(day("العصر", "2:13:00", "اليوم 2:43 PM", 3)), ..none.clone() };
-    for name in ["matcha", "papyrus", "hibiscus", "royal", "madar", "liquid", "electric", "nody", "cr7"] {
+    for name in ["matcha", "papyrus", "hibiscus", "royal", "madar", "liquid", "electric", "nody", "cr7", "ahmed", "glass"] {
         crate::theme::set(name);
         let states: Vec<(&str, Frame, Facts)> = vec![
             ("closed", Frame { info: Layer::IN, ..still(IDLE) }, none.clone()),
@@ -687,6 +687,35 @@ pub fn theme_shots(out: &str) -> Result<()> {
                 s.at.set((0, 0));
                 scene.draw(&kit, &s, &fr, &f, &Touch::default())?;
                 kit.write_png(&format!("{out}/theme-{name}-{what}.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
+            }
+        }
+    }
+    // (3.6.61) the glass themes over a white page and over colour, through the real
+    // blur pipeline, so clarity and readability can be judged: «أحمد» first.
+    for (back, raw) in [("white", vec![255u8; 640 * 360 * 4]), ("colour", {
+        let mut px = vec![255u8; 640 * 360 * 4];
+        for y in 0..360usize { for x in 0..640usize {
+            let i = (y * 640 + x) * 4;
+            let (b, g, r) = match (x / 128 + y / 120) % 5 {
+                0 => (40, 90, 230), 1 => (30, 200, 90), 2 => (220, 160, 30), 3 => (200, 60, 160), _ => (240, 240, 240),
+            };
+            px[i] = b; px[i + 1] = g; px[i + 2] = r;
+        } }
+        px
+    })] {
+        let behind = crate::blur::glass(&raw, 640, 360);
+        for name in ["ahmed", "glass", "liquid", "lg33"] {
+            crate::theme::set(name);
+            for (what, fr, f) in [
+                ("closed", Frame { info: Layer::IN, ..still(IDLE) }, none.clone()),
+                ("open", opened(1.0), song.clone()),
+            ] {
+                let mut scene = Scene::new();
+                scene.set_glass(Some(behind.clone()));
+                scene.set_art(art.clone());
+                s.at.set((0, 0));
+                scene.draw(&kit, &s, &fr, &f, &Touch::default())?;
+                kit.write_png(&format!("{out}/theme-{name}-{what}-{back}.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
             }
         }
     }

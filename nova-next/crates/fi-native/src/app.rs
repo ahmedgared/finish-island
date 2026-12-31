@@ -3798,7 +3798,7 @@ impl App {
     fn ask_glass(&mut self, now: Instant) {
         let p = &self.spot();
         let wide = p.width as f64 / p.k as f64;
-        let k = (wide / 3.0).round() / wide;
+        let k = (wide / 2.0).round() / wide; // (3.6.61) half-size capture: clearer glass (Ahmed's patch)
         let (w, h) = p.size();
         let r = RECT { left: p.x(), top: p.y(), right: p.x() + w, bottom: p.y() + h };
         self.glass_asked = self.glass.send(Shot { seen: self.clear() || self.inside.is_some(), r, origin: (p.left, p.top), k: k / p.k as f64, size: ((WIN_W as f64 * k).round() as i32, (WIN_H as f64 * k).round() as i32) }).is_ok();

@@ -2329,10 +2329,9 @@ impl Scene {
                 let (b, all) = (self.glass_bmp.as_ref().unwrap(), Rect::new(-at.0 as f32 / s.k, -at.1 as f32 / s.k, WIN_W, WIN_H));
                 s.image_in(b, all, shape, fr.r)?;
                 // thick glass: towards its edge it bends what is behind more and more
-                if fr.look == Look::Note {
-                    for (width, by) in [(11.0, 1.12), (7.5, 1.3), (4.0, 1.6)] {
-                        s.rim_bent(kit, b, all, shape, fr.r, width, by)?;
-                    }
+                // (3.6.61) the lensing rim in every state, not notifications only
+                for (width, by) in [(11.0, 1.12), (7.5, 1.3), (4.0, 1.6)] {
+                    s.rim_bent(kit, b, all, shape, fr.r, width, by)?;
                 }
             }
         match &look {

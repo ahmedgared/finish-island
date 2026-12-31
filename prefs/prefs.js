@@ -75,6 +75,7 @@ const THEMES = [
   ['cr7', 'CR7', 'Cristiano Ronaldo'],
   // (3.6.55) the native island's own glass and its animated themes were never offered here
   ['liquid', 'Liquid', 'The island glass itself'],
+  ['ahmed', 'أحمد', 'زجاج سائل شفاف بجد'],
   ['electric', 'Electric', 'Animated with the song'],
   ['chrome', 'Chrome', 'Animated with the song'],
   ['blackhole', 'Blackhole', 'Animated with the song'],
@@ -82,7 +83,7 @@ const THEMES = [
   ['flares', 'Flares', 'Animated with the song'],
   ['balls', 'Balls', 'Animated with the song'],
 ];
-const GLASS_THEMES = ['original', 'outline', 'snow', 'glass', 'lg2222', 'lg33'];
+const GLASS_THEMES = ['original', 'outline', 'snow', 'glass', 'lg2222', 'lg33', 'liquid', 'ahmed'];
 $('#themes').innerHTML = THEMES.map(([id, name, desc]) => `
   <button class="th-card" role="radio" data-theme="${id}" aria-checked="false">
     <!-- (3.3.102) the id belongs on the stage too: every palette - this page's, the service's, and the
