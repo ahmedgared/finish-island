@@ -4261,7 +4261,7 @@ pub fn draw_station_picker(kit: &Kit, s: &Surface, v: &radio_tab::View, at: usiz
     s.ring(kit, all.inset(6.0), 20.0, all.inset(7.0), 19.0, white(0.14))?;
     let title = font(15.0, 700);
     let right = PICK_W - 24.0;
-    s.text(kit, "الإذاعات", title, right - kit.measure("الإذاعات", title), 16.0, 0.0, 200.0, false, WHITE)?;
+    s.text(kit, "الإذاعات", title, right - 1000.0, 16.0, 0.0, 1000.0, false, WHITE)?;
     let sub = font(11.5, 500);
     let said = format!("{} محطة", v.stations.len());
     s.text(kit, &said, sub, 24.0, 19.0, 0.0, 120.0, false, DIM)?;
@@ -4271,7 +4271,7 @@ pub fn draw_station_picker(kit: &Kit, s: &Surface, v: &radio_tab::View, at: usiz
         match row {
             radio_tab::Row::Head(g) => {
                 let f = font(11.5, 700);
-                s.text(kit, g, f, right - kit.measure(g, f), b.y + (RADIO_ROW_H - kit.line(f)) / 2.0, 0.0, 240.0, false, GOLD.alpha(0.9))?;
+                s.text(kit, g, f, right - 1000.0, b.y + (RADIO_ROW_H - kit.line(f)) / 2.0, 0.0, 1000.0, false, GOLD.alpha(0.9))?;
             }
             radio_tab::Row::Station(n) => {
                 let st = &v.stations[*n];
@@ -4287,7 +4287,7 @@ pub fn draw_station_picker(kit: &Kit, s: &Surface, v: &radio_tab::View, at: usiz
                 }
                 let f = font(13.5, if picked { 700 } else { 500 });
                 let name = kit.cut(&st.name, f, 220.0, 1);
-                s.text(kit, &name, f, right - kit.measure(&name, f), b.y + (RADIO_ROW_H - kit.line(f)) / 2.0, 0.0, 220.0, false, if playing { MINT } else if picked { WHITE } else { SOFT })?;
+                s.text(kit, &name, f, right - 1000.0, b.y + (RADIO_ROW_H - kit.line(f)) / 2.0, 0.0, 1000.0, false, if playing { MINT } else if picked { WHITE } else { SOFT })?;
             }
         }
     }
