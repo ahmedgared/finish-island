@@ -111,6 +111,11 @@ impl System {
     pub fn start(self: &Arc<Self>) {
         let me = self.clone();
         std::thread::spawn(move || me.stats_loop());
+        self.start_weather();
+    }
+
+    /// The weather and the place alone (fi-native has its own numbers).
+    pub fn start_weather(self: &Arc<Self>) {
         if let Some(w) = self.st.lock().unwrap().weather.clone() {
             self.ctx.send("weather", w); // the saved one, until a fresh one arrives
         }
@@ -279,6 +284,9 @@ impl System {
         if let Some(m) = st.manual.clone() {
             return Ok(json!({ "lat": m["lat"], "lon": m["lon"], "city": m["name"], "country": m["countryCode"].as_str().unwrap_or(""), "timezone": m["timezone"] }));
         }
+        if !self.ctx.on("autoLocation") {
+            return Err("finding the location is off".into());
+        }
         let stale = st.location.as_ref().is_none_or(|l| l["approx"] == true) || now_ms() - st.located_at > DAY;
         drop(st);
         if stale {
@@ -302,6 +310,21 @@ impl System {
             }
         }
         Ok(self.st.lock().unwrap().location.clone().unwrap())
+    }
+
+    /// "Find my location" turned off: what was found, and the weather there, are dropped.
+    pub fn forget_place(&self) {
+        {
+            let mut st = self.st.lock().unwrap();
+            if st.manual.is_some() {
+                return;
+            }
+            (st.location, st.weather) = (None, None);
+        }
+        for f in ["location-cache.json", "weather-cache.json"] {
+            let _ = std::fs::remove_file(self.ctx.store().file(f));
+        }
+        self.ctx.send("weather", Value::Null);
     }
 
     /// After sleep or a lost connection: weather (and a guessed location) right away.
