@@ -159,8 +159,8 @@
    after him at his request: «حطه باسم احمد». */
 [data-theme="ahmed"] {
   --th-glass: 1;
-  --th-tint: rgba(196, 226, 255, .06);
-  --th-tint-strong: rgba(14, 24, 42, .24);
+  --th-tint: rgba(20, 34, 56, .34); /* tuned: clock readable over a white page (shots) */
+  --th-tint-strong: rgba(14, 24, 42, .40);
   --th-deco: radial-gradient(70% 45% at 24% 0%, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .08) 45%, transparent 100%), radial-gradient(55% 60% at 100% 100%, rgba(120, 214, 255, .26) 0%, transparent 100%), radial-gradient(45% 55% at 0% 100%, rgba(196, 160, 255, .20) 0%, transparent 100%), linear-gradient(180deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0) 76%, rgba(255, 255, 255, .07) 100%);
   --th-solid: linear-gradient(180deg, #34465c 0%, #1c2739 45%, #141c2b 100%);
   --th-bg: linear-gradient(180deg, rgba(58, 78, 104, .78) 0%, rgba(18, 27, 44, .72) 100%);
