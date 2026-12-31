@@ -1,3 +1,19 @@
+## 3.6.58 — نسخة مستقرة / stable
+
+**قائمة المحطات اللي كانت تحت المشغّل في تبويب الراديو اتشالت.** زي ما قلت: «ما أنا بدوس المحطات وبيجي كل حاجة» — نافذة «محطات راديو إسلامي» فيها كل المحطات بأقسامها، فتكرارها تحت المشغّل ملوش لازمة. مكانها دلوقتي **المفضلة**: محطاتك اللي علّمتها بالقلب بتظهر تحت المشغّل على طول، دوسة واحدة على أي واحدة تشغّلها وتحفظها، واللي شغالة باينة بموجة الصوت. لو مفضلتك أكتر من ست محطات، مرّر بالعجلة فوقها. ولو لسه معلّمتش أي محطة، المكان بيقولك تعمل إيه ودوسة عليه تفتح نافذة الإذاعات. بطاقة المشغّل زي ما هي: الصورة واسم المحطة والموجة وأزرار التشغيل والصوت و«مغلق» وزر «الإذاعات»، والألوان من الثيم فاتح أو غامق.
+
+**بصراحة لسه:** نوافذ الراديو والمهام المنفصلة بهويتها الغامقة، وتبويبات الرف والتنزيلات والبلوتوث والأخبار جاية. ومحتاج تجربته على جهازك: المفضلة تحت المشغّل ودوسة التشغيل، التمرير لو كتير، والمكان الفاضي لو مفيش مفضلة.
+
+---
+
+## 3.6.58 — stable
+
+**The station list under the player in the Radio tab is gone.** As you said, the «محطات راديو إسلامي» window already has every station in its sections, so repeating them under the player served nothing. In its place now stand **your favourites**: the stations you hearted, right under the player — one press plays and saves one, and the playing one shows its equalizer. With more than six favourites, scroll over the panel with the wheel. With none hearted yet, the panel says what to do and pressing it opens the stations window. The player card is unchanged: artwork, station name, waveform, transport, volume, «مغلق» and the «الإذاعات» tile, colours from your theme, light or dark.
+
+**Honestly still:** the separate radio/tasks windows keep their dark identity, and the Shelf/Downloads/Bluetooth/News tabs are still to come. It needs your device: the favourites under the player and one-press play, scrolling when there are many, and the empty panel when there are none.
+
+---
+
 ## 3.6.57 — نسخة مستقرة / stable
 
 **نافذة «محطات راديو إسلامي» بقت بالهيكل اللي بعتّه بالظبط.** دوس «الإذاعات» في تبويب الراديو تفتح النافذة جنب الكبسولة: فوق أيقونة الراديو والعنوان وزر المفضلة وزر إخفاء النافذة، وتحت تسعة أقسام بالترتيب: القرآن الكريم، أذكار الصباح والمساء، الأدعية والرقية الشرعية، الحديث النبوي، السيرة النبوية، قصص الأنبياء، الدروس والمواعظ، الخطب والمحاضرات، الفقه والفتاوى. الـ59 محطة كلهم اتوزعوا على الأقسام دي (إذاعات القرآن والقرّاء في القرآن الكريم، التفسير في الدروس والمواعظ)، وقسم «الخطب والمحاضرات» فاضي لسه لأنه مفيش محطة خطب جاهزة — بيظهر فاضي وتقدر تضيف فيه محطتك. دوس على قسم يفتح محطاته، وتقدر تفتح أكتر من قسم في نفس الوقت، وكل محطة صف: شعارها الدائري يمين، اسمها، «تعمل الآن» على اللي شغالة، وزر التشغيل شمال. دوسة على محطة تشغلها وتحفظها.

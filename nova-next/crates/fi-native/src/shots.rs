@@ -695,17 +695,9 @@ pub fn theme_shots(out: &str) -> Result<()> {
             hidden: false,
         })
         .collect();
-    let mut rows = Vec::new();
-    for (i, st) in stations.iter().enumerate() {
-        if i == 0 || stations[i - 1].group != st.group {
-            rows.push(crate::radio_tab::Row::Head(st.group.clone()));
-        }
-        rows.push(crate::radio_tab::Row::Station(i));
-    }
     let radio = crate::radio_tab::View {
         all_stations: stations.clone(),
         stations,
-        rows,
         at: 0,
         picked: 0,
         playing: Some(0),
@@ -714,7 +706,7 @@ pub fn theme_shots(out: &str) -> Result<()> {
         volume: 0.7,
         enabled: true,
         pause_at_prayer: false,
-        favourites: vec!["live-quran-cairo".into(), "athkar-sabah".into()],
+        favourites: vec!["live-quran-cairo".into(), "live-quran-makkah".into(), "athkar-sabah".into(), "mishary-alafasi".into(), "fi-zilal-alsiyra".into()],
     };
     let apps = crate::apps_tab::View {
         pinned: ["WhatsApp", "Telegram", "Google Chrome", "Visual Studio Code", "Spotify", "File Explorer", "Calculator", "Notepad"]

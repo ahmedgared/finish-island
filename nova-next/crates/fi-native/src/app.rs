@@ -2919,8 +2919,9 @@ impl App {
                 self.dirty = true;
             }
             WM_MOUSEWHEEL if self.active && self.mode == Mode::Open && self.facts.tab == RADIO => {
+                // the favourites panel scrolls a row of chips at a time
                 let v = &mut self.facts.radio;
-                v.at = if (m.wParam.0 >> 16) as i16 > 0 { v.at.saturating_sub(2) } else { (v.at + 2).min(v.last()) };
+                v.at = if (m.wParam.0 >> 16) as i16 > 0 { v.at.saturating_sub(3) } else { (v.at + 3).min(v.last()) };
                 self.dirty = true;
             }
             WM_MOUSEWHEEL if self.active || self.touch => {
@@ -3459,8 +3460,9 @@ impl App {
                 self.matches.press(i);
                 self.show_matches();
             }
-            Target::Radio(i) => {
-                if let Some(radio_tab::Row::Station(n)) = self.facts.radio.rows.get(i).cloned() {
+            Target::RadioFav(i) => {
+                // a favourite chip under the player: one press plays (and saves) it
+                if let Some(n) = self.facts.radio.favourite_stations().get(self.facts.radio.at + i).copied() {
                     self.radio_press(now, Some(n));
                 }
             }

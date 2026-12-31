@@ -117,21 +117,13 @@ pub fn valid_station(name: &str, url: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// A line of the list: a section's name, or a station (its place in `stations`).
-#[derive(Clone, PartialEq, Debug)]
-pub enum Row {
-    Head(String),
-    Station(usize),
-}
-
 /// What the Radio tab shows.
 #[derive(Clone, PartialEq, Debug)]
 pub struct View {
     pub stations: Vec<Station>,
     /// every station including the hidden built-ins, for «إدارة المحطات»
     pub all_stations: Vec<Station>,
-    pub rows: Vec<Row>,
-    /// the first row in sight
+    /// the first favourite in sight in the Radio tab's quick-access panel (3.6.58)
     pub at: usize,
     /// the chosen station: the saved one, else the playing one, else the first
     pub picked: usize,
@@ -160,7 +152,7 @@ pub enum PickRow {
 }
 impl Default for View {
     fn default() -> View {
-        View { stations: vec![], all_stations: vec![], rows: vec![], at: 0, picked: 0, playing: None, connecting: false, error: None, volume: 0.8, enabled: false, pause_at_prayer: false, favourites: vec![] }
+        View { stations: vec![], all_stations: vec![], at: 0, picked: 0, playing: None, connecting: false, error: None, volume: 0.8, enabled: false, pause_at_prayer: false, favourites: vec![] }
     }
 }
 impl View {
@@ -172,15 +164,22 @@ impl View {
     pub fn station(&self) -> Option<&Station> {
         self.stations.get(self.playing.unwrap_or(self.picked))
     }
-    /// How far the list can scroll: its last first row.
-    pub fn last(&self) -> usize {
-        self.rows.len().saturating_sub(crate::scene::RADIO_ROWS)
+    /// His favourite stations, in the order he hearted them, as places in `stations`.
+    /// A favourite since hidden or removed simply does not stand here.
+    pub fn favourite_stations(&self) -> Vec<usize> {
+        self.favourites.iter().filter_map(|id| self.stations.iter().position(|st| &st.id == id)).collect()
     }
-    /// The chosen station in sight, a couple of rows down from the top.
+    /// How far the favourites panel can scroll: its last first chip.
+    pub fn last(&self) -> usize {
+        self.favourite_stations().len().saturating_sub(crate::scene::RADIO_FAVS)
+    }
+    /// The chosen station in sight in the favourites panel, when it is a favourite.
     pub fn show_picked(&mut self) {
-        if let Some(i) = self.rows.iter().position(|r| *r == Row::Station(self.picked)) {
-            self.at = i.saturating_sub(2).min(self.last());
-        }
+        let favs = self.favourite_stations();
+        self.at = match favs.iter().position(|n| *n == self.picked) {
+            Some(i) => (i / 3 * 3).min(self.last()),
+            None => self.at.min(self.last()),
+        };
     }
     /// Ahmed's nine sections in his order, each with its stations — an empty
     /// section still stands, ready for a station he adds to it.
@@ -198,7 +197,6 @@ impl View {
         let order = |st: &Station| SECTIONS.iter().position(|g| *g == st.group).unwrap_or(0);
         self.all_stations.sort_by_key(|st| order(st));
         self.stations = self.all_stations.iter().filter(|st| !st.hidden).cloned().collect();
-        self.rows = rows_of(&self.stations);
         self.picked = picked_id.and_then(|id| self.stations.iter().position(|s| s.id == id)).unwrap_or(0);
         self.playing = playing_id.and_then(|id| self.stations.iter().position(|s| s.id == id));
         self.show_picked();
@@ -247,22 +245,6 @@ impl View {
 /// The stations and the saved choice, from the plugin as the app offers it. The choice is the
 /// saved station first, then the one playing, then the first (views/radio.js apply()): a plugin
 /// update must never put him back on the first station while he listens.
-/// The Radio tab's lines: a section's name over its stations, in section order.
-fn rows_of(stations: &[Station]) -> Vec<Row> {
-    let mut rows = Vec::new();
-    let mut group = "";
-    for (i, s) in stations.iter().enumerate() {
-        if s.group != group {
-            group = &s.group;
-            if !group.is_empty() {
-                rows.push(Row::Head(group.into()));
-            }
-        }
-        rows.push(Row::Station(i));
-    }
-    rows
-}
-
 pub fn load(plugins: &Plugins, playing_id: Option<&str>, favourites: Vec<String>, custom: Custom) -> View {
     let active = plugins.active();
     let Some(p) = active.as_array().and_then(|l| l.iter().find(|p| p["kind"] == "radio")) else { return View::default() };
@@ -291,7 +273,6 @@ pub fn load(plugins: &Plugins, playing_id: Option<&str>, favourites: Vec<String>
     let order = |st: &Station| SECTIONS.iter().position(|g| *g == st.group).unwrap_or(0);
     all_stations.sort_by_key(|st| order(st));
     let stations: Vec<Station> = all_stations.iter().filter(|st| !st.hidden).cloned().collect();
-    let rows = rows_of(&stations);
     let saved = p["values"]["station"].as_str();
     let picked = saved
         .and_then(|id| stations.iter().position(|s| s.id == id))
@@ -301,7 +282,6 @@ pub fn load(plugins: &Plugins, playing_id: Option<&str>, favourites: Vec<String>
     let mut v = View {
         stations,
         all_stations,
-        rows,
         at: 0,
         picked,
         playing,
@@ -748,6 +728,16 @@ mod pick_tests {
         assert!(!v.toggle_favourite(0));
         assert_eq!(v.favourites, ["athkar-masa"]);
         assert!(!v.toggle_favourite(99));
+    }
+
+    #[test]
+    fn favourite_stations_keep_heart_order() {
+        let mut v = view();
+        v.favourites = vec!["athkar-masa".into(), "gone".into(), "a".into()];
+        assert_eq!(v.favourite_stations(), [3, 0]);
+        v.picked = 0;
+        v.show_picked();
+        assert_eq!(v.at, 0);
     }
 
     #[test]
