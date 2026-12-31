@@ -265,8 +265,9 @@ mod tests {
     fn every_text_is_read() {
         let all = items();
         let of = |k| all.iter().filter(|i| i.kind == k).count();
-        assert_eq!((of(Kind::Ayah), of(Kind::Dhikr), of(Kind::Dua)), (57, 31, 48));
-        assert!(all.iter().all(|i| !i.text.is_empty()) && all[0].from == "الرعد ٢٨");
+        // Finish Island's own list: Qur'anic du'as and dhikr, no standalone ayat
+        assert_eq!((of(Kind::Ayah), of(Kind::Dhikr), of(Kind::Dua)), (0, 33, 46));
+        assert!(all.iter().all(|i| !i.text.is_empty()) && all[0].from == "البقرة ٢٠١");
     }
 
     #[test]
@@ -279,13 +280,13 @@ mod tests {
         }
         let of = |has: &str| items().into_iter().find(|i| i.text.contains(has)).unwrap().label();
         let at = |from: &str| items().into_iter().find(|i| i.from == from).unwrap().label();
-        assert_eq!((at("آل عمران ١٧٣"), at("طه ١١٤"), of("اللهم أنت ربي"), of("سبحان الملك")), ("ذكر من القرآن", "دعاء من القرآن", "دعاء", "ذكر"));
+        assert_eq!((at("آل عمران ١٧٣"), at("طه ١١٤"), of("اللهم أنت ربي"), of("سبحان الملك")), ("دعاء من القرآن", "دعاء من القرآن", "ذكر", "ذكر"));
     }
 
     #[test]
     fn ornaments_are_found() {
         let (t, p) = words(&items()[0]);
         let of = |r: &Range<u32>| String::from_utf16(&t[r.start as usize..r.end as usize]).unwrap();
-        assert_eq!((of(&p[0][0]), of(&p[1][0]), of(&p[0][1]), p[2].len()), ("﴿".into(), "\u{6DD}٢٨".into(), "﴾".into(), 0));
+        assert_eq!((of(&p[0][0]), of(&p[1][0]), of(&p[0][1]), p[2].len()), ("﴿".into(), "\u{6DD}٢٠١".into(), "﴾".into(), 0));
     }
 }
