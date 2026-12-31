@@ -312,8 +312,11 @@ fn read(css: &str, name: &str) -> Option<Theme> {
         // the picture may live in a second rule for the same theme (the paid sheets put
         // the figure in a background-image rule of its own), not in the vars block
         photo: photo_of(block).or_else(|| {
-            css.match_indices(&format!("[data-theme=\"{name}\"]"))
-                .find_map(|(at, _)| photo_of(&css[at..(at + 262_144).min(css.len())]))
+            // only inside that theme's own rule, or the next theme's picture leaks in
+            css.match_indices(&format!("[data-theme=\"{name}\"]")).find_map(|(at, _)| {
+                let rule = &css[at..];
+                photo_of(&rule[..rule.find('}').unwrap_or(rule.len())])
+            })
         }),
         // --th-img-pos: 62% 24%; a sheet that says nothing gets the upper third,
         // where a portrait's face stands, not the dead centre
