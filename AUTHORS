@@ -10,3 +10,10 @@ Copyright © 2026 Ahmed Rabie.
 Licensed under GNU GPL v3.0.
 
 https://github.com/NOVA-TECH-KIT/nova-island
+
+Native Notch (3.6.52):
+The native Direct2D island (nova-next/crates/fi-native) is adapted from Notchy
+by VboGamal (https://github.com/VboGamal/notchy), itself a modified version of
+Nova Island. Copyright © 2026 VboGamal and contributors. Licensed under
+GNU GPL v3.0, like the rest of this project. Notchy is not made or endorsed
+by AmerTech, and Finish Island is not made or endorsed by VboGamal.
