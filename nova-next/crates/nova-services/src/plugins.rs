@@ -321,6 +321,18 @@ impl Plugins {
     /// (3.6.38) Only a station the app no longer offers is replaced. This used to be keyed on the
     /// app's own version, so every release put him back on the first station, and a plugin update
     /// arriving while he listened looked like the station changing by itself.
+    /// Stations he added himself («+ إضافة محطة», radio-custom.json): his choice of
+    /// one of them is as valid a saved station as a built-in, and an update must
+    /// never throw it away.
+    fn custom_station_ids(&self) -> Vec<String> {
+        self.ctx
+            .store()
+            .load("radio-custom.json")
+            .and_then(|v| v["stations"].as_array().cloned())
+            .map(|a| a.iter().filter_map(|s| s["id"].as_str().map(str::to_string)).collect())
+            .unwrap_or_default()
+    }
+
     fn radio_migration(&self) {
         let offered = serde_json::from_str::<Value>(RADIO_BUNDLE).ok().map(|b| radio_stations(&b["manifest"]["stations"])).unwrap_or_else(|| json!([]));
         let mut save = false;
@@ -331,7 +343,7 @@ impl Plugins {
             let settings = obj.entry("settings").or_insert_with(|| json!({}));
             let Some(s) = settings.as_object_mut() else { return };
             let saved = s.get("station").and_then(Value::as_str).unwrap_or("").to_string();
-            let playable = offered.as_array().is_some_and(|a| a.iter().any(|st| st["id"].as_str() == Some(saved.as_str())));
+            let playable = offered.as_array().is_some_and(|a| a.iter().any(|st| st["id"].as_str() == Some(saved.as_str()))) || self.custom_station_ids().iter().any(|id| id == &saved);
             if !playable {
                 s.insert("station".into(), json!(LIVE[0].0));
                 s.insert("stationsVersion".into(), json!(env!("CARGO_PKG_VERSION")));
@@ -735,7 +747,10 @@ impl Plugins {
                 // put him back on the list's first station - which is what a volume change looked like.
                 Some("station") => {
                     let offered = if m["kind"] == "radio" { radio_stations(&m["stations"]) } else { m["stations"].clone() };
-                    offered.as_array().filter(|a| a.iter().any(|st| st["id"] == *value)).map(|_| value.clone())
+                    // (3.6.57) a station he added himself is offered too: checking the
+                    // built-ins alone would silently throw his choice away
+                    let his = m["kind"] == "radio" && value.as_str().is_some_and(|id| self.custom_station_ids().iter().any(|c| c == id));
+                    offered.as_array().filter(|a| his || a.iter().any(|st| st["id"] == *value)).map(|_| value.clone())
                 }
                 Some("range") => value.as_f64().filter(|n| n.is_finite()).map(|n| js_num(nova_core::json::js_round(n).max(s["min"].as_f64().unwrap_or(0.0)).min(s["max"].as_f64().unwrap_or(100.0)))),
                 _ => None,

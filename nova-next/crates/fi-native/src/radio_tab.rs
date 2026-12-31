@@ -24,6 +24,97 @@ pub struct Station {
     pub name: String,
     pub url: String,
     pub group: String,
+    /// he added it himself («+ إضافة محطة»): it can be edited and removed
+    pub custom: bool,
+    /// a built-in he hid in «إدارة المحطات»
+    pub hidden: bool,
+}
+
+/// Ahmed's nine sections for the stations window (3.6.57), in his exact order.
+/// Every station the app offers stands in one of them; a section with none of the
+/// built-ins (الخطب والمحاضرات) still shows, ready for a station he adds.
+pub const SECTIONS: [&str; 9] = [
+    "القرآن الكريم",
+    "أذكار الصباح والمساء",
+    "الأدعية والرقية الشرعية",
+    "الحديث النبوي",
+    "السيرة النبوية",
+    "قصص الأنبياء",
+    "الدروس والمواعظ",
+    "الخطب والمحاضرات",
+    "الفقه والفتاوى",
+];
+
+/// Which of the nine sections a station belongs to. The live Qur'an radios and the
+/// reciters are القرآن الكريم; the rest are placed by what they genuinely are.
+/// A station he added carries its chosen section already.
+pub fn section_of(id: &str, group: &str) -> &'static str {
+    if let Some(s) = SECTIONS.iter().find(|s| **s == group) {
+        return s;
+    }
+    match id {
+        "athkar-sabah" | "athkar-masa" | "eid" => SECTIONS[1],
+        "roqiah" | "sakeenah" => SECTIONS[2],
+        "saheh-bokharee" | "saheh-muslim" | "riyad" => SECTIONS[3],
+        "fi-zilal-alsiyra" | "almukhtasar-fi-alsiyra" | "sahabah" => SECTIONS[4],
+        "alanbiya" => SECTIONS[5],
+        "tafseer" | "mukhtasartafsir" => SECTIONS[6],
+        "fatwa" => SECTIONS[8],
+        _ => SECTIONS[0],
+    }
+}
+
+/// His own stations and the built-ins he hid, as radio-custom.json keeps them.
+#[derive(Clone, Default, PartialEq, Debug)]
+pub struct Custom {
+    pub stations: Vec<Station>,
+    pub hidden: Vec<String>,
+}
+
+impl Custom {
+    pub fn from_json(v: &Value) -> Custom {
+        let stations = v["stations"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|s| {
+                        let (id, name, url) = (s["id"].as_str()?, s["name"].as_str()?, s["url"].as_str()?);
+                        if id.is_empty() || name.is_empty() || url.is_empty() {
+                            return None;
+                        }
+                        Some(Station { id: id.into(), name: name.into(), url: url.into(), group: section_of(id, s["group"].as_str().unwrap_or("")).into(), custom: true, hidden: false })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let hidden = v["hidden"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default();
+        Custom { stations, hidden }
+    }
+    pub fn to_json(&self) -> Value {
+        serde_json::json!({
+            "stations": self.stations.iter().map(|s| serde_json::json!({ "id": s.id, "name": s.name, "url": s.url, "group": s.group })).collect::<Vec<_>>(),
+            "hidden": self.hidden,
+        })
+    }
+}
+
+/// A station he types in: a real name and a real stream address, or the Arabic
+/// reason it cannot be saved.
+pub fn valid_station(name: &str, url: &str) -> Result<(), String> {
+    let name = name.trim();
+    if name.chars().count() < 2 {
+        return Err("اكتب اسم المحطة".into());
+    }
+    if name.chars().count() > 60 {
+        return Err("اسم المحطة طويل أوي".into());
+    }
+    let url = url.trim();
+    let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://")).ok_or("رابط البث لازم يبدأ بـ https:// أو http://")?;
+    let host = rest.split('/').next().unwrap_or("");
+    if host.is_empty() || !host.contains('.') || url.chars().any(char::is_whitespace) {
+        return Err("رابط البث مش مظبوط".into());
+    }
+    Ok(())
 }
 
 /// A line of the list: a section's name, or a station (its place in `stations`).
@@ -37,6 +128,8 @@ pub enum Row {
 #[derive(Clone, PartialEq, Debug)]
 pub struct View {
     pub stations: Vec<Station>,
+    /// every station including the hidden built-ins, for «إدارة المحطات»
+    pub all_stations: Vec<Station>,
     pub rows: Vec<Row>,
     /// the first row in sight
     pub at: usize,
@@ -62,10 +155,12 @@ pub struct View {
 pub enum PickRow {
     Head(usize),
     Station(usize),
+    /// an open section with no station in it yet (its place in `sections()`)
+    Empty(usize),
 }
 impl Default for View {
     fn default() -> View {
-        View { stations: vec![], rows: vec![], at: 0, picked: 0, playing: None, connecting: false, error: None, volume: 0.8, enabled: false, pause_at_prayer: false, favourites: vec![] }
+        View { stations: vec![], all_stations: vec![], rows: vec![], at: 0, picked: 0, playing: None, connecting: false, error: None, volume: 0.8, enabled: false, pause_at_prayer: false, favourites: vec![] }
     }
 }
 impl View {
@@ -87,16 +182,26 @@ impl View {
             self.at = i.saturating_sub(2).min(self.last());
         }
     }
-    /// The sections in the order the stations bring them, each with its stations.
+    /// Ahmed's nine sections in his order, each with its stations — an empty
+    /// section still stands, ready for a station he adds to it.
     pub fn sections(&self) -> Vec<(String, Vec<usize>)> {
-        let mut out: Vec<(String, Vec<usize>)> = Vec::new();
-        for (i, st) in self.stations.iter().enumerate() {
-            match out.iter_mut().find(|(g, _)| *g == st.group) {
-                Some((_, list)) => list.push(i),
-                None => out.push((st.group.clone(), vec![i])),
-            }
-        }
-        out
+        SECTIONS
+            .iter()
+            .map(|g| (g.to_string(), self.stations.iter().enumerate().filter(|(_, st)| st.group == *g).map(|(i, _)| i).collect()))
+            .collect()
+    }
+    /// Stations in section order again after one was added, edited, hidden or
+    /// removed in the picker; the chosen and playing stations follow by id.
+    pub fn resort(&mut self) {
+        let picked_id = self.stations.get(self.picked).map(|s| s.id.clone());
+        let playing_id = self.playing.and_then(|i| self.stations.get(i)).map(|s| s.id.clone());
+        let order = |st: &Station| SECTIONS.iter().position(|g| *g == st.group).unwrap_or(0);
+        self.all_stations.sort_by_key(|st| order(st));
+        self.stations = self.all_stations.iter().filter(|st| !st.hidden).cloned().collect();
+        self.rows = rows_of(&self.stations);
+        self.picked = picked_id.and_then(|id| self.stations.iter().position(|s| s.id == id)).unwrap_or(0);
+        self.playing = playing_id.and_then(|id| self.stations.iter().position(|s| s.id == id));
+        self.show_picked();
     }
     pub fn is_favourite(&self, n: usize) -> bool {
         self.stations.get(n).is_some_and(|st| self.favourites.iter().any(|id| id == &st.id))
@@ -124,6 +229,9 @@ impl View {
             }
             out.push(PickRow::Head(si));
             if open.get(si).copied().unwrap_or(false) {
+                if shown.is_empty() {
+                    out.push(PickRow::Empty(si));
+                }
                 out.extend(shown.into_iter().map(PickRow::Station));
             }
         }
@@ -139,24 +247,8 @@ impl View {
 /// The stations and the saved choice, from the plugin as the app offers it. The choice is the
 /// saved station first, then the one playing, then the first (views/radio.js apply()): a plugin
 /// update must never put him back on the first station while he listens.
-pub fn load(plugins: &Plugins, playing_id: Option<&str>, favourites: Vec<String>) -> View {
-    let active = plugins.active();
-    let Some(p) = active.as_array().and_then(|l| l.iter().find(|p| p["kind"] == "radio")) else { return View::default() };
-    let stations: Vec<Station> = p["stations"]
-        .as_array()
-        .map(|a| {
-            a.iter()
-                .filter(|s| !s["url"].as_str().unwrap_or("").is_empty())
-                .map(|s| Station {
-                    id: s["id"].as_str().unwrap_or("").into(),
-                    name: s["name"].as_str().unwrap_or("").into(),
-                    url: s["url"].as_str().unwrap_or("").into(),
-                    group: s["group"].as_str().unwrap_or("").into(),
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-    // the sections in the order the stations bring them, each named once over its own
+/// The Radio tab's lines: a section's name over its stations, in section order.
+fn rows_of(stations: &[Station]) -> Vec<Row> {
     let mut rows = Vec::new();
     let mut group = "";
     for (i, s) in stations.iter().enumerate() {
@@ -168,6 +260,38 @@ pub fn load(plugins: &Plugins, playing_id: Option<&str>, favourites: Vec<String>
         }
         rows.push(Row::Station(i));
     }
+    rows
+}
+
+pub fn load(plugins: &Plugins, playing_id: Option<&str>, favourites: Vec<String>, custom: Custom) -> View {
+    let active = plugins.active();
+    let Some(p) = active.as_array().and_then(|l| l.iter().find(|p| p["kind"] == "radio")) else { return View::default() };
+    // the built-ins in Ahmed's nine sections, then his own stations in theirs;
+    // a built-in he hid stands aside for «إدارة المحطات» but is not offered
+    let mut all_stations: Vec<Station> = p["stations"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter(|s| !s["url"].as_str().unwrap_or("").is_empty())
+                .map(|s| {
+                    let id = s["id"].as_str().unwrap_or("");
+                    Station {
+                        id: id.into(),
+                        name: s["name"].as_str().unwrap_or("").into(),
+                        url: s["url"].as_str().unwrap_or("").into(),
+                        group: section_of(id, s["group"].as_str().unwrap_or("")).into(),
+                        custom: false,
+                        hidden: custom.hidden.iter().any(|h| h == id),
+                    }
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    all_stations.extend(custom.stations.iter().cloned());
+    let order = |st: &Station| SECTIONS.iter().position(|g| *g == st.group).unwrap_or(0);
+    all_stations.sort_by_key(|st| order(st));
+    let stations: Vec<Station> = all_stations.iter().filter(|st| !st.hidden).cloned().collect();
+    let rows = rows_of(&stations);
     let saved = p["values"]["station"].as_str();
     let picked = saved
         .and_then(|id| stations.iter().position(|s| s.id == id))
@@ -176,6 +300,7 @@ pub fn load(plugins: &Plugins, playing_id: Option<&str>, favourites: Vec<String>
     let playing = playing_id.and_then(|id| stations.iter().position(|s| s.id == id));
     let mut v = View {
         stations,
+        all_stations,
         rows,
         at: 0,
         picked,
@@ -551,35 +676,66 @@ pub fn state() -> (bool, bool, Option<String>) {
 mod pick_tests {
     use super::*;
 
+    fn station(id: &str, name: &str, group: &str) -> Station {
+        Station { id: id.into(), name: name.into(), url: String::new(), group: section_of(id, group).into(), custom: false, hidden: false }
+    }
     fn view() -> View {
-        let stations = [("a", "إذاعة القرآن الكريم من القاهرة", "إذاعات القرآن الكريم"), ("b", "إذاعة القرآن الكريم من مكة", "إذاعات القرآن الكريم"), ("c", "أذكار الصباح", "الأذكار والدعاء"), ("d", "أذكار المساء", "الأذكار والدعاء"), ("e", "مشاري راشد العفاسي", "القرّاء والشيوخ")]
-            .iter()
-            .map(|(id, name, group)| Station { id: id.to_string(), name: name.to_string(), url: String::new(), group: group.to_string() })
-            .collect();
-        View { stations, picked: 2, enabled: true, ..Default::default() }
+        let stations = vec![
+            station("a", "إذاعة القرآن الكريم من القاهرة", "إذاعات القرآن الكريم"),
+            station("b", "إذاعة القرآن الكريم من مكة", "إذاعات القرآن الكريم"),
+            station("athkar-sabah", "أذكار الصباح", "الأذكار والدعاء"),
+            station("athkar-masa", "أذكار المساء", "الأذكار والدعاء"),
+            station("e", "مشاري راشد العفاسي", "القرّاء والشيوخ"),
+        ];
+        View { all_stations: stations.clone(), stations, picked: 2, enabled: true, ..Default::default() }
     }
 
     #[test]
-    fn sections_keep_their_order() {
+    fn ahmeds_nine_sections_in_his_order() {
         let v = view();
         let sections = v.sections();
         let names: Vec<&str> = sections.iter().map(|(g, _)| g.as_str()).collect();
-        assert_eq!(names, ["إذاعات القرآن الكريم", "الأذكار والدعاء", "القرّاء والشيوخ"]);
-        assert_eq!(v.sections()[0].1, [0, 1]);
+        assert_eq!(names, SECTIONS);
+        assert_eq!(sections[0].1, [0, 1, 4]);
+        assert_eq!(sections[1].1, [2, 3]);
+        // الخطب والمحاضرات has no built-in station and still stands
+        assert!(sections[7].1.is_empty());
+    }
+
+    #[test]
+    fn every_builtin_lands_in_its_section() {
+        // the bundle's special stations, by id; the live radios and reciters are القرآن الكريم
+        for (id, want) in [
+            ("live-quran-cairo", 0), ("mishary-alafasi", 0), ("athkar-sabah", 1), ("eid", 1),
+            ("roqiah", 2), ("sakeenah", 2), ("saheh-bokharee", 3), ("riyad", 3),
+            ("fi-zilal-alsiyra", 4), ("sahabah", 4), ("alanbiya", 5), ("tafseer", 6), ("fatwa", 8),
+        ] {
+            assert_eq!(section_of(id, ""), SECTIONS[want], "{id}");
+        }
+        // a station he added keeps the section he chose, even the empty one
+        assert_eq!(section_of("custom-1", SECTIONS[7]), SECTIONS[7]);
     }
 
     #[test]
     fn the_chosen_stations_section_opens() {
         let v = view();
-        assert_eq!(v.pick_open(), [false, true, false]);
-        assert_eq!(v.pick_rows(&v.pick_open(), false), [PickRow::Head(0), PickRow::Head(1), PickRow::Station(2), PickRow::Station(3), PickRow::Head(2)]);
+        assert_eq!(v.pick_open(), [false, true, false, false, false, false, false, false, false]);
+        let rows = v.pick_rows(&v.pick_open(), false);
+        assert_eq!(rows[..4], [PickRow::Head(0), PickRow::Head(1), PickRow::Station(2), PickRow::Station(3)]);
+        assert_eq!(rows.len(), 11);
     }
 
     #[test]
-    fn collapsing_hides_only_that_section() {
+    fn sections_open_and_close_independently() {
         let v = view();
-        assert_eq!(v.pick_rows(&[true, false, true], false), [PickRow::Head(0), PickRow::Station(0), PickRow::Station(1), PickRow::Head(1), PickRow::Head(2), PickRow::Station(4)]);
-        assert_eq!(v.pick_rows(&[false, false, false], false).len(), 3);
+        let mut open = [false; 9];
+        open[0] = true;
+        open[7] = true;
+        let rows = v.pick_rows(&open, false);
+        assert!(rows.contains(&PickRow::Station(0)) && rows.contains(&PickRow::Station(4)));
+        assert!(rows.contains(&PickRow::Empty(7)), "the empty section says so: {rows:?}");
+        assert!(!rows.contains(&PickRow::Station(2)));
+        assert_eq!(v.pick_rows(&[false; 9], false).len(), 9);
     }
 
     #[test]
@@ -588,9 +744,37 @@ mod pick_tests {
         assert!(!v.is_favourite(0));
         assert!(v.toggle_favourite(0));
         assert!(v.toggle_favourite(3));
-        assert_eq!(v.pick_rows(&[true, true, true], true), [PickRow::Head(0), PickRow::Station(0), PickRow::Head(1), PickRow::Station(3)]);
+        assert_eq!(v.pick_rows(&[true; 9], true), [PickRow::Head(0), PickRow::Station(0), PickRow::Head(1), PickRow::Station(3)]);
         assert!(!v.toggle_favourite(0));
-        assert_eq!(v.favourites, ["d"]);
+        assert_eq!(v.favourites, ["athkar-masa"]);
         assert!(!v.toggle_favourite(99));
+    }
+
+    #[test]
+    fn a_typed_station_is_checked() {
+        assert!(valid_station("إذاعة نور الإسلام", "https://example.com/stream.mp3").is_ok());
+        assert!(valid_station("x", "https://example.com/s").is_err());
+        assert!(valid_station("إذاعة", "example.com/stream").is_err());
+        assert!(valid_station("إذاعة", "https://localhost/stream").is_err());
+        assert!(valid_station("إذاعة", "https://exa mple.com/s").is_err());
+    }
+
+    #[test]
+    fn custom_stations_round_trip_and_hide() {
+        let custom = Custom::from_json(&serde_json::json!({
+            "stations": [{ "id": "custom-1", "name": "خطبة الجمعة", "url": "https://example.com/k.mp3", "group": SECTIONS[7] }],
+            "hidden": ["a"],
+        }));
+        assert_eq!(custom.stations.len(), 1);
+        assert_eq!(custom.stations[0].group, SECTIONS[7]);
+        assert_eq!(Custom::from_json(&custom.to_json()), custom);
+        // hiding a built-in takes it out of the offered list, not out of manage
+        let mut v = view();
+        v.all_stations[0].hidden = true;
+        v.all_stations.push(custom.stations[0].clone());
+        v.resort();
+        assert!(!v.stations.iter().any(|s| s.id == "a"));
+        assert!(v.all_stations.iter().any(|s| s.id == "a" && s.hidden));
+        assert_eq!(v.sections()[7].1.len(), 1);
     }
 }

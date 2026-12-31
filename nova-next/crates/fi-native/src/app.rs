@@ -845,6 +845,12 @@ fn radio_favourites(dir: &Path) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// His own stations and the built-ins he hid (radio-custom.json, written by the
+/// stations window's «+ إضافة محطة» / «إدارة المحطات»).
+fn radio_custom(dir: &Path) -> radio_tab::Custom {
+    Store::new(dir.into()).load("radio-custom.json").map(|v| radio_tab::Custom::from_json(&v)).unwrap_or_default()
+}
+
 fn clock() -> String {
     let t = unsafe { GetLocalTime() };
     prayer::hour(t.wHour as u32, t.wMinute as u32)
@@ -1032,7 +1038,7 @@ pub fn run(trial: Trial) -> Result<()> {
         let now = Instant::now();
         let dir = own_folder(&trial);
         prayer::H24.store(features.bool("clock24"), std::sync::atomic::Ordering::Relaxed);
-        let mut facts = Facts { shape: card_shape(&features), face: Face::parse(features.get()["closedLook"].as_str().unwrap_or("")), played: Played::parse(features.get()["closedSong"].as_str().unwrap_or("")), time: clock(), temp: temperature(&dir), alerts: features.bool("prayerAlerts"), inbox: listed(&features).then(Default::default), radio: radio_tab::load(&plugins, None, radio_favourites(&dir)), ..Default::default() };
+        let mut facts = Facts { shape: card_shape(&features), face: Face::parse(features.get()["closedLook"].as_str().unwrap_or("")), played: Played::parse(features.get()["closedSong"].as_str().unwrap_or("")), time: clock(), temp: temperature(&dir), alerts: features.bool("prayerAlerts"), inbox: listed(&features).then(Default::default), radio: radio_tab::load(&plugins, None, radio_favourites(&dir), radio_custom(&dir)), ..Default::default() };
         apply_tab_switches(&mut facts, &features);
         let mut known = Matches::default();
         known.follow(matches::Follow::load(&Store::new(dir.clone())));
@@ -1294,7 +1300,7 @@ impl App {
         self.plugins = nova_services::plugins::Plugins::new(self.ctx.clone());
         let playing_id = self.facts.radio.playing.and_then(|i| self.facts.radio.stations.get(i)).map(|s| s.id.clone());
         let (connecting, error) = (self.facts.radio.connecting, self.facts.radio.error.clone());
-        self.facts.radio = radio_tab::load(&self.plugins, playing_id.as_deref(), self.facts.radio.favourites.clone());
+        self.facts.radio = radio_tab::load(&self.plugins, playing_id.as_deref(), self.facts.radio.favourites.clone(), radio_custom(&self.dir));
         (self.facts.radio.connecting, self.facts.radio.error) = (connecting, error);
         self.facts.played = Played::parse(self.features.get()["closedSong"].as_str().unwrap_or(""));
         self.facts.face = Face::parse(self.features.get()["closedLook"].as_str().unwrap_or(""));
@@ -2925,6 +2931,17 @@ impl App {
                 let _ = Store::new(self.dir.clone()).save("radio-favourites.json", &json!({ "favourites": self.facts.radio.favourites }));
                 self.dirty = true;
             }
+            picker::CHANGED => {
+                // his stations changed in the picker: reload, keeping what plays
+                let playing_id = self.facts.radio.playing.and_then(|i| self.facts.radio.stations.get(i)).map(|s| s.id.clone());
+                let (connecting, error) = (self.facts.radio.connecting, self.facts.radio.error.clone());
+                self.facts.radio = radio_tab::load(&self.plugins, playing_id.as_deref(), self.facts.radio.favourites.clone(), radio_custom(&self.dir));
+                (self.facts.radio.connecting, self.facts.radio.error) = (connecting, error);
+                if playing_id.is_some() && self.facts.radio.playing.is_none() {
+                    self.radio_stop();
+                }
+                self.dirty = true;
+            }
             picker::CLOSED => self.picker = None,
             settings::TELL if m.wParam.0 == 2 || m.wParam.0 == 3 => self.away = m.wParam.0 == 3,
             settings::TELL if m.wParam.0 == 4 => self.go_home(),
@@ -3516,7 +3533,7 @@ impl App {
             right: self.place.left + self.place.width,
             bottom: self.place.top + (self.place.work.1 * k) as i32,
         };
-        self.picker = picker::Picker::open(self.hwnd, island, work, k, self.facts.radio.clone());
+        self.picker = picker::Picker::open(self.hwnd, island, work, k, self.facts.radio.clone(), self.dir.clone());
     }
 
     /// The pinned apps, the catalog and who is running, off the UI thread: icon

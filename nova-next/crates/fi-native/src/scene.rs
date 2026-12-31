@@ -4316,20 +4316,22 @@ mod tests {
     #[test]
     fn the_picker_layout_holds_its_rows() {
         let stations = (0..14)
-            .map(|i| radio_tab::Station { id: format!("s{i}"), name: format!("محطة {i}"), url: String::new(), group: if i < 12 { "إذاعات القرآن الكريم".into() } else { "الأذكار والدعاء".into() } })
+            .map(|i| radio_tab::Station { id: format!("s{i}"), name: format!("محطة {i}"), url: String::new(), group: if i < 12 { radio_tab::SECTIONS[0].into() } else { radio_tab::SECTIONS[1].into() }, custom: false, hidden: false })
             .collect();
         let v = radio_tab::View { stations, picked: 0, enabled: true, ..Default::default() };
         let open = v.pick_open();
         let layout = pick_layout(&v, &open, false);
-        assert_eq!(layout.len(), 1 + 12 + 1);
+        assert_eq!(layout.len(), 9 + 12);
         for (_, b) in &layout {
             assert!(b.x >= 14.0 && b.x + b.w <= PICK_W - 14.0 && b.h >= 40.0, "{b:?}");
             assert!(pick_heart(*b).x + pick_heart(*b).w < b.x + b.w - 44.0);
         }
         // shut sections take only their pill; the list still scrolls when one is open
         assert!(pick_scroll_max(&v, &open, false) > 0.0);
-        assert_eq!(pick_scroll_max(&v, &[false, false], false), 0.0);
-        assert!(pick_filter().x + pick_filter().w < PICK_W - 60.0);
+        assert_eq!(pick_scroll_max(&v, &[false; 9], false), 0.0);
+        assert!(pick_filter().x + pick_filter().w < PICK_W - 140.0);
+        assert!(pick_add().x > pick_manage().x + pick_manage().w);
+        assert!(pick_save().y + pick_save().h < PICK_H);
     }
     #[test]
     fn times() {
@@ -4402,21 +4404,89 @@ fn station_emblem(kit: &Kit, s: &Surface, name: &str, b: Rect, lit: bool) -> Res
     s.text(kit, &letter, f, x + kit.measure(&letter, f) - 1000.0, b.y + (b.h - kit.line(f)) / 2.0, 0.0, 1000.0, false, MINT)
 }
 
-/// The station picker beside the island (3.6.57, Ahmed's reference): «محطات راديو
-/// إسلامي» over large collapsible section pills; under an open pill its stations —
-/// play or equalizer at the left, the name, a round emblem at the right, the chosen
-/// one lit in the theme's accent. The heart filters to his favourites; each station
-/// carries its own heart. All 59 stations, in their sections, beside the capsule.
+/// The stations window beside the island (3.6.57, Ahmed's exact structure):
+/// «محطات راديو إسلامي» with the heart filter and a hide button, his nine sections
+/// as large pills that expand and collapse independently, station rows with the
+/// emblem at the right, the name, «تعمل الآن» on the playing one and play at the
+/// left, and a footer: «+ إضافة محطة» and «إدارة المحطات» — both real: he can add
+/// a station to any section, edit or remove his own, and hide built-ins.
 pub const PICK_W: f32 = 344.0;
 pub const PICK_H: f32 = 472.0;
 const PICK_TOP: f32 = 64.0;
-const PICK_VIEW_H: f32 = 380.0;
+const PICK_VIEW_H: f32 = 340.0;
 const PICK_HEAD_H: f32 = 40.0;
 const PICK_ROW_H: f32 = 46.0;
 
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
+pub enum PickMode {
+    #[default]
+    List,
+    /// adding a station, or editing one of his own
+    Form,
+    Manage,
+}
+
+/// The add/edit form's state.
+#[derive(Clone, Default, PartialEq, Debug)]
+pub struct PickForm {
+    pub name: String,
+    pub url: String,
+    /// its section, a place in radio_tab::SECTIONS
+    pub section: usize,
+    /// 0 the name, 1 the stream address
+    pub field: u8,
+    pub error: String,
+    /// the station being edited, when it is not a new one
+    pub editing: Option<String>,
+}
+
+/// Everything the stations window shows, as the picker window keeps it.
+#[derive(Clone, Default, PartialEq, Debug)]
+pub struct PickUi {
+    pub mode: PickMode,
+    pub open: Vec<bool>,
+    pub favourites_only: bool,
+    pub scroll: f32,
+    pub hover: Option<radio_tab::PickRow>,
+    pub manage_scroll: f32,
+    pub manage_hover: Option<usize>,
+    pub form: PickForm,
+}
+
 /// The heart filter pill in the header.
 pub fn pick_filter() -> Rect {
-    Rect::new(16.0, 15.0, 92.0, 32.0)
+    Rect::new(48.0, 15.0, 84.0, 32.0)
+}
+/// The hide button in the header: the window goes away, «الإذاعات» brings it back.
+pub fn pick_hide() -> Rect {
+    Rect::new(12.0, 15.0, 32.0, 32.0)
+}
+/// «+ إضافة محطة» in the footer (the right one, as Arabic reads).
+pub fn pick_add() -> Rect {
+    Rect::new(PICK_W - 14.0 - 152.0, 412.0, 152.0, 36.0)
+}
+/// «إدارة المحطات» in the footer.
+pub fn pick_manage() -> Rect {
+    Rect::new(14.0, 412.0, 152.0, 36.0)
+}
+/// The back pill in the form and manage headers.
+pub fn pick_back() -> Rect {
+    Rect::new(14.0, 15.0, 76.0, 32.0)
+}
+pub fn pick_field_name() -> Rect {
+    Rect::new(16.0, 108.0, PICK_W - 32.0, 42.0)
+}
+pub fn pick_field_url() -> Rect {
+    Rect::new(16.0, 188.0, PICK_W - 32.0, 42.0)
+}
+pub fn pick_section_btn() -> Rect {
+    Rect::new(16.0, 262.0, PICK_W - 32.0, 42.0)
+}
+pub fn pick_save() -> Rect {
+    Rect::new(PICK_W - 16.0 - 152.0, 356.0, 152.0, 40.0)
+}
+pub fn pick_cancel() -> Rect {
+    Rect::new(16.0, 356.0, 152.0, 40.0)
 }
 
 /// Every line's place, from the top of the list: section pills and station rows.
@@ -4425,12 +4495,13 @@ pub fn pick_layout(v: &radio_tab::View, open: &[bool], favourites_only: bool) ->
     v.pick_rows(open, favourites_only)
         .into_iter()
         .map(|row| {
-            let h = match row {
-                radio_tab::PickRow::Head(_) => PICK_HEAD_H + 8.0,
-                radio_tab::PickRow::Station(_) => PICK_ROW_H + 4.0,
+            let (h, gap) = match row {
+                radio_tab::PickRow::Head(_) => (PICK_HEAD_H, 8.0),
+                radio_tab::PickRow::Station(_) => (PICK_ROW_H, 4.0),
+                radio_tab::PickRow::Empty(_) => (34.0, 4.0),
             };
-            let b = Rect::new(14.0, y, PICK_W - 28.0, h - if matches!(row, radio_tab::PickRow::Head(_)) { 8.0 } else { 4.0 });
-            y += h;
+            let b = Rect::new(14.0, y, PICK_W - 28.0, h);
+            y += h + gap;
             (row, b)
         })
         .collect()
@@ -4447,36 +4518,78 @@ pub fn pick_heart(row: Rect) -> Rect {
     Rect::new(row.x + 42.0, row.y + (row.h - 24.0) / 2.0, 24.0, 24.0)
 }
 
-#[allow(clippy::too_many_arguments)]
-pub fn draw_station_picker(kit: &Kit, s: &Surface, v: &radio_tab::View, open: &[bool], favourites_only: bool, scroll: f32, hover: Option<radio_tab::PickRow>) -> Result<()> {
+/// The manage list: every station, hidden ones too, in section order.
+pub fn manage_layout(v: &radio_tab::View) -> Vec<Rect> {
+    (0..v.all_stations.len()).map(|i| Rect::new(14.0, i as f32 * 50.0, PICK_W - 28.0, 46.0)).collect()
+}
+pub fn manage_scroll_max(v: &radio_tab::View) -> f32 {
+    (v.all_stations.len() as f32 * 50.0 - PICK_VIEW_H).max(0.0)
+}
+/// A manage row's first button (تعديل for his own, إخفاء/إظهار for a built-in).
+pub fn manage_first(row: Rect, custom: bool) -> Rect {
+    if custom { Rect::new(row.x + 66.0, row.y + 9.0, 54.0, 28.0) } else { Rect::new(row.x + 8.0, row.y + 9.0, 64.0, 28.0) }
+}
+/// A manage row's second button (حذف, his own stations only).
+pub fn manage_second(row: Rect) -> Rect {
+    Rect::new(row.x + 8.0, row.y + 9.0, 54.0, 28.0)
+}
+
+fn pick_pill(kit: &Kit, s: &Surface, b: Rect, label: &str, lit: bool, danger: bool) -> Result<()> {
+    let c = if danger { RED } else { MINT };
+    s.fill(s.snap_rect(b), b.h / 2.0, c.alpha(if lit { 0.34 } else { 0.16 }))?;
+    s.ring(kit, b, b.h / 2.0, b.inset(1.0), b.h / 2.0 - 1.0, c.alpha(0.55))?;
+    let f = font(12.5, 700);
+    let label = kit.cut(label, f, b.w - 16.0, 1);
+    s.text(kit, &label, f, b.x + (b.w + kit.measure(&label, f)) / 2.0 - 1000.0, b.y + (b.h - kit.line(f)) / 2.0, 0.0, 1000.0, false, if danger { RED } else { WHITE })
+}
+
+pub fn draw_station_picker(kit: &Kit, s: &Surface, v: &radio_tab::View, ui: &PickUi) -> Result<()> {
     let all = Rect::new(0.0, 0.0, PICK_W, PICK_H);
     s.begin();
     s.shadow(kit, all.inset(6.0), 22.0, false, Shadow { y: 10.0, blur: 28.0, spread: 0.0, color: black(0.42) })?;
     s.fill(s.snap_rect(all.inset(6.0)), 22.0, theme::tone().unwrap_or(Rgba(20.0, 26.0, 28.0, 0.99)))?;
     s.ring(kit, all.inset(6.0), 22.0, all.inset(7.0), 21.0, white(0.14))?;
-    // the header: the radio mark and the title at the right, the heart filter at the left
+    match ui.mode {
+        PickMode::List => pick_list(kit, s, v, ui)?,
+        PickMode::Form => pick_form(kit, s, ui)?,
+        PickMode::Manage => pick_manage_list(kit, s, v, ui)?,
+    }
+    s.end()
+}
+
+fn pick_header(kit: &Kit, s: &Surface, title: &str, sub: &str) -> Result<()> {
     let tile = Rect::new(PICK_W - 16.0 - 38.0, 13.0, 38.0, 38.0);
     s.fill(s.snap_rect(tile), 12.0, MINT.alpha(0.22))?;
     s.ring(kit, tile, 12.0, tile.inset(1.0), 11.0, MINT.alpha(0.55))?;
     s.icon(kit, RADIO_ICON, tile.inset(8.0), S, MINT)?;
-    let title = font(16.0, 700);
-    s.text(kit, "محطات راديو إسلامي", title, tile.x - 10.0 - 1000.0, 14.0, 0.0, 1000.0, false, WHITE)?;
-    let sub = font(11.5, 500);
-    let said = format!("{} محطة · {} أقسام", v.stations.len(), v.sections().len());
-    s.text(kit, &said, sub, tile.x - 10.0 - 1000.0, 14.0 + kit.line(title) + 1.0, 0.0, 1000.0, false, DIM)?;
+    let f = font(16.0, 700);
+    s.text(kit, title, f, tile.x - 10.0 - 1000.0, 14.0, 0.0, 1000.0, false, WHITE)?;
+    if !sub.is_empty() {
+        s.text(kit, sub, font(11.5, 500), tile.x - 10.0 - 1000.0, 14.0 + kit.line(f) + 1.0, 0.0, 1000.0, false, DIM)?;
+    }
+    Ok(())
+}
+
+fn pick_list(kit: &Kit, s: &Surface, v: &radio_tab::View, ui: &PickUi) -> Result<()> {
+    let (open, favourites_only, scroll, hover) = (&ui.open, ui.favourites_only, ui.scroll, ui.hover);
+    pick_header(kit, s, "محطات راديو إسلامي", &format!("{} محطة · {} أقسام", v.stations.len(), radio_tab::SECTIONS.len()))?;
+    // the heart filter and the hide button at the left
     let fb = pick_filter();
     s.fill(s.snap_rect(fb), 16.0, if favourites_only { RED.alpha(0.22) } else { FILL_1.alpha(0.8) })?;
     s.ring(kit, fb, 16.0, fb.inset(1.0), 15.0, if favourites_only { RED.alpha(0.65) } else { white(0.14) })?;
-    s.icon(kit, HEART, Rect::new(fb.x + 10.0, fb.y + 8.0, 16.0, 16.0), if favourites_only { None } else { S }, if favourites_only { RED } else { SOFT })?;
+    s.icon(kit, HEART, Rect::new(fb.x + 8.0, fb.y + 8.0, 16.0, 16.0), if favourites_only { None } else { S }, if favourites_only { RED } else { SOFT })?;
     let ff = font(12.5, 700);
-    s.text(kit, "المفضلة", ff, fb.x + fb.w - 10.0 - 1000.0, fb.y + (fb.h - kit.line(ff)) / 2.0, 0.0, 1000.0, false, if favourites_only { RED } else { SOFT })?;
+    s.text(kit, "المفضلة", ff, fb.x + fb.w - 8.0 - 1000.0, fb.y + (fb.h - kit.line(ff)) / 2.0, 0.0, 1000.0, false, if favourites_only { RED } else { SOFT })?;
+    let hb = pick_hide();
+    s.fill(s.snap_rect(hb), 16.0, FILL_1.alpha(0.8))?;
+    s.ring(kit, hb, 16.0, hb.inset(1.0), 15.0, white(0.14))?;
+    s.icon(kit, CHEVRON, hb.inset(8.0), Some(2.4), SOFT)?;
     // the list
     let view = Rect::new(6.0, PICK_TOP, PICK_W - 12.0, PICK_VIEW_H);
     let layout = pick_layout(v, open, favourites_only);
     if layout.is_empty() {
         let f = font(13.0, 600);
-        let said = "لسه مفيش محطات مفضلة — دوس على القلب جنب أي محطة";
-        let said = kit.cut(said, f, PICK_W - 48.0, 1);
+        let said = kit.cut("لسه مفيش محطات مفضلة — دوس على القلب جنب أي محطة", f, PICK_W - 48.0, 1);
         s.text(kit, &said, f, PICK_W / 2.0 + kit.measure(&said, f) / 2.0 - 1000.0, PICK_TOP + 60.0, 0.0, 1000.0, false, SOFT)?;
     }
     s.push_box(view);
@@ -4493,7 +4606,6 @@ pub fn draw_station_picker(kit: &Kit, s: &Surface, v: &radio_tab::View, open: &[
                 let hot = hover == Some(*row);
                 s.fill(s.snap_rect(b), 20.0, MINT.alpha(if is_open { 0.30 } else { 0.16 } + if hot { 0.08 } else { 0.0 }))?;
                 s.ring(kit, b, 20.0, b.inset(1.0), 19.0, MINT.alpha(if is_open { 0.65 } else { 0.40 }))?;
-                // the chevron at the left, pointing down when open, left when shut
                 let ch = Rect::new(b.x + 12.0, b.y + (b.h - 18.0) / 2.0, 18.0, 18.0);
                 if is_open {
                     s.icon(kit, CHEVRON, ch, Some(2.4), MINT)?;
@@ -4509,6 +4621,12 @@ pub fn draw_station_picker(kit: &Kit, s: &Surface, v: &radio_tab::View, open: &[
                 let name = kit.cut(name, f, b.w - 110.0, 1);
                 s.text(kit, &name, f, b.x + b.w - 18.0 - 1000.0, b.y + (b.h - kit.line(f)) / 2.0, 0.0, 1000.0, false, WHITE)?;
             }
+            radio_tab::PickRow::Empty(_) => {
+                let f = font(12.0, 500);
+                let said = "مفيش محطات هنا لسه — ضيف محطة من «+ إضافة محطة»";
+                let said = kit.cut(said, f, b.w - 36.0, 1);
+                s.text(kit, &said, f, b.x + b.w - 18.0 - 1000.0, b.y + (b.h - kit.line(f)) / 2.0, 0.0, 1000.0, false, DIM)?;
+            }
             radio_tab::PickRow::Station(n) => {
                 let st = &v.stations[*n];
                 let picked = *n == v.picked;
@@ -4520,17 +4638,20 @@ pub fn draw_station_picker(kit: &Kit, s: &Surface, v: &radio_tab::View, open: &[
                 } else if hot {
                     s.fill(s.snap_rect(b), 14.0, FILL_1)?;
                 }
-                // the emblem at the right, the name beside it
                 let logo = Rect::new(b.x + b.w - 10.0 - 34.0, b.y + (b.h - 34.0) / 2.0, 34.0, 34.0);
                 station_emblem(kit, s, &st.name, logo, picked || playing)?;
                 let f = font(13.5, if picked { 700 } else { 500 });
                 let name = kit.cut(&st.name, f, logo.x - 10.0 - (b.x + 74.0), 1);
-                s.text(kit, &name, f, logo.x - 10.0 - 1000.0, b.y + (b.h - kit.line(f)) / 2.0, 0.0, 1000.0, false, if playing { MINT } else if picked { WHITE } else { SOFT })?;
-                // the heart: his favourite, filled; otherwise a quiet outline
+                let name_y = if playing { b.y + 6.0 } else { b.y + (b.h - kit.line(f)) / 2.0 };
+                s.text(kit, &name, f, logo.x - 10.0 - 1000.0, name_y, 0.0, 1000.0, false, if playing { MINT } else if picked { WHITE } else { SOFT })?;
+                if playing {
+                    let lf = font(11.0, 700);
+                    s.fill(Rect::new(logo.x - 10.0 - kit.measure("تعمل الآن", lf) - 14.0, name_y + kit.line(f) + 4.0, 6.0, 6.0), 3.0, MINT)?;
+                    s.text(kit, "تعمل الآن", lf, logo.x - 10.0 - 1000.0, name_y + kit.line(f) + 1.0, 0.0, 1000.0, false, MINT)?;
+                }
                 let hb = pick_heart(b);
                 let fav = v.is_favourite(*n);
                 s.icon(kit, HEART, hb.inset(4.0), if fav { None } else { S }, if fav { RED } else { DIM })?;
-                // play, or the equalizer while it is on, at the left
                 let pb = Rect::new(b.x + 8.0, b.y + (b.h - 28.0) / 2.0, 28.0, 28.0);
                 s.fill(s.snap_rect(pb), 14.0, MINT.alpha(if playing { 0.34 } else if picked { 0.24 } else { 0.14 }))?;
                 s.ring(kit, pb, 14.0, pb.inset(1.0), 13.0, MINT.alpha(0.50))?;
@@ -4546,10 +4667,101 @@ pub fn draw_station_picker(kit: &Kit, s: &Surface, v: &radio_tab::View, open: &[
         }
     }
     s.pop_box();
-    let over = pick_scroll_max(v, open, favourites_only);
-    scrollbar(s, Rect::new(8.0, PICK_TOP, 8.0, PICK_VIEW_H), over, scroll)?;
+    scrollbar(s, Rect::new(8.0, PICK_TOP, 8.0, PICK_VIEW_H), pick_scroll_max(v, open, favourites_only), scroll)?;
+    pick_pill(kit, s, pick_add(), "+ إضافة محطة", true, false)?;
+    pick_pill(kit, s, pick_manage(), "إدارة المحطات", false, false)?;
     let hint = font(11.0, 500);
     let said = "دوس على محطة للتشغيل · Esc للإغلاق";
-    s.text(kit, said, hint, PICK_W / 2.0 + kit.measure(said, hint) / 2.0 - 1000.0, PICK_H - 22.0, 0.0, 1000.0, false, DIM)?;
-    s.end()
+    s.text(kit, said, hint, PICK_W / 2.0 + kit.measure(said, hint) / 2.0 - 1000.0, PICK_H - 20.0, 0.0, 1000.0, false, DIM)?;
+    Ok(())
+}
+
+fn pick_form(kit: &Kit, s: &Surface, ui: &PickUi) -> Result<()> {
+    let form = &ui.form;
+    pick_header(kit, s, if form.editing.is_some() { "تعديل محطة" } else { "إضافة محطة جديدة" }, "الاسم ورابط البث والقسم")?;
+    pick_pill(kit, s, pick_back(), "رجوع", false, false)?;
+    for (label, b, value, hint, field) in [
+        ("اسم المحطة", pick_field_name(), &form.name, "مثال: إذاعة نور الإسلام", 0u8),
+        ("رابط البث", pick_field_url(), &form.url, "https://…/stream.mp3", 1u8),
+    ] {
+        let lf = font(12.5, 700);
+        s.text(kit, label, lf, b.x + b.w - 4.0 - 1000.0, b.y - 24.0, 0.0, 1000.0, false, SOFT)?;
+        let lit = form.field == field;
+        s.fill(s.snap_rect(b), 14.0, FILL_1.alpha(if lit { 1.0 } else { 0.6 }))?;
+        s.ring(kit, b, 14.0, b.inset(1.0), 13.0, if lit { MINT.alpha(0.7) } else { white(0.14) })?;
+        let f = font(13.5, 500);
+        if value.is_empty() {
+            s.text(kit, hint, f, b.x + b.w - 14.0 - 1000.0, b.y + (b.h - kit.line(f)) / 2.0, 0.0, 1000.0, false, DIM)?;
+        } else if field == 1 {
+            // a stream address reads left to right; show its tail when it is long
+            let shown = kit.cut(value, f, b.w - 28.0, 1);
+            s.text(kit, &shown, f, b.x + 14.0, b.y + (b.h - kit.line(f)) / 2.0, 0.0, b.w - 28.0, false, WHITE)?;
+        } else {
+            let shown = kit.cut(value, f, b.w - 28.0, 1);
+            s.text(kit, &shown, f, b.x + b.w - 14.0 - 1000.0, b.y + (b.h - kit.line(f)) / 2.0, 0.0, 1000.0, false, WHITE)?;
+        }
+        if lit {
+            s.fill(Rect::new(if field == 1 { b.x + 14.0 + kit.measure(value, f).min(b.w - 32.0) } else { b.x + b.w - 14.0 - kit.measure(value, f).min(b.w - 32.0) - 2.0 }, b.y + 11.0, 2.0, 20.0), 1.0, MINT)?;
+        }
+    }
+    let lf = font(12.5, 700);
+    s.text(kit, "القسم", lf, PICK_W - 20.0 - 1000.0, pick_section_btn().y - 24.0, 0.0, 1000.0, false, SOFT)?;
+    let sb = pick_section_btn();
+    s.fill(s.snap_rect(sb), 14.0, MINT.alpha(0.16))?;
+    s.ring(kit, sb, 14.0, sb.inset(1.0), 13.0, MINT.alpha(0.5))?;
+    let f = font(14.0, 700);
+    s.text(kit, radio_tab::SECTIONS[form.section.min(8)], f, sb.x + sb.w - 16.0 - 1000.0, sb.y + (sb.h - kit.line(f)) / 2.0, 0.0, 1000.0, false, WHITE)?;
+    let was = s.turn_about(sb.x + 24.0, sb.y + sb.h / 2.0, -std::f32::consts::FRAC_PI_2);
+    s.icon(kit, CHEVRON, Rect::new(sb.x + 15.0, sb.y + (sb.h - 18.0) / 2.0, 18.0, 18.0), Some(2.4), MINT)?;
+    s.back(&was);
+    if !form.error.is_empty() {
+        let f = font(12.5, 600);
+        s.text(kit, &form.error, f, PICK_W - 20.0 - 1000.0, 318.0, 0.0, 1000.0, false, RED)?;
+    }
+    pick_pill(kit, s, pick_save(), "حفظ المحطة", true, false)?;
+    pick_pill(kit, s, pick_cancel(), "إلغاء", false, false)?;
+    let hint = font(11.0, 500);
+    let said = "الصق الرابط بـ Ctrl+V · Tab للتنقل";
+    s.text(kit, said, hint, PICK_W / 2.0 + kit.measure(said, hint) / 2.0 - 1000.0, PICK_H - 20.0, 0.0, 1000.0, false, DIM)?;
+    Ok(())
+}
+
+fn pick_manage_list(kit: &Kit, s: &Surface, v: &radio_tab::View, ui: &PickUi) -> Result<()> {
+    pick_header(kit, s, "إدارة المحطات", "محطاتك تتعدل وتتمسح · الجاهزة تتخفى")?;
+    pick_pill(kit, s, pick_back(), "رجوع", false, false)?;
+    let view = Rect::new(6.0, PICK_TOP, PICK_W - 12.0, PICK_VIEW_H);
+    s.push_box(view);
+    for (i, place) in manage_layout(v).iter().enumerate() {
+        let b = Rect { y: PICK_TOP + place.y - ui.manage_scroll, ..*place };
+        if b.y + b.h < PICK_TOP || b.y > PICK_TOP + PICK_VIEW_H {
+            continue;
+        }
+        let st = &v.all_stations[i];
+        if ui.manage_hover == Some(i) {
+            s.fill(s.snap_rect(b), 14.0, FILL_1)?;
+        }
+        let logo = Rect::new(b.x + b.w - 10.0 - 34.0, b.y + (b.h - 34.0) / 2.0, 34.0, 34.0);
+        station_emblem(kit, s, &st.name, logo, st.custom)?;
+        let f = font(13.0, 600);
+        let room = logo.x - 10.0 - (b.x + 132.0);
+        let name = kit.cut(&st.name, f, room, 1);
+        s.text(kit, &name, f, logo.x - 10.0 - 1000.0, b.y + 6.0, 0.0, 1000.0, false, if st.hidden { DIM } else { WHITE })?;
+        let sf = font(11.0, 500);
+        let sub = if st.hidden { format!("{} · مخفية", st.group) } else if st.custom { format!("{} · محطتك", st.group) } else { st.group.clone() };
+        let sub = kit.cut(&sub, sf, room, 1);
+        s.text(kit, &sub, sf, logo.x - 10.0 - 1000.0, b.y + 6.0 + kit.line(f) + 1.0, 0.0, 1000.0, false, if st.hidden { RED.alpha(0.8) } else { DIM })?;
+        if st.custom {
+            pick_pill(kit, s, manage_first(b, true), "تعديل", false, false)?;
+            pick_pill(kit, s, manage_second(b), "حذف", false, true)?;
+        } else {
+            pick_pill(kit, s, manage_first(b, false), if st.hidden { "إظهار" } else { "إخفاء" }, st.hidden, false)?;
+        }
+    }
+    s.pop_box();
+    scrollbar(s, Rect::new(8.0, PICK_TOP, 8.0, PICK_VIEW_H), manage_scroll_max(v), ui.manage_scroll)?;
+    pick_pill(kit, s, pick_add(), "+ إضافة محطة", true, false)?;
+    let hint = font(11.0, 500);
+    let said = "Esc للإغلاق";
+    s.text(kit, said, hint, 14.0 + 76.0 - 1000.0, 412.0 + (36.0 - kit.line(hint)) / 2.0, 0.0, 1000.0, false, DIM)?;
+    Ok(())
 }

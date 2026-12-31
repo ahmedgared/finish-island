@@ -1,24 +1,28 @@
 ## 3.6.57 — نسخة مستقرة / stable
 
-**نافذة الإذاعات بقت زي الصورة اللي بعتها، بهوية فنش ايلاند.** دوس «الإذاعات» في تبويب الراديو تفتح لوحة «محطات راديو إسلامي» جنب الكبسولة على طول: أقسامها أزرار كبيرة بتفتح وتقفل (قسم المحطة الحالية مفتوح من أول مرة)، وكل محطة صف فيه علامة تشغيل أو أشرطة صوت لو شغالة، واسمها، ودايرة فيها حرفها بلون الثيم، والمحطة المختارة منوّرة بلون الثيم نفسه — في الثيمات الفاتحة والغامقة على حد سواء. دوسة على محطة تشغلها وتحفظها وتقفل اللوحة، وEsc أو دوسة بره تقفلها.
+**نافذة «محطات راديو إسلامي» بقت بالهيكل اللي بعتّه بالظبط.** دوس «الإذاعات» في تبويب الراديو تفتح النافذة جنب الكبسولة: فوق أيقونة الراديو والعنوان وزر المفضلة وزر إخفاء النافذة، وتحت تسعة أقسام بالترتيب: القرآن الكريم، أذكار الصباح والمساء، الأدعية والرقية الشرعية، الحديث النبوي، السيرة النبوية، قصص الأنبياء، الدروس والمواعظ، الخطب والمحاضرات، الفقه والفتاوى. الـ59 محطة كلهم اتوزعوا على الأقسام دي (إذاعات القرآن والقرّاء في القرآن الكريم، التفسير في الدروس والمواعظ)، وقسم «الخطب والمحاضرات» فاضي لسه لأنه مفيش محطة خطب جاهزة — بيظهر فاضي وتقدر تضيف فيه محطتك. دوس على قسم يفتح محطاته، وتقدر تفتح أكتر من قسم في نفس الوقت، وكل محطة صف: شعارها الدائري يمين، اسمها، «تعمل الآن» على اللي شغالة، وزر التشغيل شمال. دوسة على محطة تشغلها وتحفظها.
 
-**المفضلة بقت حقيقية.** القلب جنب كل محطة يعلّمها مفضلة ويحفظها، وقلب «المفضلة» فوق اللوحة يعرض محطاتك المفضلة بس. بتفضل محفوظة بعد ما تقفل البرنامج وتفتحه.
+**المفضلة حقيقية.** القلب جنب كل محطة يعلّمها ويحفظها، وزر «المفضلة» فوق يعرض محطاتك المفضلة بس، وبتفضل بعد إعادة تشغيل البرنامج.
 
-**بطاقة الراديو نفسها اتظبطت.** صورة مسجد بالليل مرسومة جوه البرنامج، اسم المحطة وقسمها وحالتها، موجة صوت بتتحرك وهي شغالة، أزرار المحطة اللي قبلها واللي بعدها جنب التشغيل، الصوت، وشريحة «مباشر» وهي شغالة. وزر «مغلق» بيخلي الكبسولة مفتوحة ما تقفلش لما تبعد الماوس — دوسه تاني يلغي.
+**«+ إضافة محطة» و«إدارة المحطات» شغالين بجد.** من تحت النافذة تقدر تضيف محطة جديدة: اسمها ورابط البث والقسم اللي تختاره (الرابط بيتلصق بـ Ctrl+V)، بتتفحص قبل الحفظ وبتظهر في قسمها وتشتغل وتتحفظ كمحطتك المختارة لو اخترتها. وفي «إدارة المحطات» محطاتك تتعدل وتتمسح، والمحطات الجاهزة تقدر تخفيها وترجع تظهرها. كل ده بيتحفظ ويفضل بعد إعادة التشغيل.
 
-**بصراحة لسه:** اللي كان لسه في 3.6.56 زي ما هو: صورة CR7 مش بتترسم في الجزيرة، نوافذ الراديو والمهام المنفصلة بهويتها الغامقة، وتبويبات الرف والتنزيلات والبلوتوث والأخبار جاية. والشكل الجديد محتاج تجربته على جهازك: اللوحة جنب الكبسولة في الشكل اللي مختاره، فتح وقفل الأقسام، القلب والمفضلة بعد إعادة التشغيل، و«مغلق».
+**بطاقة الراديو نفسها اتظبطت.** صورة مسجد بالليل مرسومة جوه البرنامج، اسم المحطة وقسمها وحالتها، موجة صوت بتتحرك وهي شغالة، أزرار المحطة اللي قبلها واللي بعدها جنب التشغيل، الصوت، وشريحة «مباشر» وهي شغالة. وزر «مغلق» بيخلي الكبسولة مفتوحة ما تقفلش لما تبعد الماوس — دوسه تاني يلغي. والألوان كلها من الثيم اللي مختاره، فاتح أو غامق.
+
+**بصراحة لسه:** اللي كان لسه في 3.6.56 زي ما هو: صورة CR7 مش بتترسم في الجزيرة، نوافذ الراديو والمهام المنفصلة بهويتها الغامقة، وتبويبات الرف والتنزيلات والبلوتوث والأخبار جاية. والشكل الجديد محتاج تجربته على جهازك: النافذة جنب الكبسولة في الشكل اللي مختاره، فتح وقفل الأقسام، القلب والمفضلة، إضافة محطة وتشغيلها، إدارة المحطات، و«مغلق».
 
 ---
 
 ## 3.6.57 — stable
 
-**The stations window now follows the reference you sent, in Finish Island's own identity.** Press «الإذاعات» in the Radio tab and a «محطات راديو إسلامي» panel opens right beside the capsule: its sections are large pills that expand and collapse (the current station's section starts open), and each station is a row with a play mark — or equalizer bars while it plays — its name, and a round emblem with its letter in the theme's accent; the chosen station is lit in that same accent, readable in light and dark themes alike. Pressing a station plays it, saves it and closes the panel; Esc or a press outside closes it.
+**The «محطات راديو إسلامي» window now has exactly the structure you sent.** Press «الإذاعات» in the Radio tab and the window opens beside the capsule: at the top the radio icon, the title, a favourites button and a hide-window button; below, nine sections in order — القرآن الكريم، أذكار الصباح والمساء، الأدعية والرقية الشرعية، الحديث النبوي، السيرة النبوية، قصص الأنبياء، الدروس والمواعظ، الخطب والمحاضرات، الفقه والفتاوى. All 59 stations are placed into them (the Qur'an radios and reciters under القرآن الكريم, tafsir under الدروس والمواعظ); «الخطب والمحاضرات» is still empty because no ready khutba station exists — it shows empty, ready for a station you add. Press a section to expand its stations; more than one can stand open; each station is a row with its round emblem at the right, its name, «تعمل الآن» on the playing one, and the play button at the left. Pressing a station plays and saves it.
 
-**Favourites are real.** The heart beside each station marks it a favourite and saves it; the «المفضلة» heart at the top of the panel shows only your favourites. They survive closing and reopening the app.
+**Favourites are real.** The heart beside each station marks and saves it; the «المفضلة» button at the top shows only your favourites; they survive a restart.
 
-**The radio card itself is polished.** A mosque-at-night artwork tile drawn inside the app, the station's name with its section and state, a waveform that moves while it plays, previous/next station buttons beside play, the volume, and a «مباشر» (live) chip while it plays. The «مغلق» chip keeps the island open when the mouse moves away — press it again to release.
+**«+ إضافة محطة» and «إدارة المحطات» really work.** From the window's footer you can add a station — its name, stream address and chosen section (paste the address with Ctrl+V); it is checked before saving, appears in its section, plays, and can be your saved station. In «إدارة المحطات» your own stations can be edited and removed, and built-in stations can be hidden and shown again. All of it is saved and survives a restart.
 
-**Honestly still:** what was outstanding in 3.6.56 stands — the CR7 photo is not drawn in the island, the separate radio/tasks windows keep their dark identity, and the Shelf/Downloads/Bluetooth/News tabs are still to come. The new shape needs your device: the panel beside the capsule in your chosen shape, expanding and collapsing sections, hearts and favourites after a restart, and «مغلق».
+**The radio card itself is polished.** A mosque-at-night artwork tile drawn inside the app, the station's name with its section and state, a waveform that moves while it plays, previous/next station buttons beside play, the volume, and a «مباشر» (live) chip while it plays. The «مغلق» chip keeps the island open when the mouse moves away — press it again to release. Every colour comes from your chosen theme, light or dark.
+
+**Honestly still:** what was outstanding in 3.6.56 stands — the CR7 photo is not drawn in the island, the separate radio/tasks windows keep their dark identity, and the Shelf/Downloads/Bluetooth/News tabs are still to come. The new shape needs your device: the window beside the capsule in your chosen shape, expanding and collapsing sections, hearts and favourites, adding a station and playing it, managing stations, and «مغلق».
 
 ---
 

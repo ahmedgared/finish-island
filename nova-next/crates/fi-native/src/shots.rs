@@ -668,26 +668,33 @@ pub fn theme_shots(out: &str) -> Result<()> {
             kit.write_png(&format!("{out}/theme-{name}-{what}.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
         }
     }
-    // the Radio tab, its picker, and the Apps tab: a light theme, a dark colourful
-    // one and the default. Sample stations only, in the real sections' shape.
-    let stations: Vec<crate::radio_tab::Station> = [
-        ("إذاعة أوّاب القرآن - القاهرة", "إذاعات القرآن الكريم"),
-        ("إذاعة أوّاب القرآن - مكة المكرمة", "إذاعات القرآن الكريم"),
-        ("إذاعة القرآن الكريم من الشارقة", "إذاعات القرآن الكريم"),
-        ("راديو القرآن الكريم - الكويت", "إذاعات القرآن الكريم"),
-        ("مشاري راشد العفاسي", "القرّاء والشيوخ"),
-        ("ماهر المعيقلي", "القرّاء والشيوخ"),
-        ("عبد الرحمن السديس", "القرّاء والشيوخ"),
-        ("أذكار الصباح", "الأذكار والدعاء"),
-        ("أذكار المساء", "الأذكار والدعاء"),
-        ("الرقية الشرعية", "الأذكار والدعاء"),
-        ("السيرة النبوية", "السيرة والقصص"),
-        ("قصص الأنبياء", "السيرة والقصص"),
-    ]
-    .iter()
-    .enumerate()
-    .map(|(i, (name, group))| crate::radio_tab::Station { id: format!("s{i}"), name: name.to_string(), url: String::new(), group: group.to_string() })
-    .collect();
+    // the Radio tab, its stations window, and the Apps tab: a light theme, a dark
+    // colourful one and the default. Sample stations only, in Ahmed's nine sections.
+    let sample: Vec<(&str, &str, usize)> = vec![
+        ("live-quran-cairo", "إذاعة أوّاب القرآن - القاهرة", 0),
+        ("live-quran-makkah", "إذاعة أوّاب القرآن - مكة المكرمة", 0),
+        ("live-quran-sharjah", "إذاعة القرآن الكريم من الشارقة", 0),
+        ("mishary-alafasi", "مشاري راشد العفاسي", 0),
+        ("athkar-sabah", "أذكار الصباح", 1),
+        ("athkar-masa", "أذكار المساء", 1),
+        ("roqiah", "الرقية الشرعية", 2),
+        ("saheh-bokharee", "صحيح البخاري", 3),
+        ("fi-zilal-alsiyra", "في ظلال السيرة النبوية", 4),
+        ("alanbiya", "قصص الأنبياء", 5),
+        ("tafseer", "تفسير القرآن الكريم", 6),
+        ("fatwa", "الفتاوى العامة", 8),
+    ];
+    let stations: Vec<crate::radio_tab::Station> = sample
+        .iter()
+        .map(|(id, name, section)| crate::radio_tab::Station {
+            id: id.to_string(),
+            name: name.to_string(),
+            url: String::new(),
+            group: crate::radio_tab::SECTIONS[*section].to_string(),
+            custom: false,
+            hidden: false,
+        })
+        .collect();
     let mut rows = Vec::new();
     for (i, st) in stations.iter().enumerate() {
         if i == 0 || stations[i - 1].group != st.group {
@@ -695,7 +702,20 @@ pub fn theme_shots(out: &str) -> Result<()> {
         }
         rows.push(crate::radio_tab::Row::Station(i));
     }
-    let radio = crate::radio_tab::View { stations, rows, at: 0, picked: 0, playing: Some(0), connecting: false, error: None, volume: 0.7, enabled: true, pause_at_prayer: false, favourites: vec!["s0".into(), "s5".into()] };
+    let radio = crate::radio_tab::View {
+        all_stations: stations.clone(),
+        stations,
+        rows,
+        at: 0,
+        picked: 0,
+        playing: Some(0),
+        connecting: false,
+        error: None,
+        volume: 0.7,
+        enabled: true,
+        pause_at_prayer: false,
+        favourites: vec!["live-quran-cairo".into(), "athkar-sabah".into()],
+    };
     let apps = crate::apps_tab::View {
         pinned: ["WhatsApp", "Telegram", "Google Chrome", "Visual Studio Code", "Spotify", "File Explorer", "Calculator", "Notepad"]
             .iter()
@@ -720,13 +740,28 @@ pub fn theme_shots(out: &str) -> Result<()> {
             scene.draw(&kit, &s, &fr, &f, &Touch::default())?;
             kit.write_png(&format!("{out}/theme-{name}-{what}.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
         }
-        // the picker beside the island: the chosen section open, a favourite lit
+        // the stations window: القرآن الكريم open, the playing one marked تعمل الآن
         let ps = Surface::new(&kit, (PICK_W * K) as i32, (PICK_H * K) as i32, K)?;
-        draw_station_picker(&kit, &ps, &radio, &radio.pick_open(), false, 0.0, Some(crate::radio_tab::PickRow::Station(1)))?;
+        let mut open = vec![false; 9];
+        open[0] = true;
+        open[1] = true;
+        let ui = PickUi { open: open.clone(), hover: Some(crate::radio_tab::PickRow::Station(1)), ..Default::default() };
+        draw_station_picker(&kit, &ps, &radio, &ui)?;
         kit.write_png(&format!("{out}/theme-{name}-picker.png"), &Pixels { w: ps.w as usize, h: ps.h as usize, px: ps.pixels().to_vec() })?;
-        // and with the heart filter on
-        draw_station_picker(&kit, &ps, &radio, &[true, true, true, true], true, 0.0, None)?;
+        // the heart filter on, the add form, and manage
+        let ui = PickUi { open: vec![true; 9], favourites_only: true, ..Default::default() };
+        draw_station_picker(&kit, &ps, &radio, &ui)?;
         kit.write_png(&format!("{out}/theme-{name}-picker-favourites.png"), &Pixels { w: ps.w as usize, h: ps.h as usize, px: ps.pixels().to_vec() })?;
+        let ui = PickUi {
+            mode: PickMode::Form,
+            form: PickForm { name: "إذاعة نور الإسلام".into(), url: "https://example.com/stream.mp3".into(), section: 7, field: 1, ..Default::default() },
+            ..Default::default()
+        };
+        draw_station_picker(&kit, &ps, &radio, &ui)?;
+        kit.write_png(&format!("{out}/theme-{name}-picker-add.png"), &Pixels { w: ps.w as usize, h: ps.h as usize, px: ps.pixels().to_vec() })?;
+        let ui = PickUi { mode: PickMode::Manage, ..Default::default() };
+        draw_station_picker(&kit, &ps, &radio, &ui)?;
+        kit.write_png(&format!("{out}/theme-{name}-picker-manage.png"), &Pixels { w: ps.w as usize, h: ps.h as usize, px: ps.pixels().to_vec() })?;
     }
     crate::theme::set("liquid");
     Ok(())
