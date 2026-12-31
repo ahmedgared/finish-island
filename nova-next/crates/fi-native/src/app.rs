@@ -835,6 +835,16 @@ fn dropped(w: WPARAM) -> Vec<PathBuf> {
 }
 
 /// "9:41 PM" (renderer.js tickClock)
+/// His favourite stations, from the picker's hearts (radio-favourites.json beside the
+/// rest of his data); a missing or broken file is simply no favourites yet.
+fn radio_favourites(dir: &Path) -> Vec<String> {
+    Store::new(dir.into())
+        .load("radio-favourites.json")
+        .and_then(|v| v["favourites"].as_array().cloned())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
+        .unwrap_or_default()
+}
+
 fn clock() -> String {
     let t = unsafe { GetLocalTime() };
     prayer::hour(t.wHour as u32, t.wMinute as u32)
@@ -1022,7 +1032,7 @@ pub fn run(trial: Trial) -> Result<()> {
         let now = Instant::now();
         let dir = own_folder(&trial);
         prayer::H24.store(features.bool("clock24"), std::sync::atomic::Ordering::Relaxed);
-        let mut facts = Facts { shape: card_shape(&features), face: Face::parse(features.get()["closedLook"].as_str().unwrap_or("")), played: Played::parse(features.get()["closedSong"].as_str().unwrap_or("")), time: clock(), temp: temperature(&dir), alerts: features.bool("prayerAlerts"), inbox: listed(&features).then(Default::default), radio: radio_tab::load(&plugins, None), ..Default::default() };
+        let mut facts = Facts { shape: card_shape(&features), face: Face::parse(features.get()["closedLook"].as_str().unwrap_or("")), played: Played::parse(features.get()["closedSong"].as_str().unwrap_or("")), time: clock(), temp: temperature(&dir), alerts: features.bool("prayerAlerts"), inbox: listed(&features).then(Default::default), radio: radio_tab::load(&plugins, None, radio_favourites(&dir)), ..Default::default() };
         apply_tab_switches(&mut facts, &features);
         let mut known = Matches::default();
         known.follow(matches::Follow::load(&Store::new(dir.clone())));
@@ -1284,7 +1294,7 @@ impl App {
         self.plugins = nova_services::plugins::Plugins::new(self.ctx.clone());
         let playing_id = self.facts.radio.playing.and_then(|i| self.facts.radio.stations.get(i)).map(|s| s.id.clone());
         let (connecting, error) = (self.facts.radio.connecting, self.facts.radio.error.clone());
-        self.facts.radio = radio_tab::load(&self.plugins, playing_id.as_deref());
+        self.facts.radio = radio_tab::load(&self.plugins, playing_id.as_deref(), self.facts.radio.favourites.clone());
         (self.facts.radio.connecting, self.facts.radio.error) = (connecting, error);
         self.facts.played = Played::parse(self.features.get()["closedSong"].as_str().unwrap_or(""));
         self.facts.face = Face::parse(self.features.get()["closedLook"].as_str().unwrap_or(""));
@@ -2898,7 +2908,8 @@ impl App {
             settings::TELL if m.wParam.0 == 0 => self.settle(now),
             picker::CHOSEN => {
                 self.picker = None;
-                if let Some(radio_tab::Row::Station(n)) = self.facts.radio.rows.get(m.wParam.0).cloned() {
+                let n = m.wParam.0;
+                if n < self.facts.radio.stations.len() {
                     // choosing is playing and saving, even the station already on
                     if self.facts.radio.playing != Some(n) || self.facts.radio.error.is_some() {
                         self.radio_press(now, Some(n));
@@ -2907,6 +2918,12 @@ impl App {
                         self.dirty = true;
                     }
                 }
+            }
+            picker::FAVOURITE => {
+                // the heart in the picker: saved at once, the panel stays open
+                self.facts.radio.toggle_favourite(m.wParam.0);
+                let _ = Store::new(self.dir.clone()).save("radio-favourites.json", &json!({ "favourites": self.facts.radio.favourites }));
+                self.dirty = true;
             }
             picker::CLOSED => self.picker = None,
             settings::TELL if m.wParam.0 == 2 || m.wParam.0 == 3 => self.away = m.wParam.0 == 3,
@@ -3388,6 +3405,12 @@ impl App {
                 }
             }
             Target::RadioPlay => self.radio_press(now, None),
+            Target::RadioPrev => self.radio_step(now, -1),
+            Target::RadioNext => self.radio_step(now, 1),
+            Target::RadioLock => {
+                // «مغلق»: the same keep-open as the pin; let go, it closes once the mouse leaves
+                (self.facts.kept, self.pinned, self.dirty) = (!self.facts.kept, false, true);
+            }
             Target::RadioOpen => self.open_picker(now),
             Target::AppTile(i) => self.press_app(now, i, false),
             Target::AppsAdd => {
@@ -3442,6 +3465,21 @@ impl App {
             radio_tab::play(&url, volume);
         }
         let _ = now;
+    }
+
+    /// The station before or after the chosen one, wrapping at the ends: played and saved.
+    fn radio_step(&mut self, now: Instant, by: i32) {
+        let v = &self.facts.radio;
+        if !v.enabled || v.stations.is_empty() {
+            return;
+        }
+        let n = (v.picked as i32 + by).rem_euclid(v.stations.len() as i32) as usize;
+        if v.playing == Some(n) && v.error.is_none() {
+            self.facts.radio.picked = n;
+            self.dirty = true;
+        } else {
+            self.radio_press(now, Some(n));
+        }
     }
 
     fn radio_stop(&mut self) {
@@ -3806,7 +3844,7 @@ impl App {
             Mode::Card => !self.facts.paused,
             Mode::Peek => self.song.playing && !self.goal_shown(),
             Mode::Compact => !self.is_line() && !self.facts.timer.notch && !self.facts.taken(),
-            Mode::Open => self.song.playing && self.facts.tab == 0,
+            Mode::Open => (self.song.playing && self.facts.tab == 0) || (self.facts.tab == RADIO && self.facts.radio.on()),
             _ => false,
         };
         let meters = self.mode == Mode::Open && self.facts.tab == 4;
@@ -4136,7 +4174,7 @@ impl App {
             if let Some((over, fx)) = self.over_fx.as_ref().zip(self.scene.fx.as_ref()) {
                 over.lay(&self.s, fx);
             }
-            if (self.facts.tab == 0 && self.song.playing) || self.facts.tab == 4 {
+            if (self.facts.tab == 0 && self.song.playing) || self.facts.tab == 4 || (self.facts.tab == RADIO && self.facts.radio.on()) {
                 self.tick(now, &self.frame(now, None));
             }
             self.put(self.over_fx.as_ref().map(|o| o.at));

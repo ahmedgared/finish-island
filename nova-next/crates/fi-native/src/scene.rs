@@ -75,6 +75,7 @@ const CHEVRON: &[&str] = &["m6 9 6 6 6-6"];
 const BOLT: &[&str] = &["M13 2 4 14h7l-1 8 9-12h-7z"];
 const KEYS: &[&str] = &["M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z", "M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"];
 const LOCK: &[&str] = &["M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Z", "M8 11V7a4 4 0 0 1 8 0v4"];
+const HEART: &[&str] = &["M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 6.2a5 5 0 1 1 7.5 6.4Z"];
 const NET: &[&str] = &["M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0", NET_DOT];
 const NET_OFF: &[&str] = &["M2 2l20 20M8.5 16a5 5 0 0 1 7 0M5 12.5a10 10 0 0 1 4.2-2.4M19 12.5a10 10 0 0 0-2.6-1.8M2 9a15 15 0 0 1 4.6-2.9M22 9A15 15 0 0 0 11 5", NET_DOT];
 const NET_DOT: &str = "M12.9 19.5a.9.9 0 1 1-1.8 0a.9.9 0 1 1 1.8 0Z";
@@ -123,7 +124,7 @@ pub const RADIO: usize = 9;
 /// The pinned apps: beside the radio in the row.
 pub const APPS: usize = 10;
 /// How many station rows the Radio tab shows at once.
-pub const RADIO_ROWS: usize = 5;
+pub const RADIO_ROWS: usize = 4;
 const ROW: [usize; TABS] = [0, MATCHES, 1, RADIO, APPS, 2, 3, 4, 5, 6, ALERTS];
 const APPS_ICON: &[&str] = &["M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"];
 const RADIO_ICON: &[&str] = &["M4.9 19.1a10 10 0 0 1 0-14.2M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M19.1 4.9a10 10 0 0 1 0 14.2", "M12 12h.01"];
@@ -588,6 +589,10 @@ pub enum Target {
     /// the Radio tab's play/stop button, and its volume line
     RadioPlay,
     RadioVol,
+    /// the station before/after, and the «مغلق» chip that keeps the island open
+    RadioPrev,
+    RadioNext,
+    RadioLock,
     /// «عرض الإذاعات»: the stations beside the island
     RadioOpen,
     /// a pinned app tile, the add and edit buttons, a picker row, its search line
@@ -652,6 +657,9 @@ impl Target {
             Target::RadioPlay => 99,
             Target::RadioVol => 100,
             Target::RadioOpen => 101,
+            Target::RadioPrev => 102,
+            Target::RadioNext => 103,
+            Target::RadioLock => 104,
             Target::AppTile(i) => 113 + i % apps_tab::SHOWN,
             Target::AppsAdd => 125,
             Target::AppsEdit => 126,
@@ -1352,19 +1360,41 @@ fn sound_hit(r: Rect, v: &sound::View, x: f32, y: f32) -> Option<Target> {
     (0..2).find(|i| pick_button(&cards, *i).has(x, y)).map(Target::Pick)
 }
 
-/// The Radio tab's places, from its left edge: the card on top, the sections under it.
-const RADIO_TOP: f32 = 114.0;
-const RADIO_ROW_H: f32 = 26.0;
+/// The Radio tab's places, from its left edge (3.6.57, Ahmed's reference): the station
+/// card on top — artwork, name, waveform, transport — and its sections under it.
+const RADIO_TOP: f32 = 154.0;
+const RADIO_ROW_H: f32 = 24.0;
+/// The station card: artwork at the left, the «الإذاعات» tile at the right.
+fn radio_card(x0: f32) -> Rect {
+    Rect::new(x0, 46.0, 468.0, 100.0)
+}
+fn radio_art(x0: f32) -> Rect {
+    Rect::new(x0 + 12.0, 54.0, 64.0, 64.0)
+}
+/// «الإذاعات»: opens the stations beside the island (3.6.56), a tile like the reference's.
+fn radio_open(x0: f32) -> Rect {
+    Rect::new(x0 + 468.0 - 12.0 - 54.0, 54.0, 54.0, 64.0)
+}
+/// The waveform under the station's name, between the artwork and the tile.
+fn radio_wave(x0: f32) -> Rect {
+    Rect::new(x0 + 88.0, 94.0, 302.0, 24.0)
+}
+/// «مغلق»: the island stays open (the same keep-open as the pin), bottom-left of the card.
+fn radio_lock(x0: f32) -> Rect {
+    Rect::new(x0 + 12.0, 122.0, 78.0, 22.0)
+}
+fn radio_prev(x0: f32) -> Rect {
+    Rect::new(x0 + 100.0, 119.0, 30.0, 28.0)
+}
 fn radio_play(x0: f32) -> Rect {
-    Rect::new(x0 + 12.0, 58.0, 44.0, 44.0)
+    Rect::new(x0 + 136.0, 116.0, 36.0, 34.0)
+}
+fn radio_next(x0: f32) -> Rect {
+    Rect::new(x0 + 178.0, 119.0, 30.0, 28.0)
 }
 /// left, middle, width of the volume line
 fn radio_vol(x0: f32) -> (f32, f32, f32) {
-    (x0 + 88.0, 80.0, 84.0)
-}
-/// «عرض الإذاعات»: opens the stations beside the island (3.6.56).
-fn radio_open(x0: f32) -> Rect {
-    Rect::new(x0 + 196.0, 65.0, 104.0, 30.0)
+    (x0 + 244.0, 133.0, 100.0)
 }
 fn radio_row(x0: f32, i: usize) -> Rect {
     Rect::new(x0, RADIO_TOP + i as f32 * RADIO_ROW_H, 468.0, RADIO_ROW_H)
@@ -1380,6 +1410,15 @@ fn radio_hit(x0: f32, v: &radio_tab::View, x: f32, y: f32) -> Option<Target> {
     }
     if radio_play(x0).has(x, y) {
         return Some(Target::RadioPlay);
+    }
+    if radio_prev(x0).has(x, y) {
+        return Some(Target::RadioPrev);
+    }
+    if radio_next(x0).has(x, y) {
+        return Some(Target::RadioNext);
+    }
+    if radio_lock(x0).has(x, y) {
+        return Some(Target::RadioLock);
     }
     if radio_open(x0).has(x, y) {
         return Some(Target::RadioOpen);
@@ -2343,6 +2382,14 @@ impl Scene {
                 return r;
             }
         }
+        // the Radio tab's waveform, dancing while a station plays (3.6.57)
+        if fr.open == Layer::IN && f.tab == RADIO {
+            let w = radio_wave(r.x + 16.0);
+            if let Some(t) = t.filter(|_| f.radio.on()) {
+                radio_bars(s, w, Some(t), MINT);
+            }
+            return w;
+        }
         let n = if fr.pose.side() && fr.open != Layer::IN && fr.peek != Layer::IN { 4 } else { 5 };
         let ((x, y), size) = if n == 4 { (side_eq(r), SMALL) } else if fr.open == Layer::IN { (Places::new(kit, r, f, &fr.tabs).eq, BIG) } else if fr.peek == Layer::IN { ((r.x + r.w - 49.0, 29.0), BIG) } else { let r = song_room(r, f); ((r.x + r.w - 14.0 - 20.5, r.y + r.h / 2.0 - 6.5), SMALL) };
         if t.is_some() {
@@ -2953,7 +3000,7 @@ impl Scene {
             return f.inbox.as_ref().map_or(Ok(()), |v| self.inbox(kit, s, r, v, t));
         }
         if f.tab == RADIO {
-            return self.radio(kit, s, r, &f.radio, t);
+            return self.radio(kit, s, r, &f.radio, t, f.kept, fr.wave);
         }
         if f.tab == APPS {
             return self.apps_tab(kit, s, r, &f.apps, t);
@@ -3060,52 +3107,83 @@ impl Scene {
         self.to_right(kit, s, t, f, x + kit.measure(t, f), y, line, c)
     }
 
-    /// The Qur'an radio: the station playing (or chosen) over its sections, right-aligned as
-    /// Arabic reads, the play button and the volume on the left. A station is a press; the
-    /// playing one pressed again stops.
-    fn radio(&self, kit: &Kit, s: &Surface, r: Rect, v: &radio_tab::View, t: &Touch) -> Result<()> {
+    /// The Qur'an radio (3.6.57, Ahmed's reference): the station card — artwork tile,
+    /// name and where it stands, a waveform while it plays, transport, volume, the
+    /// «مغلق» keep-open chip and the «الإذاعات» tile — over its sections, right-aligned
+    /// as Arabic reads. A station is a press; the playing one pressed again stops.
+    #[allow(clippy::too_many_arguments)]
+    fn radio(&self, kit: &Kit, s: &Surface, r: Rect, v: &radio_tab::View, t: &Touch, kept: bool, wave: Option<f32>) -> Result<()> {
         let (left, right) = (r.x + 16.0, r.x + r.w - 16.0);
-        let card = Rect::new(left, 54.0, right - left, 52.0);
-        panel(kit, s, card, 18.0)?;
+        let card = radio_card(left);
+        panel(kit, s, card, 20.0)?;
         if !v.enabled || v.stations.is_empty() {
-            return self.middle(kit, s, Rect::new(left, 54.0, right - left, 52.0), "الراديو مقفول من الإعدادات", font(13.5, 600), 54.0 + 26.0 - kit.line(font(13.5, 600)) / 2.0, SOFT);
+            return self.middle(kit, s, card, "الراديو مقفول من الإعدادات", font(13.5, 600), card.y + card.h / 2.0 - kit.line(font(13.5, 600)) / 2.0, SOFT);
         }
-        // the play button
+        let on = v.on();
+        // the artwork: a mosque at night, drawn here — no borrowed picture, no fake logo
+        mosque_tile(kit, s, radio_art(left))?;
+        // «الإذاعات»: the stations in a panel beside the island, not a far window
+        let ob = radio_open(left);
+        let oh = t.hover[Target::RadioOpen.index()];
+        s.fill(s.snap_rect(ob), 16.0, MINT.alpha(0.20 + 0.14 * oh))?;
+        s.ring(kit, ob, 16.0, ob.inset(1.0), 15.0, MINT.alpha(0.55))?;
+        s.icon(kit, RADIO_ICON, Rect::new(ob.x + 13.0, ob.y + 8.0, 28.0, 28.0), S, MINT)?;
+        let of = font(11.5, 700);
+        self.to_right(kit, s, "الإذاعات", of, ob.x + (ob.w + kit.measure("الإذاعات", of)) / 2.0, ob.y + 40.0, 0.0, WHITE)?;
+        // the station and where it stands, from the right
+        let name_f = font(15.5, 700);
+        let room = ob.x - 12.0 - (left + 88.0);
+        if let Some(st) = v.station() {
+            let name = kit.cut(&st.name, name_f, room, 1);
+            self.to_right(kit, s, &name, name_f, ob.x - 12.0, 54.0, 0.0, WHITE)?;
+        }
+        let (said, c) = if let Some(e) = &v.error {
+            (e.clone(), RED)
+        } else if v.connecting {
+            ("بيتصل بالمحطة…".to_string(), GOLD)
+        } else if v.playing.is_some() {
+            let group = v.station().map(|st| st.group.clone()).unwrap_or_default();
+            (if group.is_empty() { "شغالة دلوقتي".to_string() } else { format!("{group} · شغالة دلوقتي") }, MINT)
+        } else {
+            let group = v.station().map(|st| st.group.clone()).unwrap_or_default();
+            (if group.is_empty() { "اختار محطة واضغط تشغيل".to_string() } else { format!("{group} · اختار واضغط تشغيل") }, SOFT)
+        };
+        let said = kit.cut(&said, font(12.0, 500), room, 1);
+        self.to_right(kit, s, &said, font(12.0, 500), ob.x - 12.0, 54.0 + kit.line(name_f) + 1.0, 0.0, c)?;
+        // the waveform: dancing while it plays, quiet bars while it waits
+        radio_bars(s, radio_wave(left), wave.filter(|_| on), if on { MINT } else { DIM.alpha(0.5) });
+        // «مغلق»: the island stays open, the same keep-open as the pin in the top row
+        let lb = radio_lock(left);
+        let lh = t.hover[Target::RadioLock.index()];
+        s.fill(s.snap_rect(lb), 11.0, if kept { MINT.alpha(0.24 + 0.08 * lh) } else { FILL_1.alpha(0.7 + 0.3 * lh) })?;
+        s.ring(kit, lb, 11.0, lb.inset(1.0), 10.0, if kept { MINT.alpha(0.6) } else { white(0.14) })?;
+        s.icon(kit, LOCK, Rect::new(lb.x + 8.0, lb.y + 4.0, 14.0, 14.0), S, if kept { MINT } else { SOFT })?;
+        let lf = font(12.0, 700);
+        self.to_right(kit, s, "مغلق", lf, lb.x + lb.w - 10.0, lb.y + (lb.h - kit.line(lf)) / 2.0, 0.0, if kept { MINT } else { SOFT })?;
+        // transport: the station before, play/stop, the station after
+        for (b, icon, target) in [(radio_prev(left), PREV, Target::RadioPrev), (radio_next(left), NEXT, Target::RadioNext)] {
+            let h = t.hover[target.index()];
+            s.fill(s.snap_rect(b), 14.0, FILL_1.alpha(0.6 + 0.4 * h))?;
+            s.icon(kit, icon, b.inset(7.0), None, WHITE)?;
+        }
         let b = radio_play(left);
         let h = t.hover[Target::RadioPlay.index()];
-        let on = v.on();
-        s.shadow(kit, b, 22.0, false, Shadow { y: 4.0, blur: 14.0, spread: 0.0, color: black(0.25) })?;
-        s.fill(b, 22.0, if on { MINT.mix(white(0.20), h) } else { FILL_1.alpha(0.6 + 0.4 * h) })?;
-        s.icon(kit, if on { PAUSE } else { PLAY }, b.inset(11.0), None, if on { PLAY_INK } else { WHITE })?;
+        s.shadow(kit, b, 17.0, false, Shadow { y: 4.0, blur: 14.0, spread: 0.0, color: black(0.25) })?;
+        s.fill(b, 17.0, if on { MINT.mix(white(0.20), h) } else { MINT.alpha(0.22 + 0.14 * h) })?;
+        s.icon(kit, if on { PAUSE } else { PLAY }, b.inset(9.0), None, if on { PLAY_INK } else { MINT })?;
         // the volume: its speaker, then the line (the volume only, never the stream)
         let (vx, vy, vw) = radio_vol(left);
         s.icon(kit, if v.volume <= 0.0 { SPEAKER_MUTE } else if v.volume < 0.5 { SPEAKER_LOW } else { SPEAKER }, Rect::new(vx - 24.0, vy - 8.0, 16.0, 16.0), S, SOFT)?;
         slider(kit, s, (vx, vy, vw), v.volume, t.hover[Target::RadioVol.index()])?;
-        // «عرض الإذاعات»: the stations in a panel beside the island, not a far window
-        let ob = radio_open(left);
-        let oh = t.hover[Target::RadioOpen.index()];
-        s.fill(s.snap_rect(ob), 15.0, MINT.alpha(0.16 + 0.14 * oh))?;
-        s.ring(kit, ob, 15.0, ob.inset(1.0), 14.0, MINT.alpha(0.45))?;
-        let of = font(12.5, 700);
-        self.to_right(kit, s, "عرض الإذاعات", of, ob.x + (ob.w + kit.measure("عرض الإذاعات", of)) / 2.0, ob.y + (ob.h - kit.line(of)) / 2.0, 0.0, WHITE)?;
-        // the station and where it stands, from the right
-        let name_f = font(15.0, 600);
-        let room = right - 14.0 - (left + 312.0);
-        if let Some(st) = v.station() {
-            let name = kit.cut(&st.name, name_f, room, 1);
-            self.to_right(kit, s, &name, name_f, right - 14.0, 62.0, 0.0, WHITE)?;
+        // a live chip while it plays, where the reference says «مباشر»
+        if on {
+            let f = font(11.5, 700);
+            let w = kit.measure("مباشر", f) + 30.0;
+            let chip = Rect::new(right - 12.0 - w, 122.0, w, 22.0);
+            s.fill(s.snap_rect(chip), 11.0, MINT.alpha(0.18))?;
+            s.fill(Rect::new(chip.x + chip.w - 18.0, chip.y + 8.0, 6.0, 6.0), 3.0, MINT)?;
+            self.to_right(kit, s, "مباشر", f, chip.x + chip.w - 28.0, chip.y + (chip.h - kit.line(f)) / 2.0, 0.0, MINT)?;
         }
-        let (said, c) = if let Some(e) = &v.error {
-            (e.as_str(), RED)
-        } else if v.connecting {
-            ("بيتصل بالمحطة…", GOLD)
-        } else if v.playing.is_some() {
-            ("شغالة دلوقتي", MINT)
-        } else {
-            ("اختار محطة واضغط تشغيل", SOFT)
-        };
-        let said = kit.cut(said, font(12.0, 500), room, 1);
-        self.to_right(kit, s, &said, font(12.0, 500), right - 14.0, 62.0 + kit.line(name_f) + 1.0, 0.0, c)?;
         // the sections and their stations
         let list = Rect::new(left, RADIO_TOP, right - left, RADIO_ROWS as f32 * RADIO_ROW_H);
         s.push_box(list);
@@ -3114,7 +3192,7 @@ impl Scene {
             let b = radio_row(left, i);
             match row {
                 radio_tab::Row::Head(g) => {
-                    self.to_right(kit, s, g, font(11.5, 700), right - 14.0, b.y + (RADIO_ROW_H - kit.line(font(11.5, 700))) / 2.0, 0.0, GOLD.alpha(0.9))?;
+                    self.to_right(kit, s, g, font(11.5, 700), right - 14.0, b.y + (RADIO_ROW_H - kit.line(font(11.5, 700))) / 2.0, 0.0, MINT.alpha(0.9))?;
                 }
                 radio_tab::Row::Station(n) => {
                     let st = &v.stations[*n];
@@ -3125,8 +3203,7 @@ impl Scene {
                         s.fill(s.snap_rect(b.inset(1.0)), 9.0, if picked { MINT.alpha(0.16 + 0.10 * hover) } else { FILL_1.alpha(hover) })?;
                     }
                     if playing {
-                        // the bars of a station that is on, at the row's left end
-                        self.eq(s, left + 14.0, b.y + (RADIO_ROW_H - 13.0) / 2.0, SMALL, Some(0.0), 5)?;
+                        self.eq(s, left + 14.0, b.y + (RADIO_ROW_H - 13.0) / 2.0, SMALL, wave, 5)?;
                     } else if picked {
                         s.fill(Rect::new(left + 17.0, b.y + RADIO_ROW_H / 2.0 - 3.0, 6.0, 6.0), 3.0, MINT)?;
                     }
@@ -3140,7 +3217,6 @@ impl Scene {
         let over = (v.rows.len() as f32 - RADIO_ROWS as f32) * RADIO_ROW_H;
         scrollbar(s, Rect::new(left, RADIO_TOP, 8.0, RADIO_ROWS as f32 * RADIO_ROW_H), over.max(0.0), v.at as f32 * RADIO_ROW_H)
     }
-
 
     /// One app's icon, decoded once; a letter in a mint box when it has none.
     fn app_icon(&mut self, kit: &Kit, s: &Surface, a: &apps_tab::App, b: Rect) -> Result<()> {
@@ -4238,60 +4314,242 @@ mod tests {
         assert_eq!(Shape::parse("nope"), Shape::Classic);
     }
     #[test]
+    fn the_picker_layout_holds_its_rows() {
+        let stations = (0..14)
+            .map(|i| radio_tab::Station { id: format!("s{i}"), name: format!("محطة {i}"), url: String::new(), group: if i < 12 { "إذاعات القرآن الكريم".into() } else { "الأذكار والدعاء".into() } })
+            .collect();
+        let v = radio_tab::View { stations, picked: 0, enabled: true, ..Default::default() };
+        let open = v.pick_open();
+        let layout = pick_layout(&v, &open, false);
+        assert_eq!(layout.len(), 1 + 12 + 1);
+        for (_, b) in &layout {
+            assert!(b.x >= 14.0 && b.x + b.w <= PICK_W - 14.0 && b.h >= 40.0, "{b:?}");
+            assert!(pick_heart(*b).x + pick_heart(*b).w < b.x + b.w - 44.0);
+        }
+        // shut sections take only their pill; the list still scrolls when one is open
+        assert!(pick_scroll_max(&v, &open, false) > 0.0);
+        assert_eq!(pick_scroll_max(&v, &[false, false], false), 0.0);
+        assert!(pick_filter().x + pick_filter().w < PICK_W - 60.0);
+    }
+    #[test]
     fn times() {
         assert_eq!((fmt(83.9), fmt(3723.0), fmt(-1.0)), ("1:23".into(), "1:02:03".into(), "0:00".into()));
     }
 }
 
-/// The station picker beside the island (3.6.56): «عرض الإذاعات» opens it right next to
-/// the capsule, in the theme's own colours, all 59 stations in their sections.
-pub const PICK_W: f32 = 300.0;
-pub const PICK_ROWS: usize = 11;
-pub const PICK_H: f32 = 52.0 + PICK_ROWS as f32 * RADIO_ROW_H + 12.0;
-
-pub fn picker_row(i: usize) -> Rect {
-    Rect::new(10.0, 52.0 + i as f32 * RADIO_ROW_H, PICK_W - 20.0, RADIO_ROW_H)
+/// The radio card's artwork (3.6.57): a mosque at night drawn with the island's own
+/// shapes — crescent, dome, two minarets over a deep gradient in the theme's accent.
+/// No borrowed picture and no station's logo.
+fn mosque_tile(kit: &Kit, s: &Surface, b: Rect) -> Result<()> {
+    let night = Rgba(10.0, 18.0, 38.0, 1.0);
+    s.linear(s.snap_rect(b), 16.0, b, 160.0, &[(0.0, night.mix(MINT, 0.30)), (0.65, night), (1.0, Rgba(24.0, 16.0, 34.0, 1.0))])?;
+    s.push_clip(kit, b, 16.0)?;
+    // stars
+    for (x, y, d) in [(0.16, 0.18, 2.0), (0.34, 0.10, 1.6), (0.58, 0.22, 1.8), (0.82, 0.38, 1.6), (0.24, 0.36, 1.4)] {
+        s.fill(Rect::new(b.x + b.w * x, b.y + b.h * y, d, d), d / 2.0, white(0.75))?;
+    }
+    s.icon(kit, CRESCENT, Rect::new(b.x + b.w * 0.60, b.y + b.h * 0.08, 20.0, 20.0), None, GOLD.alpha(0.95))?;
+    let ink = Rgba(6.0, 10.0, 22.0, 0.92);
+    let ground = b.y + b.h * 0.86;
+    // the dome and its finial
+    s.fill(Rect::new(b.x + b.w * 0.30, ground - b.h * 0.34, b.w * 0.40, b.h * 0.40), b.w * 0.20, ink)?;
+    s.fill(Rect::new(b.x + b.w * 0.485, ground - b.h * 0.46, 2.0, b.h * 0.14), 1.0, ink)?;
+    s.fill(Rect::new(b.x + b.w * 0.465, ground - b.h * 0.50, 4.5, 4.5), 2.25, GOLD.alpha(0.9))?;
+    // two minarets
+    for x in [0.14, 0.80] {
+        s.fill(Rect::new(b.x + b.w * x, ground - b.h * 0.52, b.w * 0.07, b.h * 0.52), 2.0, ink)?;
+        s.fill(Rect::new(b.x + b.w * x - 1.5, ground - b.h * 0.60, b.w * 0.07 + 3.0, b.h * 0.10), 3.0, ink)?;
+        s.fill(Rect::new(b.x + b.w * (x + 0.02), ground - b.h * 0.38, 3.0, 5.0), 1.5, GOLD.alpha(0.85))?;
+    }
+    // lit windows and the ground
+    for x in [0.40, 0.485, 0.57] {
+        s.fill(Rect::new(b.x + b.w * x, ground - b.h * 0.20, 4.0, 7.0), 2.0, GOLD.alpha(0.9))?;
+    }
+    s.fill(Rect::new(b.x, ground, b.w, b.h), 0.0, ink)?;
+    s.pop();
+    s.ring(kit, b, 16.0, b.inset(1.0), 15.0, white(0.16))
 }
 
-pub fn draw_station_picker(kit: &Kit, s: &Surface, v: &radio_tab::View, at: usize, hover: Option<usize>) -> Result<()> {
+/// The waveform's bars in `w`: heights from a few slow sines while a station plays,
+/// low and even while it waits. Tasteful motion, not a pretend level meter.
+fn radio_bars(s: &Surface, w: Rect, t: Option<f32>, c: Rgba) {
+    let n = 36usize;
+    let step = w.w / n as f32;
+    for i in 0..n {
+        let k = match t {
+            Some(t) => {
+                let x = i as f32;
+                let v = 0.45 + 0.30 * (t * 2.1 + x * 0.55).sin() + 0.25 * (t * 3.7 + x * 1.13).sin();
+                v.clamp(0.12, 1.0)
+            }
+            None => 0.22 + 0.10 * ((i as f32 * 0.9).sin() * 0.5 + 0.5),
+        };
+        let h = (w.h * k).max(3.0);
+        let _ = s.fill(Rect::new(w.x + i as f32 * step + 1.0, w.y + w.h - h, step - 2.5, h), 1.5, c.alpha(0.55 + 0.45 * k));
+    }
+}
+
+/// A station's round emblem in the picker: its first distinctive letter in the theme's
+/// accent — drawn here, never a copied logo.
+fn station_emblem(kit: &Kit, s: &Surface, name: &str, b: Rect, lit: bool) -> Result<()> {
+    s.fill(s.snap_rect(b), b.w / 2.0, MINT.alpha(if lit { 0.30 } else { 0.16 }))?;
+    s.ring(kit, b, b.w / 2.0, b.inset(1.0), b.w / 2.0 - 1.0, MINT.alpha(if lit { 0.75 } else { 0.45 }))?;
+    let word = name.split_whitespace().find(|w| !matches!(*w, "إذاعة" | "راديو" | "أذكار" | "سورة")).unwrap_or(name);
+    let letter: String = word.chars().take(1).collect();
+    let f = font(14.0, 700);
+    let x = b.x + (b.w - kit.measure(&letter, f)) / 2.0;
+    // Arabic reads right-aligned in its box: hand the text a box ending at the letter's right
+    s.text(kit, &letter, f, x + kit.measure(&letter, f) - 1000.0, b.y + (b.h - kit.line(f)) / 2.0, 0.0, 1000.0, false, MINT)
+}
+
+/// The station picker beside the island (3.6.57, Ahmed's reference): «محطات راديو
+/// إسلامي» over large collapsible section pills; under an open pill its stations —
+/// play or equalizer at the left, the name, a round emblem at the right, the chosen
+/// one lit in the theme's accent. The heart filters to his favourites; each station
+/// carries its own heart. All 59 stations, in their sections, beside the capsule.
+pub const PICK_W: f32 = 344.0;
+pub const PICK_H: f32 = 472.0;
+const PICK_TOP: f32 = 64.0;
+const PICK_VIEW_H: f32 = 380.0;
+const PICK_HEAD_H: f32 = 40.0;
+const PICK_ROW_H: f32 = 46.0;
+
+/// The heart filter pill in the header.
+pub fn pick_filter() -> Rect {
+    Rect::new(16.0, 15.0, 92.0, 32.0)
+}
+
+/// Every line's place, from the top of the list: section pills and station rows.
+pub fn pick_layout(v: &radio_tab::View, open: &[bool], favourites_only: bool) -> Vec<(radio_tab::PickRow, Rect)> {
+    let mut y = 0.0;
+    v.pick_rows(open, favourites_only)
+        .into_iter()
+        .map(|row| {
+            let h = match row {
+                radio_tab::PickRow::Head(_) => PICK_HEAD_H + 8.0,
+                radio_tab::PickRow::Station(_) => PICK_ROW_H + 4.0,
+            };
+            let b = Rect::new(14.0, y, PICK_W - 28.0, h - if matches!(row, radio_tab::PickRow::Head(_)) { 8.0 } else { 4.0 });
+            y += h;
+            (row, b)
+        })
+        .collect()
+}
+
+/// How far the picker's list can scroll.
+pub fn pick_scroll_max(v: &radio_tab::View, open: &[bool], favourites_only: bool) -> f32 {
+    let total = pick_layout(v, open, favourites_only).last().map_or(0.0, |(_, b)| b.y + b.h + 6.0);
+    (total - PICK_VIEW_H).max(0.0)
+}
+
+/// A station row's heart, inside its row.
+pub fn pick_heart(row: Rect) -> Rect {
+    Rect::new(row.x + 42.0, row.y + (row.h - 24.0) / 2.0, 24.0, 24.0)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn draw_station_picker(kit: &Kit, s: &Surface, v: &radio_tab::View, open: &[bool], favourites_only: bool, scroll: f32, hover: Option<radio_tab::PickRow>) -> Result<()> {
     let all = Rect::new(0.0, 0.0, PICK_W, PICK_H);
     s.begin();
-    s.shadow(kit, all.inset(6.0), 20.0, false, Shadow { y: 8.0, blur: 24.0, spread: 0.0, color: black(0.4) })?;
-    s.fill(s.snap_rect(all.inset(6.0)), 20.0, theme::tone().unwrap_or(Rgba(22.0, 28.0, 27.0, 0.99)))?;
-    s.ring(kit, all.inset(6.0), 20.0, all.inset(7.0), 19.0, white(0.14))?;
-    let title = font(15.0, 700);
-    let right = PICK_W - 24.0;
-    s.text(kit, "الإذاعات", title, right - 1000.0, 16.0, 0.0, 1000.0, false, WHITE)?;
+    s.shadow(kit, all.inset(6.0), 22.0, false, Shadow { y: 10.0, blur: 28.0, spread: 0.0, color: black(0.42) })?;
+    s.fill(s.snap_rect(all.inset(6.0)), 22.0, theme::tone().unwrap_or(Rgba(20.0, 26.0, 28.0, 0.99)))?;
+    s.ring(kit, all.inset(6.0), 22.0, all.inset(7.0), 21.0, white(0.14))?;
+    // the header: the radio mark and the title at the right, the heart filter at the left
+    let tile = Rect::new(PICK_W - 16.0 - 38.0, 13.0, 38.0, 38.0);
+    s.fill(s.snap_rect(tile), 12.0, MINT.alpha(0.22))?;
+    s.ring(kit, tile, 12.0, tile.inset(1.0), 11.0, MINT.alpha(0.55))?;
+    s.icon(kit, RADIO_ICON, tile.inset(8.0), S, MINT)?;
+    let title = font(16.0, 700);
+    s.text(kit, "محطات راديو إسلامي", title, tile.x - 10.0 - 1000.0, 14.0, 0.0, 1000.0, false, WHITE)?;
     let sub = font(11.5, 500);
-    let said = format!("{} محطة", v.stations.len());
-    s.text(kit, &said, sub, 24.0, 19.0, 0.0, 120.0, false, DIM)?;
-    for i in 0..PICK_ROWS {
-        let Some(row) = v.rows.get(at + i) else { break };
-        let b = picker_row(i);
+    let said = format!("{} محطة · {} أقسام", v.stations.len(), v.sections().len());
+    s.text(kit, &said, sub, tile.x - 10.0 - 1000.0, 14.0 + kit.line(title) + 1.0, 0.0, 1000.0, false, DIM)?;
+    let fb = pick_filter();
+    s.fill(s.snap_rect(fb), 16.0, if favourites_only { RED.alpha(0.22) } else { FILL_1.alpha(0.8) })?;
+    s.ring(kit, fb, 16.0, fb.inset(1.0), 15.0, if favourites_only { RED.alpha(0.65) } else { white(0.14) })?;
+    s.icon(kit, HEART, Rect::new(fb.x + 10.0, fb.y + 8.0, 16.0, 16.0), if favourites_only { None } else { S }, if favourites_only { RED } else { SOFT })?;
+    let ff = font(12.5, 700);
+    s.text(kit, "المفضلة", ff, fb.x + fb.w - 10.0 - 1000.0, fb.y + (fb.h - kit.line(ff)) / 2.0, 0.0, 1000.0, false, if favourites_only { RED } else { SOFT })?;
+    // the list
+    let view = Rect::new(6.0, PICK_TOP, PICK_W - 12.0, PICK_VIEW_H);
+    let layout = pick_layout(v, open, favourites_only);
+    if layout.is_empty() {
+        let f = font(13.0, 600);
+        let said = "لسه مفيش محطات مفضلة — دوس على القلب جنب أي محطة";
+        let said = kit.cut(said, f, PICK_W - 48.0, 1);
+        s.text(kit, &said, f, PICK_W / 2.0 + kit.measure(&said, f) / 2.0 - 1000.0, PICK_TOP + 60.0, 0.0, 1000.0, false, SOFT)?;
+    }
+    s.push_box(view);
+    let sections = v.sections();
+    for (row, place) in &layout {
+        let b = Rect { y: PICK_TOP + place.y - scroll, ..*place };
+        if b.y + b.h < PICK_TOP || b.y > PICK_TOP + PICK_VIEW_H {
+            continue;
+        }
         match row {
-            radio_tab::Row::Head(g) => {
-                let f = font(11.5, 700);
-                s.text(kit, g, f, right - 1000.0, b.y + (RADIO_ROW_H - kit.line(f)) / 2.0, 0.0, 1000.0, false, GOLD.alpha(0.9))?;
+            radio_tab::PickRow::Head(si) => {
+                let (name, list) = &sections[*si];
+                let is_open = open.get(*si).copied().unwrap_or(false);
+                let hot = hover == Some(*row);
+                s.fill(s.snap_rect(b), 20.0, MINT.alpha(if is_open { 0.30 } else { 0.16 } + if hot { 0.08 } else { 0.0 }))?;
+                s.ring(kit, b, 20.0, b.inset(1.0), 19.0, MINT.alpha(if is_open { 0.65 } else { 0.40 }))?;
+                // the chevron at the left, pointing down when open, left when shut
+                let ch = Rect::new(b.x + 12.0, b.y + (b.h - 18.0) / 2.0, 18.0, 18.0);
+                if is_open {
+                    s.icon(kit, CHEVRON, ch, Some(2.4), MINT)?;
+                } else {
+                    let was = s.turn_about(b.x + 21.0, b.y + b.h / 2.0, -std::f32::consts::FRAC_PI_2);
+                    s.icon(kit, CHEVRON, ch, Some(2.4), MINT)?;
+                    s.back(&was);
+                }
+                let count = format!("{}", list.len());
+                let cf = font(11.5, 700);
+                s.text(kit, &count, cf, b.x + 40.0, b.y + (b.h - kit.line(cf)) / 2.0, 0.0, 40.0, false, MINT)?;
+                let f = font(15.0, 700);
+                let name = kit.cut(name, f, b.w - 110.0, 1);
+                s.text(kit, &name, f, b.x + b.w - 18.0 - 1000.0, b.y + (b.h - kit.line(f)) / 2.0, 0.0, 1000.0, false, WHITE)?;
             }
-            radio_tab::Row::Station(n) => {
+            radio_tab::PickRow::Station(n) => {
                 let st = &v.stations[*n];
                 let picked = *n == v.picked;
                 let playing = v.playing == Some(*n) && v.error.is_none();
-                if picked || hover == Some(at + i) {
-                    s.fill(s.snap_rect(b), 9.0, if picked { MINT.alpha(0.18) } else { FILL_1 })?;
+                let hot = hover == Some(*row);
+                if picked {
+                    s.fill(s.snap_rect(b), 14.0, MINT.alpha(0.20))?;
+                    s.ring(kit, b, 14.0, b.inset(1.0), 13.0, MINT.alpha(0.60))?;
+                } else if hot {
+                    s.fill(s.snap_rect(b), 14.0, FILL_1)?;
                 }
-                if playing {
-                    s.fill(Rect::new(24.0, b.y + RADIO_ROW_H / 2.0 - 3.0, 6.0, 6.0), 3.0, MINT)?;
-                } else if picked {
-                    s.fill(Rect::new(24.0, b.y + RADIO_ROW_H / 2.0 - 3.0, 6.0, 6.0), 3.0, MINT.alpha(0.55))?;
-                }
+                // the emblem at the right, the name beside it
+                let logo = Rect::new(b.x + b.w - 10.0 - 34.0, b.y + (b.h - 34.0) / 2.0, 34.0, 34.0);
+                station_emblem(kit, s, &st.name, logo, picked || playing)?;
                 let f = font(13.5, if picked { 700 } else { 500 });
-                let name = kit.cut(&st.name, f, 220.0, 1);
-                s.text(kit, &name, f, right - 1000.0, b.y + (RADIO_ROW_H - kit.line(f)) / 2.0, 0.0, 1000.0, false, if playing { MINT } else if picked { WHITE } else { SOFT })?;
+                let name = kit.cut(&st.name, f, logo.x - 10.0 - (b.x + 74.0), 1);
+                s.text(kit, &name, f, logo.x - 10.0 - 1000.0, b.y + (b.h - kit.line(f)) / 2.0, 0.0, 1000.0, false, if playing { MINT } else if picked { WHITE } else { SOFT })?;
+                // the heart: his favourite, filled; otherwise a quiet outline
+                let hb = pick_heart(b);
+                let fav = v.is_favourite(*n);
+                s.icon(kit, HEART, hb.inset(4.0), if fav { None } else { S }, if fav { RED } else { DIM })?;
+                // play, or the equalizer while it is on, at the left
+                let pb = Rect::new(b.x + 8.0, b.y + (b.h - 28.0) / 2.0, 28.0, 28.0);
+                s.fill(s.snap_rect(pb), 14.0, MINT.alpha(if playing { 0.34 } else if picked { 0.24 } else { 0.14 }))?;
+                s.ring(kit, pb, 14.0, pb.inset(1.0), 13.0, MINT.alpha(0.50))?;
+                if playing {
+                    for (i, k) in [0.55f32, 1.0, 0.75].iter().enumerate() {
+                        let h = 12.0 * k;
+                        s.fill(Rect::new(pb.x + 8.0 + i as f32 * 5.0, pb.y + (28.0 - h) / 2.0, 3.0, h), 1.5, MINT)?;
+                    }
+                } else {
+                    s.icon(kit, PLAY, pb.inset(7.0), None, MINT)?;
+                }
             }
         }
     }
-    let over = (v.rows.len() as f32 - PICK_ROWS as f32) * RADIO_ROW_H;
-    scrollbar(s, Rect::new(12.0, 52.0, 8.0, PICK_ROWS as f32 * RADIO_ROW_H), over.max(0.0), at as f32 * RADIO_ROW_H)?;
+    s.pop_box();
+    let over = pick_scroll_max(v, open, favourites_only);
+    scrollbar(s, Rect::new(8.0, PICK_TOP, 8.0, PICK_VIEW_H), over, scroll)?;
+    let hint = font(11.0, 500);
+    let said = "دوس على محطة للتشغيل · Esc للإغلاق";
+    s.text(kit, said, hint, PICK_W / 2.0 + kit.measure(said, hint) / 2.0 - 1000.0, PICK_H - 22.0, 0.0, 1000.0, false, DIM)?;
     s.end()
 }

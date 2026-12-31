@@ -52,10 +52,20 @@ pub struct View {
     pub enabled: bool,
     /// the plugin's setting: stop when a prayer's time comes
     pub pause_at_prayer: bool,
+    /// station ids he marked with the heart in the picker (radio-favourites.json)
+    pub favourites: Vec<String>,
+}
+
+/// A line of the station picker beside the island (3.6.57): a section's pill (its place
+/// in `sections()`), or a station (its place in `stations`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum PickRow {
+    Head(usize),
+    Station(usize),
 }
 impl Default for View {
     fn default() -> View {
-        View { stations: vec![], rows: vec![], at: 0, picked: 0, playing: None, connecting: false, error: None, volume: 0.8, enabled: false, pause_at_prayer: false }
+        View { stations: vec![], rows: vec![], at: 0, picked: 0, playing: None, connecting: false, error: None, volume: 0.8, enabled: false, pause_at_prayer: false, favourites: vec![] }
     }
 }
 impl View {
@@ -77,12 +87,59 @@ impl View {
             self.at = i.saturating_sub(2).min(self.last());
         }
     }
+    /// The sections in the order the stations bring them, each with its stations.
+    pub fn sections(&self) -> Vec<(String, Vec<usize>)> {
+        let mut out: Vec<(String, Vec<usize>)> = Vec::new();
+        for (i, st) in self.stations.iter().enumerate() {
+            match out.iter_mut().find(|(g, _)| *g == st.group) {
+                Some((_, list)) => list.push(i),
+                None => out.push((st.group.clone(), vec![i])),
+            }
+        }
+        out
+    }
+    pub fn is_favourite(&self, n: usize) -> bool {
+        self.stations.get(n).is_some_and(|st| self.favourites.iter().any(|id| id == &st.id))
+    }
+    /// The heart on a station: on becomes off and the other way. True when it is on now.
+    pub fn toggle_favourite(&mut self, n: usize) -> bool {
+        let Some(id) = self.stations.get(n).map(|st| st.id.clone()) else { return false };
+        if let Some(at) = self.favourites.iter().position(|f| f == &id) {
+            self.favourites.remove(at);
+            false
+        } else {
+            self.favourites.push(id);
+            true
+        }
+    }
+    /// The picker's lines: every section's pill, and under an open one its stations.
+    /// With the heart filter on, only favourite stations show and a section with none
+    /// of them goes away altogether.
+    pub fn pick_rows(&self, open: &[bool], favourites_only: bool) -> Vec<PickRow> {
+        let mut out = Vec::new();
+        for (si, (_, list)) in self.sections().iter().enumerate() {
+            let shown: Vec<usize> = list.iter().copied().filter(|n| !favourites_only || self.is_favourite(*n)).collect();
+            if favourites_only && shown.is_empty() {
+                continue;
+            }
+            out.push(PickRow::Head(si));
+            if open.get(si).copied().unwrap_or(false) {
+                out.extend(shown.into_iter().map(PickRow::Station));
+            }
+        }
+        out
+    }
+    /// Which sections stand open when the picker opens: the chosen station's own.
+    pub fn pick_open(&self) -> Vec<bool> {
+        let group = self.stations.get(self.picked).map(|st| st.group.clone()).unwrap_or_default();
+        self.sections().iter().map(|(g, _)| *g == group).collect()
+    }
 }
 
 /// The stations and the saved choice, from the plugin as the app offers it. The choice is the
 /// saved station first, then the one playing, then the first (views/radio.js apply()): a plugin
 /// update must never put him back on the first station while he listens.
-pub fn load(plugins: &Plugins, playing_id: Option<&str>) -> View {
+pub fn load(plugins: &Plugins, playing_id: Option<&str>, favourites: Vec<String>) -> View {
     let active = plugins.active();
     let Some(p) = active.as_array().and_then(|l| l.iter().find(|p| p["kind"] == "radio")) else { return View::default() };
     let stations: Vec<Station> = p["stations"]
@@ -128,6 +185,7 @@ pub fn load(plugins: &Plugins, playing_id: Option<&str>) -> View {
         volume: (p["values"]["volume"].as_f64().unwrap_or(80.0) as f32 / 100.0).clamp(0.0, 1.0),
         enabled: true,
         pause_at_prayer: p["values"]["pauseAtPrayer"] == Value::Bool(true),
+        favourites,
     };
     v.show_picked();
     v
@@ -486,5 +544,53 @@ pub fn state() -> (bool, bool, Option<String>) {
             let phase = p.phase.lock().map(|p| p.clone()).unwrap_or(Phase { connecting: false, playing: false, error: None });
             (phase.connecting && phase.error.is_none(), phase.playing && phase.error.is_none(), phase.error)
         }
+    }
+}
+
+#[cfg(test)]
+mod pick_tests {
+    use super::*;
+
+    fn view() -> View {
+        let stations = [("a", "إذاعة القرآن الكريم من القاهرة", "إذاعات القرآن الكريم"), ("b", "إذاعة القرآن الكريم من مكة", "إذاعات القرآن الكريم"), ("c", "أذكار الصباح", "الأذكار والدعاء"), ("d", "أذكار المساء", "الأذكار والدعاء"), ("e", "مشاري راشد العفاسي", "القرّاء والشيوخ")]
+            .iter()
+            .map(|(id, name, group)| Station { id: id.to_string(), name: name.to_string(), url: String::new(), group: group.to_string() })
+            .collect();
+        View { stations, picked: 2, enabled: true, ..Default::default() }
+    }
+
+    #[test]
+    fn sections_keep_their_order() {
+        let v = view();
+        let sections = v.sections();
+        let names: Vec<&str> = sections.iter().map(|(g, _)| g.as_str()).collect();
+        assert_eq!(names, ["إذاعات القرآن الكريم", "الأذكار والدعاء", "القرّاء والشيوخ"]);
+        assert_eq!(v.sections()[0].1, [0, 1]);
+    }
+
+    #[test]
+    fn the_chosen_stations_section_opens() {
+        let v = view();
+        assert_eq!(v.pick_open(), [false, true, false]);
+        assert_eq!(v.pick_rows(&v.pick_open(), false), [PickRow::Head(0), PickRow::Head(1), PickRow::Station(2), PickRow::Station(3), PickRow::Head(2)]);
+    }
+
+    #[test]
+    fn collapsing_hides_only_that_section() {
+        let v = view();
+        assert_eq!(v.pick_rows(&[true, false, true], false), [PickRow::Head(0), PickRow::Station(0), PickRow::Station(1), PickRow::Head(1), PickRow::Head(2), PickRow::Station(4)]);
+        assert_eq!(v.pick_rows(&[false, false, false], false).len(), 3);
+    }
+
+    #[test]
+    fn favourites_filter_and_toggle() {
+        let mut v = view();
+        assert!(!v.is_favourite(0));
+        assert!(v.toggle_favourite(0));
+        assert!(v.toggle_favourite(3));
+        assert_eq!(v.pick_rows(&[true, true, true], true), [PickRow::Head(0), PickRow::Station(0), PickRow::Head(1), PickRow::Station(3)]);
+        assert!(!v.toggle_favourite(0));
+        assert_eq!(v.favourites, ["d"]);
+        assert!(!v.toggle_favourite(99));
     }
 }

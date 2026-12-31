@@ -668,13 +668,21 @@ pub fn theme_shots(out: &str) -> Result<()> {
             kit.write_png(&format!("{out}/theme-{name}-{what}.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
         }
     }
-    // the Radio tab, its picker, and the Apps tab, in a light and a dark theme
+    // the Radio tab, its picker, and the Apps tab: a light theme, a dark colourful
+    // one and the default. Sample stations only, in the real sections' shape.
     let stations: Vec<crate::radio_tab::Station> = [
-        ("إذاعة القرآن الكريم من القاهرة", "إذاعات القرآن الكريم"),
-        ("إذاعة القرآن الكريم من مكة", "إذاعات القرآن الكريم"),
-        ("صلاح البدير", "القرّاء والشيوخ"),
+        ("إذاعة أوّاب القرآن - القاهرة", "إذاعات القرآن الكريم"),
+        ("إذاعة أوّاب القرآن - مكة المكرمة", "إذاعات القرآن الكريم"),
+        ("إذاعة القرآن الكريم من الشارقة", "إذاعات القرآن الكريم"),
+        ("راديو القرآن الكريم - الكويت", "إذاعات القرآن الكريم"),
         ("مشاري راشد العفاسي", "القرّاء والشيوخ"),
+        ("ماهر المعيقلي", "القرّاء والشيوخ"),
+        ("عبد الرحمن السديس", "القرّاء والشيوخ"),
         ("أذكار الصباح", "الأذكار والدعاء"),
+        ("أذكار المساء", "الأذكار والدعاء"),
+        ("الرقية الشرعية", "الأذكار والدعاء"),
+        ("السيرة النبوية", "السيرة والقصص"),
+        ("قصص الأنبياء", "السيرة والقصص"),
     ]
     .iter()
     .enumerate()
@@ -687,7 +695,7 @@ pub fn theme_shots(out: &str) -> Result<()> {
         }
         rows.push(crate::radio_tab::Row::Station(i));
     }
-    let radio = crate::radio_tab::View { stations, rows, at: 0, picked: 2, playing: Some(2), connecting: false, error: None, volume: 0.7, enabled: true, pause_at_prayer: false };
+    let radio = crate::radio_tab::View { stations, rows, at: 0, picked: 0, playing: Some(0), connecting: false, error: None, volume: 0.7, enabled: true, pause_at_prayer: false, favourites: vec!["s0".into(), "s5".into()] };
     let apps = crate::apps_tab::View {
         pinned: ["WhatsApp", "Telegram", "Google Chrome", "Visual Studio Code", "Spotify", "File Explorer", "Calculator", "Notepad"]
             .iter()
@@ -698,13 +706,13 @@ pub fn theme_shots(out: &str) -> Result<()> {
         ready: true,
         ..Default::default()
     };
-    for name in ["matcha", "madar"] {
+    for name in ["matcha", "hibiscus", "madar"] {
         crate::theme::set(name);
         for (what, f) in [
-            ("radio", Facts { tab: RADIO, radio: radio.clone(), ..none.clone() }),
+            ("radio", Facts { tab: RADIO, radio: radio.clone(), kept: true, ..none.clone() }),
             ("apps", Facts { tab: APPS, apps: apps.clone(), ..none.clone() }),
         ] {
-            let fr = Frame { tabs: tab_looks(f.tab), ..opened(0.0) };
+            let fr = Frame { tabs: tab_looks(f.tab), wave: Some(1.7), ..opened(0.0) };
             let mut scene = Scene::new();
             scene.set_glass(Some(glass.clone()));
             scene.set_art(art.clone());
@@ -712,9 +720,13 @@ pub fn theme_shots(out: &str) -> Result<()> {
             scene.draw(&kit, &s, &fr, &f, &Touch::default())?;
             kit.write_png(&format!("{out}/theme-{name}-{what}.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
         }
+        // the picker beside the island: the chosen section open, a favourite lit
         let ps = Surface::new(&kit, (PICK_W * K) as i32, (PICK_H * K) as i32, K)?;
-        draw_station_picker(&kit, &ps, &radio, 0, Some(3))?;
+        draw_station_picker(&kit, &ps, &radio, &radio.pick_open(), false, 0.0, Some(crate::radio_tab::PickRow::Station(1)))?;
         kit.write_png(&format!("{out}/theme-{name}-picker.png"), &Pixels { w: ps.w as usize, h: ps.h as usize, px: ps.pixels().to_vec() })?;
+        // and with the heart filter on
+        draw_station_picker(&kit, &ps, &radio, &[true, true, true, true], true, 0.0, None)?;
+        kit.write_png(&format!("{out}/theme-{name}-picker-favourites.png"), &Pixels { w: ps.w as usize, h: ps.h as usize, px: ps.pixels().to_vec() })?;
     }
     crate::theme::set("liquid");
     Ok(())

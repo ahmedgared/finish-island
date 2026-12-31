@@ -1,7 +1,9 @@
-//! (3.6.56) «عرض الإذاعات»: the stations in a small native panel right beside the
-//! island — not the far, centred radio window with a player of its own. Same process,
-//! same player: a press posts the row back to the island, which plays and saves it.
-//! Esc, a press elsewhere, or choosing a station closes it.
+//! (3.6.57) «محطات راديو إسلامي»: the stations in a native panel right beside the
+//! island, in Ahmed's reference structure — collapsible section pills, station rows
+//! with a round emblem, a heart on each station and a favourites filter in the header.
+//! Same process, same player: a press posts the station back to the island, which plays
+//! and saves it; a heart posts the toggle, which the island saves. Esc, a press
+//! elsewhere, or choosing a station closes it.
 use std::sync::Once;
 
 use windows::{
@@ -15,32 +17,33 @@ use windows::{
 };
 
 use crate::{
-    paint::{Kit, Surface},
-    radio_tab,
-    scene::{self, PICK_H, PICK_ROWS, PICK_W},
+    paint::{Kit, Rect, Surface},
+    radio_tab::{self, PickRow},
+    scene::{self, PICK_H, PICK_W},
 };
 
-/// A station row was chosen (wParam: its place in the view's rows).
+/// A station was chosen (wParam: its place in the stations).
 pub const CHOSEN: u32 = WM_APP + 9;
 /// The panel closed itself (Esc or a press elsewhere).
 pub const CLOSED: u32 = WM_APP + 10;
+/// A station's heart was pressed (wParam: its place); the panel stays open.
+pub const FAVOURITE: u32 = WM_APP + 11;
 
 struct State {
     owner: HWND,
     kit: Kit,
     s: Surface,
     view: radio_tab::View,
-    at: usize,
-    hover: Option<usize>,
+    open: Vec<bool>,
+    favourites_only: bool,
+    scroll: f32,
+    hover: Option<PickRow>,
     k: f32,
 }
 
 impl State {
-    fn last(&self) -> usize {
-        self.view.rows.len().saturating_sub(PICK_ROWS)
-    }
     fn draw(&mut self, hwnd: HWND) {
-        if scene::draw_station_picker(&self.kit, &self.s, &self.view, self.at, self.hover).is_err() {
+        if scene::draw_station_picker(&self.kit, &self.s, &self.view, &self.open, self.favourites_only, self.scroll, self.hover).is_err() {
             return;
         }
         let mut r = RECT::default();
@@ -66,8 +69,15 @@ impl State {
             let _ = UpdateLayeredWindowIndirect(hwnd, &info);
         }
     }
-    fn row_at(&self, x: f32, y: f32) -> Option<usize> {
-        (0..PICK_ROWS).find(|i| scene::picker_row(*i).has(x, y) && matches!(self.view.rows.get(self.at + i), Some(radio_tab::Row::Station(_)))).map(|i| self.at + i)
+    /// The line under the mouse, and its place on the panel.
+    fn row_at(&self, x: f32, y: f32) -> Option<(PickRow, Rect)> {
+        scene::pick_layout(&self.view, &self.open, self.favourites_only)
+            .into_iter()
+            .map(|(row, b)| (row, Rect { y: 64.0 + b.y - self.scroll, ..b }))
+            .find(|(_, b)| b.has(x, y) && (64.0..=444.0).contains(&y))
+    }
+    fn clamp_scroll(&mut self) {
+        self.scroll = self.scroll.clamp(0.0, scene::pick_scroll_max(&self.view, &self.open, self.favourites_only));
     }
     fn tell(&self, msg: u32, w: usize) {
         unsafe {
@@ -85,7 +95,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
     let (x, y) = (((l.0 & 0xffff) as i16 as f32) / st.k, (((l.0 >> 16) & 0xffff) as i16 as f32) / st.k);
     match msg {
         WM_MOUSEMOVE => {
-            let hover = st.row_at(x, y);
+            let hover = st.row_at(x, y).map(|(row, _)| row);
             if hover != st.hover {
                 st.hover = hover;
                 st.draw(hwnd);
@@ -94,14 +104,35 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
         }
         WM_MOUSEWHEEL => {
             let down = ((w.0 >> 16) as i16) < 0;
-            st.at = if down { (st.at + 2).min(st.last()) } else { st.at.saturating_sub(2) };
+            st.scroll += if down { 72.0 } else { -72.0 };
+            st.clamp_scroll();
             st.hover = None;
             st.draw(hwnd);
             LRESULT(0)
         }
         WM_LBUTTONUP => {
-            if let Some(row) = st.row_at(x, y) {
-                st.tell(CHOSEN, row);
+            if scene::pick_filter().has(x, y) {
+                st.favourites_only = !st.favourites_only;
+                st.scroll = 0.0;
+                st.hover = None;
+                st.draw(hwnd);
+            } else if let Some((row, b)) = st.row_at(x, y) {
+                match row {
+                    PickRow::Head(si) => {
+                        if let Some(open) = st.open.get_mut(si) {
+                            *open = !*open;
+                        }
+                        st.clamp_scroll();
+                        st.draw(hwnd);
+                    }
+                    PickRow::Station(n) if scene::pick_heart(b).inset(-4.0).has(x, y) => {
+                        st.view.toggle_favourite(n);
+                        st.tell(FAVOURITE, n);
+                        st.clamp_scroll();
+                        st.draw(hwnd);
+                    }
+                    PickRow::Station(n) => st.tell(CHOSEN, n),
+                }
             } else {
                 st.tell(CLOSED, 0);
             }
@@ -128,7 +159,8 @@ pub struct Picker(pub HWND);
 
 impl Picker {
     /// Beside the island's open rect (screen px): its right when there is room, else its
-    /// left, top-aligned and kept inside the work area.
+    /// left, top-aligned and kept inside the work area — whatever shape the island wears,
+    /// side rail included, because the anchor is the island's own rect.
     pub fn open(owner: HWND, island: RECT, work: RECT, k: f32, view: radio_tab::View) -> Option<Picker> {
         static CLASS: Once = Once::new();
         unsafe {
@@ -163,13 +195,14 @@ impl Picker {
             .ok()?;
             let kit = Kit::new(k).ok()?;
             let s = Surface::new(&kit, w_px, h_px, k).ok()?;
-            // open on the chosen station, a couple of rows down
-            let at = view
-                .rows
-                .iter()
-                .position(|r| *r == radio_tab::Row::Station(view.picked))
-                .map_or(0, |i| i.saturating_sub(2).min(view.rows.len().saturating_sub(PICK_ROWS)));
-            let state = Box::new(State { owner, kit, s, view, at, hover: None, k });
+            // open on the chosen station's section, scrolled so the station is in sight
+            let open = view.pick_open();
+            let scroll = scene::pick_layout(&view, &open, false)
+                .into_iter()
+                .find(|(row, _)| *row == PickRow::Station(view.picked))
+                .map_or(0.0, |(_, b)| (b.y - 96.0).max(0.0))
+                .min(scene::pick_scroll_max(&view, &open, false));
+            let state = Box::new(State { owner, kit, s, view, open, favourites_only: false, scroll, hover: None, k });
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, Box::into_raw(state) as isize);
             let _ = ShowWindow(hwnd, SW_SHOW);
             let _ = SetForegroundWindow(hwnd);
