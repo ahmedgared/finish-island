@@ -21,7 +21,7 @@ use windows::{
     },
 };
 
-use crate::{ai, call, picker, closed::Face, fx, game, inbox, theme, banners, blur, settings, card, card::Card, grab, lists::{self, Key, Lists}, matches::{self, Matches}, mini, motion::*, names, paint::*, phone, prayer, prayer::Prayer, radio_tab, record::{self, Take}, scene::*, startup, sound::{self, Ask, Told}, song, song::Song, system, timer::{self, Done, Timer}, tray::{self, Pick}};
+use crate::{ai, call, picker, closed::Face, fx, game, inbox, theme, banners, blur, settings, card, card::Card, grab, lists::{self, Key, Lists}, matches::{self, Matches}, mini, motion::*, names, paint::*, phone, prayer, prayer::Prayer, pro_tab, radio_tab, record::{self, Take}, scene::*, startup, sound::{self, Ask, Told}, song, song::Song, system, timer::{self, Done, Timer}, tray::{self, Pick}};
 
 mod alerts;
 mod from_phone;
@@ -440,6 +440,7 @@ fn apply_tab_switches(facts: &mut Facts, f: &Features) {
     facts.hidden[2] = !f.bool("tabTimer");
     facts.hidden[4] = !f.bool("tabSystem");
     facts.hidden[APPS] = !f.bool("tabApps");
+    facts.hidden[PRO] = !f.bool("tabPro");
     facts.hide_clock = !f.bool("slideClock");
     if facts.hidden[facts.tab] {
         facts.tab = (0..TABS).find(|i| !facts.hidden[*i]).unwrap_or(0);
@@ -1038,7 +1039,7 @@ pub fn run(trial: Trial) -> Result<()> {
         let now = Instant::now();
         let dir = own_folder(&trial);
         prayer::H24.store(features.bool("clock24"), std::sync::atomic::Ordering::Relaxed);
-        let mut facts = Facts { shape: card_shape(&features), face: Face::parse(features.get()["closedLook"].as_str().unwrap_or("")), played: Played::parse(features.get()["closedSong"].as_str().unwrap_or("")), time: clock(), temp: temperature(&dir), alerts: features.bool("prayerAlerts"), inbox: listed(&features).then(Default::default), radio: radio_tab::load(&plugins, None, radio_favourites(&dir), radio_custom(&dir)), ..Default::default() };
+        let mut facts = Facts { shape: card_shape(&features), face: Face::parse(features.get()["closedLook"].as_str().unwrap_or("")), played: Played::parse(features.get()["closedSong"].as_str().unwrap_or("")), time: clock(), temp: temperature(&dir), alerts: features.bool("prayerAlerts"), inbox: listed(&features).then(Default::default), radio: radio_tab::load(&plugins, None, radio_favourites(&dir), radio_custom(&dir)), pro: pro_tab::View::from_features(&features.get()), ..Default::default() };
         apply_tab_switches(&mut facts, &features);
         let mut known = Matches::default();
         known.follow(matches::Follow::load(&Store::new(dir.clone())));
@@ -1307,6 +1308,9 @@ impl App {
         if self.facts.face == Face::Eyes && !self.features.bool("novaEyes") { self.facts.face = Face::default(); }
         self.facts.shape = card_shape(&self.features);
         apply_tab_switches(&mut self.facts, &self.features);
+        if !self.facts.pro.checking {
+            self.facts.pro = pro_tab::View::from_features(&self.features.get());
+        }
         self.dirty = true;
         // its font is the kit's, and what was made with the old kit goes with it
         let (k, (w, h)) = (self.place.k, self.place.size());
@@ -1378,6 +1382,11 @@ impl App {
 
     /// The Settings window, a process of its own; the one that is open comes to the front.
     fn open_settings(&mut self) {
+        self.open_settings_at(None);
+    }
+
+    /// Settings, landing on a section when asked (the capsule's Pro tab lands on Pro).
+    fn open_settings_at(&mut self, page: Option<&str>) {
         if self.trial.hidden {
             return self.sent.push("settings".into());
         }
@@ -1391,10 +1400,44 @@ impl App {
             }
         }
         if let Ok(exe) = std::env::current_exe() {
-            let _ = std::process::Command::new(exe).arg("--settings").arg((self.hwnd.0 as isize).to_string()).arg(&self.dir).spawn();
+            let _ = std::process::Command::new(exe).arg("--settings").arg((self.hwnd.0 as isize).to_string()).arg(&self.dir).args(page).spawn();
         }
         // out of its way
         (self.pinned, self.hover) = (false, false);
+    }
+
+    /// Ask the accounts service for the real state, off the UI thread: the same
+    /// /api/me Settings reads, with the saved token. No token, no call — the tab
+    /// says signed out honestly.
+    fn refresh_pro(&mut self) {
+        let f = self.features.get();
+        self.facts.pro = pro_tab::View::from_features(&f);
+        let token = f["acctToken"].as_str().unwrap_or("").to_string();
+        if token.is_empty() || self.trial.hidden {
+            self.dirty = true;
+            return;
+        }
+        self.facts.pro.checking = true;
+        self.dirty = true;
+        let base = f["acctBase"].as_str().unwrap_or("").to_string();
+        let tx = self.tx.clone();
+        std::thread::spawn(move || {
+            let answer = nova_services::accounts::call_via(&base, "/api/me", None, &token);
+            let _ = tx.send(Event::Service("pro".into(), answer));
+        });
+    }
+
+    /// The accounts site in his browser: sign in, subscribe, activate there.
+    fn open_accounts_site(&mut self) {
+        if self.trial.hidden {
+            return self.sent.push("accounts-site".into());
+        }
+        let base = self.features.get()["acctBase"].as_str().unwrap_or("").trim().trim_end_matches('/').to_string();
+        let url = if base.starts_with("https://") { base } else { nova_services::accounts::BASE.to_string() };
+        unsafe {
+            use windows::{core::HSTRING, Win32::UI::Shell::ShellExecuteW};
+            ShellExecuteW(None, &HSTRING::from("open"), &HSTRING::from(url), None, None, SW_SHOWNORMAL);
+        }
     }
 
     /// Once a second: the prayer times, their alerts, and whether a reminder is due.
@@ -3453,6 +3496,9 @@ impl App {
                 }
             }
             Target::Settings => self.open_settings(),
+            Target::ProSettings => self.open_settings_at(Some("pro")),
+            Target::ProSite => self.open_accounts_site(),
+            Target::ProRefresh => self.refresh_pro(),
             Target::PopOut => self.pop_out(now),
             _ => {}
         }
@@ -3604,6 +3650,9 @@ impl App {
             }
             if tab == APPS {
                 self.refresh_apps();
+            }
+            if tab == PRO {
+                self.refresh_pro();
             }
             self.m.tab(now, tab);
             self.sound_at = now - LOOK_EVERY;

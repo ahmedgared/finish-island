@@ -53,6 +53,9 @@ pub struct Theme {
     pub play: [Rgba; 2],
     text: Rgba,
     soft: Rgba,
+    /// a photo layer in the sheet (CR7's Cristiano, an imported theme's picture):
+    /// the image bytes, drawn cover-cropped under the bg gradient (3.6.57)
+    photo: Option<Vec<u8>>,
     pub hi: Rgba,
     /// the lowest first
     bg: Vec<Coat>,
@@ -199,7 +202,12 @@ pub fn tone() -> Option<Rgba> {
 impl Theme {
     /// The island's surface under everything (without its glass).
     pub fn surface(&self, s: &Surface, shape: Rect, radius: f32, r: Rect) -> windows::core::Result<()> {
-        lay(if self.glass { &self.solid } else { &self.bg }, s, shape, radius, r)
+        // with a photo under it, the bg coats are the overlay that keeps text readable
+        lay(if self.glass && self.photo.is_none() { &self.solid } else { &self.bg }, s, shape, radius, r)
+    }
+    /// The theme's photo, when its sheet carries one.
+    pub fn photo(&self) -> Option<&[u8]> {
+        self.photo.as_deref()
     }
     pub fn deco(&self, s: &Surface, shape: Rect, radius: f32, r: Rect) -> windows::core::Result<()> {
         lay(&self.deco, s, shape, radius, r)
@@ -254,6 +262,7 @@ fn read(css: &str, name: &str) -> Option<Theme> {
         bg: coats(var("bg")),
         deco: coats(var("deco")),
         solid: coats(var("solid")),
+        photo: photo_of(block),
     })
 }
 
@@ -313,6 +322,19 @@ fn stops(all: &[&str]) -> Vec<(f32, Rgba)> {
             (at.map_or(i as f32 / (all.len() - 1).max(1) as f32, |l| l.of(1.0)), near)
         })
         .collect()
+}
+
+/// The photo in a theme block: a data:image layer in --th-bg (or --th-img/--th-photo),
+/// decoded. The CR7 sheet carries Cristiano this way; before 3.6.57 the layer was
+/// dropped and only his colours showed.
+fn photo_of(block: &str) -> Option<Vec<u8>> {
+    let at = block.find("data:image/")?;
+    let rest = &block[at..];
+    let comma = rest.find(";base64,")?;
+    let data = &rest[comma + ";base64,".len()..];
+    let end = data.find(|c: char| !(c.is_ascii_alphanumeric() || c == '+' || c == '/' || c == '=')).unwrap_or(data.len());
+    let bytes = crate::song::unbase64(&data[..end]);
+    (!bytes.is_empty()).then_some(bytes)
 }
 
 fn coats(v: Option<&str>) -> Vec<Coat> {
@@ -393,5 +415,15 @@ mod tests {
         assert_eq!(t("snow").deco[0], Coat::Band(3.0, Rgba(232.0, 241.0, 251.0, 0.85)));
         assert_eq!(t("forest").deco[3], Coat::Light([Len::Px(14.0), Len::Px(20.0), Len::Part(0.08), Len::Part(1.1)], vec![(0.6, Rgba(31.0, 77.0, 46.0, 1.0)), (0.62, Rgba(31.0, 77.0, 46.0, 0.0))]));
         assert!(t("retro").mono && t("retro").radius == Some(5.0) && t("cat").ears && t("nody").light);
+        // (3.6.57) the CR7 photo layer is read, not dropped; no other built-in carries one
+        let cr7 = t("cr7");
+        assert!(cr7.photo().is_some_and(|p| p.len() > 10_000 && p.starts_with(&[0xFF, 0xD8])), "cr7 photo");
+        for name in nova_core::features::THEMES.iter().filter(|n| **n != "custom" && **n != "cr7") {
+            assert!(t(name).photo().is_none(), "{name}: unexpected photo");
+        }
+        // an imported sheet's photo reads the same way
+        set_custom("[data-theme=\"mine\"] { --th-bg: linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,.7)), url(\"data:image/png;base64,iVBORw0KGgo=\"); --th-line: #fff; --th-text: #fff; --th-hi: #ff0; }", "mine");
+        assert!(now().is_some_and(|t| t.photo().is_some_and(|p| p.starts_with(b"\x89PNG"))));
+        set("liquid");
     }
 }

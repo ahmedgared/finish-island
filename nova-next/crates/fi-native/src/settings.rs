@@ -37,7 +37,7 @@ const CALENDAR: u64 = u64::MAX;
 /// And a service event for the page (plugins-list, plugin-progress, update, update-check…).
 const EVENT: u64 = u64::MAX - 10;
 /// The switches the island follows; the page's others are left out until it does.
-const CAN: &str = "['browserLine','hideFullscreen','mediaPill','trackPeek','netToasts','slowNetToast','smartClipboard','prayerAlerts','autoUpdate','aiStatus','gameStats','asrHanafi','reminders','remindAyah','remindDhikr','remindDua','quietHours','hudVolume','hudBrightness','battery','kbdToast','capsToast','screenshotToast','privacyDots','clipboardHistory','appNotify','notifyCount','notifyTab','slideStats','slidePrayer','slideClock','tabMedia','tabPrayer','tabTimer','tabSystem','tabApps','noBlur','clickOnly','novaEyes','theme','closedTheme','adhanSound','meetings','autoLocation']";
+const CAN: &str = "['browserLine','hideFullscreen','mediaPill','trackPeek','netToasts','slowNetToast','smartClipboard','prayerAlerts','autoUpdate','aiStatus','gameStats','asrHanafi','reminders','remindAyah','remindDhikr','remindDua','quietHours','hudVolume','hudBrightness','battery','kbdToast','capsToast','screenshotToast','privacyDots','clipboardHistory','appNotify','notifyCount','notifyTab','slideStats','slidePrayer','slideClock','tabMedia','tabPrayer','tabTimer','tabSystem','tabApps','tabPro','noBlur','clickOnly','novaEyes','theme','closedTheme','adhanSound','meetings','autoLocation']";
 
 thread_local! {
     static PAGE: RefCell<Option<Rc<Page>>> = const { RefCell::new(None) };
@@ -623,7 +623,7 @@ pub fn has_webview() -> bool {
     false
 }
 
-pub fn run(island: isize, dir: PathBuf) -> Result<(), String> {
+pub fn run(island: isize, dir: PathBuf, landing: Option<&str>) -> Result<(), String> {
     // a test run: nothing on the screen
     let away = std::env::var_os("NT_PICTURES").is_some();
     if !away && !has_webview() {
@@ -711,7 +711,7 @@ pub fn run(island: isize, dir: PathBuf) -> Result<(), String> {
         page.webview.AddScriptToExecuteOnDocumentCreated(&HSTRING::from(include_str!("settings.js").replace("CAN)", &format!("{CAN})"))), None).map_err(e)?;
     }
     PAGE.with(|p| *p.borrow_mut() = Some(page.clone()));
-    page.navigate(&format!("{}prefs/index.html{lang}", nova_web::ORIGIN))?;
+    page.navigate(&format!("{}prefs/index.html{lang}{}", nova_web::ORIGIN, if landing == Some("pro") { "#pro-page" } else { "" }))?;
     drop(page);
     let mut msg = MSG::default();
     unsafe {

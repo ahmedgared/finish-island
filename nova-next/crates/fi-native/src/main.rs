@@ -50,6 +50,7 @@ mod names;
 mod paint;
 mod phone;
 mod prayer;
+mod pro_tab;
 mod qr;
 mod radio_tab;
 mod radio_window;
@@ -98,7 +99,7 @@ fn main() {
             }
             end();
         }
-        Some("--settings") => settings::run(args[2].parse().expect("a window"), args[3].clone().into()).expect("settings"),
+        Some("--settings") => settings::run(args[2].parse().expect("a window"), args[3].clone().into(), args.get(4).map(String::as_str)).expect("settings"),
         Some("--radio") => radio_window::run(args[2].parse().expect("a window"), args[3].clone().into()).expect("radio"),
         Some("--tasks") => tasks_window::run(args[2].parse().expect("a window"), args[3].clone().into()).expect("tasks"),
         Some("--mini") if !cfg!(feature = "store") => mini::run(&args[2], args[3].parse().unwrap_or(0.0), &args[4], args[5].clone().into()).expect("the mini player"),

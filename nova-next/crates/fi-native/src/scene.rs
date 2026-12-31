@@ -5,7 +5,7 @@
 use windows::{core::Result, Win32::{Foundation::RECT, Graphics::Direct2D::ID2D1Bitmap}};
 use windows_numerics::{Matrix3x2, Vector2};
 
-use crate::{ai, apps_tab, fx::{self, Fx}, closed, closed::{Face, Mood}, inbox, theme, blur, card, card::Card, paint::*, lists::{self, Kind}, matches::{self, Stage}, names, prayer, qr, radio_tab, sound, system, timer::{self, Phase}};
+use crate::{ai, apps_tab, pro_tab, fx::{self, Fx}, closed, closed::{Face, Mood}, inbox, theme, blur, card, card::Card, paint::*, lists::{self, Kind}, matches::{self, Stage}, names, prayer, qr, radio_tab, sound, system, timer::{self, Phase}};
 
 pub const WIN_W: f32 = 640.0;
 pub const WIN_H: f32 = 360.0;
@@ -113,8 +113,8 @@ const CROSS: &[&str] = &["M18 6 6 18M6 6l12 12"];
 // the prayer card's moon: a 90 px circle less the same circle 14 px up and to the left (104 px box)
 const CRESCENT: &[&str] = &["M19.1633 4.8367A10.3846 10.3846 0 1 1 4.8367 19.1633A10.3846 10.3846 0 0 0 19.1633 4.8367Z"];
 const S: Option<f32> = Some(1.9);
-pub const TABS: usize = 11;
-pub const TAB_NAMES: [&str; TABS] = ["الوسائط", "الصلاة", "المؤقت", "الصوت", "النظام", "ملاحظات", "الحافظة", "الماتشات", "التنبيهات", "راديو", "التطبيقات"];
+pub const TABS: usize = 12;
+pub const TAB_NAMES: [&str; TABS] = ["الوسائط", "الصلاة", "المؤقت", "الصوت", "النظام", "ملاحظات", "الحافظة", "الماتشات", "التنبيهات", "راديو", "التطبيقات", "برو"];
 /// The Matches tab: second in the row, once the matches are known.
 pub const MATCHES: usize = 7;
 /// Other apps' notifications: last in the row, unless Settings has it off.
@@ -123,10 +123,13 @@ pub const ALERTS: usize = 8;
 pub const RADIO: usize = 9;
 /// The pinned apps: beside the radio in the row.
 pub const APPS: usize = 10;
+/// Pro, inside the capsule itself (3.6.57, Ahmed: «لا في الكبسولة»).
+pub const PRO: usize = 11;
 /// How many station rows the Radio tab shows at once.
 pub const RADIO_ROWS: usize = 4;
-const ROW: [usize; TABS] = [0, MATCHES, 1, RADIO, APPS, 2, 3, 4, 5, 6, ALERTS];
+const ROW: [usize; TABS] = [0, MATCHES, 1, RADIO, APPS, PRO, 2, 3, 4, 5, 6, ALERTS];
 const APPS_ICON: &[&str] = &["M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"];
+const PRO_ICON: &[&str] = &["M12 2.6l2.3 6.4 6.4 2.3-6.4 2.3L12 21.4l-2.3-7.8-6.4-2.3 6.4-2.3z"];
 const RADIO_ICON: &[&str] = &["M4.9 19.1a10 10 0 0 1 0-14.2M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M19.1 4.9a10 10 0 0 1 0 14.2", "M12 12h.01"];
 /// A tab's name: one that is closing is smaller at once.
 pub fn tab_font(open: bool) -> Font {
@@ -313,6 +316,8 @@ pub struct Facts {
     pub radio: radio_tab::View,
     /// the pinned apps and their picker
     pub apps: apps_tab::View,
+    /// the account and plan, for the Pro tab
+    pub pro: pro_tab::View,
     /// None: the times are not known yet
     pub prayer: Option<prayer::View>,
     pub alerts: bool,
@@ -601,6 +606,10 @@ pub enum Target {
     AppsEdit,
     AppsPick(usize),
     AppsSearch,
+    /// the Pro tab's buttons: Settings' Pro section, the accounts site, ask again
+    ProSettings,
+    ProSite,
+    ProRefresh,
 }
 impl Target {
     pub fn index(self) -> usize {
@@ -609,6 +618,7 @@ impl Target {
             Target::Tab(ALERTS) => 93,
             Target::Tab(RADIO) => 86,
             Target::Tab(APPS) => 137,
+            Target::Tab(PRO) => 138,
             Target::Tab(i) => i,
             Target::Settings => 7,
             Target::PopOut => 8,
@@ -665,6 +675,9 @@ impl Target {
             Target::AppsEdit => 126,
             Target::AppsPick(i) => 127 + i % apps_tab::PICK_ROWS,
             Target::AppsSearch => 135,
+            Target::ProSettings => 105,
+            Target::ProSite => 106,
+            Target::ProRefresh => 107,
         }
     }
 }
@@ -876,6 +889,9 @@ pub struct Scene {
     pub plate: Option<Rgba>,
     glass: Option<Pixels>,
     glass_bmp: Option<ID2D1Bitmap>,
+    /// a photo theme's picture (CR7), decoded once: its bytes' length is its name
+    photo: Option<(usize, Pixels)>,
+    photo_bmp: Option<ID2D1Bitmap>,
     art: Art,
     card: Option<Card>,
     /// the cover's bitmaps on the main surface and on the one aside
@@ -1019,13 +1035,14 @@ impl Places {
                 seg = Rect::new(rx - 3.0, 7.0, 46.0, OPEN.1 - 14.0);
             }
             Shape::Dock => {
-                // a dock of icons along the bottom edge, centred under the card
-                let w = 40.0;
-                let all = shown.len() as f32 * w + (shown.len().saturating_sub(1)) as f32 * 4.0;
+                // a dock of icons along the bottom edge, centred under the card;
+                // twelve tabs stand a little closer so the dock stays inside it
+                let (w, gap) = if shown.len() > 11 { (36.0, 3.0) } else { (40.0, 4.0) };
+                let all = shown.len() as f32 * w + (shown.len().saturating_sub(1)) as f32 * gap;
                 let mut x = r.x + (OPEN.0 - all) / 2.0;
                 for i in &shown {
                     tabs[*i] = Rect::new(x, OPEN.1 + 9.0, w, 38.0);
-                    x += w + 4.0;
+                    x += w + gap;
                 }
                 seg = Rect::new(r.x + (OPEN.0 - all) / 2.0 - 8.0, OPEN.1 + 5.0, all + 16.0, 46.0);
             }
@@ -1192,6 +1209,9 @@ impl Places {
         if f.tab == APPS {
             return apps_hit(self.art.x, &f.apps, x, y);
         }
+        if f.tab == PRO {
+            return pro_hit(self.art.x, x, y);
+        }
         if f.tab >= 5 {
             return lists_hit(kit, self.art.x, f.tab == 6, &f.lists, x, y);
         }
@@ -1215,7 +1235,7 @@ impl Places {
 fn tab_pad(f: &Facts) -> f32 {
     // ten tabs now (the radio among them): they stand closer so the clock keeps its room
     match tabs_shown(f) {
-        11 | 10 => 2.0,
+        12 | 11 | 10 => 2.0,
         9 => 4.0,
         8 => 6.0,
         _ => 9.0,
@@ -1461,6 +1481,22 @@ fn apps_hit(x0: f32, v: &apps_tab::View, x: f32, y: f32) -> Option<Target> {
     }
     (0..v.pinned.len().min(apps_tab::SHOWN)).find(|i| app_tile(x0, *i).has(x, y)).map(Target::AppTile)
 }
+/// The Pro tab's places, from its left edge: the account card, then its buttons.
+fn pro_settings(x0: f32) -> Rect { Rect::new(x0 + 468.0 - 196.0, 196.0, 196.0, 38.0) }
+fn pro_site(x0: f32) -> Rect { Rect::new(x0 + 468.0 - 196.0 - 12.0 - 150.0, 196.0, 150.0, 38.0) }
+fn pro_refresh(x0: f32) -> Rect { Rect::new(x0, 196.0, 98.0, 38.0) }
+fn pro_hit(x0: f32, x: f32, y: f32) -> Option<Target> {
+    if pro_settings(x0).has(x, y) {
+        Some(Target::ProSettings)
+    } else if pro_site(x0).has(x, y) {
+        Some(Target::ProSite)
+    } else if pro_refresh(x0).has(x, y) {
+        Some(Target::ProRefresh)
+    } else {
+        None
+    }
+}
+
 /// Claude's state: its word, the mark's colour and the word's.
 fn ai_look(v: ai::View) -> (&'static str, Rgba, Rgba) {
     match v.state {
@@ -1844,11 +1880,11 @@ fn about(x: f32, y: f32, sx: f32, sy: f32) -> Matrix3x2 {
 
 impl Scene {
     pub fn new() -> Scene {
-        Scene { fx: None, fx_bmp: None, plate: None, crests: Default::default(), apps: Default::default(), glass: None, glass_bmp: None, art: Art::default(), card: None, art_bmp: [None, None], pic: None, aside: None }
+        Scene { fx: None, fx_bmp: None, plate: None, crests: Default::default(), apps: Default::default(), glass: None, glass_bmp: None, photo: None, photo_bmp: None, art: Art::default(), card: None, art_bmp: [None, None], pic: None, aside: None }
     }
     /// What belongs to a surface that is gone is made again.
     pub fn renew(&mut self) {
-        (self.glass_bmp, self.art_bmp, self.aside) = (None, [None, None], None);
+        (self.glass_bmp, self.art_bmp, self.aside, self.photo_bmp) = (None, [None, None], None, None);
     }
     pub fn set_glass(&mut self, g: Option<Vec<u8>>) {
         self.glass = g.map(|px| Pixels { w: blur::GLASS_W, h: blur::GLASS_H, px });
@@ -2207,7 +2243,25 @@ impl Scene {
             }
             return Ok(());
         }
-        if let Some(t) = look.as_ref().filter(|t| fr.solid || !t.glass) {
+        if let Some(t) = look.as_ref().filter(|t| fr.solid || !t.glass || t.photo().is_some()) {
+            // (3.6.57) a photo theme's picture, cover-cropped into the island's shape;
+            // the theme's own gradient then lies over it so the words stay readable
+            if let Some(bytes) = t.photo() {
+                if self.photo.as_ref().map(|(n, _)| *n) != Some(bytes.len()) {
+                    self.photo = kit.decode_square(bytes, 640).ok().map(|px| (bytes.len(), px));
+                    self.photo_bmp = None;
+                }
+                if let Some((_, px)) = &self.photo {
+                    if self.photo_bmp.is_none() {
+                        self.photo_bmp = s.bitmap(px).ok();
+                    }
+                    if let Some(b) = &self.photo_bmp {
+                        let side = shape.w.max(shape.h);
+                        let cover = Rect::new(shape.x + (shape.w - side) / 2.0, shape.y + (shape.h - side) / 2.0, side, side);
+                        s.image_in(b, cover, shape, fr.r)?;
+                    }
+                }
+            }
             t.surface(s, shape, fr.r, r)?;
         } else if fr.solid {
                 s.linear(shape, fr.r, r, 180.0, &[(0.0, Rgba(44.0, 53.0, 55.0, 1.0)), (1.0, Rgba(27.0, 32.0, 34.0, 1.0))])?;
@@ -2915,7 +2969,7 @@ impl Scene {
             s.shadow(kit, th, 11.0, false, Shadow { y: 2.0, blur: 8.0, spread: 0.0, color: black(0.25) })?;
             s.fill(th, 11.0, white(0.92))?;
         }
-        for (i, icon) in [NOTE, MOON, CLOCK, SPEAKER, PULSE, PAGE, CLIP, BALL, BELL, RADIO_ICON, APPS_ICON].into_iter().enumerate().filter(|(i, _)| p.tabs[*i].w > 0.0) {
+        for (i, icon) in [NOTE, MOON, CLOCK, SPEAKER, PULSE, PAGE, CLIP, BALL, BELL, RADIO_ICON, APPS_ICON, PRO_ICON].into_iter().enumerate().filter(|(i, _)| p.tabs[*i].w > 0.0) {
             let b = p.tabs[i];
             let l = fr.tabs[i];
             let c = SOFT.mix(WHITE, t.hover[Target::Tab(i).index()] * (1.0 - l.ink)).mix(INK, l.ink);
@@ -3004,6 +3058,9 @@ impl Scene {
         }
         if f.tab == APPS {
             return self.apps_tab(kit, s, r, &f.apps, t);
+        }
+        if f.tab == PRO {
+            return self.pro(kit, s, r, &f.pro, t);
         }
         if f.tab >= 5 {
             return self.lists(kit, s, r, f.tab == 6, &f.lists, t);
@@ -3304,6 +3361,55 @@ impl Scene {
                 s.fill(s.snap_rect(x), 9.0, RED.alpha(0.9))?;
                 s.icon(kit, CROSS, x.inset(4.5), S, white(0.95))?;
             }
+        }
+        Ok(())
+    }
+
+    /// «برو» in the capsule (3.6.57): the account's real state from the service,
+    /// and the ways to sign in, activate, or subscribe. No invented status.
+    fn pro(&self, kit: &Kit, s: &Surface, r: Rect, v: &pro_tab::View, t: &Touch) -> Result<()> {
+        let (left, right) = (r.x + 16.0, r.x + r.w - 16.0);
+        let card = Rect::new(left, 54.0, right - left, 128.0);
+        panel(kit, s, card, 20.0)?;
+        let live = v.entitled == Some(true);
+        // the mark: a gold star in a ring while Pro is live, quiet otherwise
+        let badge = Rect::new(right - 16.0 - 56.0, 70.0, 56.0, 56.0);
+        s.fill(s.snap_rect(badge), 28.0, if live { GOLD.alpha(0.22) } else { FILL_1.alpha(0.8) })?;
+        s.ring(kit, badge, 28.0, badge.inset(1.0), 27.0, if live { GOLD.alpha(0.7) } else { white(0.16) })?;
+        s.icon(kit, PRO_ICON, badge.inset(14.0), None, if live { GOLD } else { SOFT })?;
+        let head = font(19.0, 700);
+        self.to_right(kit, s, v.headline(), head, badge.x - 16.0, 72.0, 0.0, if live { GOLD } else { WHITE })?;
+        let detail = kit.cut(&v.detail(), font(13.0, 500), badge.x - 16.0 - left - 16.0, 1);
+        self.to_right(kit, s, &detail, font(13.0, 500), badge.x - 16.0, 72.0 + kit.line(head) + 4.0, 0.0, SOFT)?;
+        // the account line: his email when signed in, honestly empty when not
+        let who = if v.signed_in && !v.email.is_empty() {
+            v.email.clone()
+        } else if v.signed_in {
+            "مسجل دخول".to_string()
+        } else {
+            "مش مسجل دخول".to_string()
+        };
+        let who = kit.cut(&who, font(12.5, 600), right - left - 32.0, 1);
+        self.to_right(kit, s, &who, font(12.5, 600), right - 16.0, 140.0, 0.0, if v.signed_in { MINT } else { DIM })?;
+        let note = if live {
+            "كل مزايا برو مفتوحة على الجهاز ده"
+        } else {
+            "الثيمات المدفوعة والمزايا المقفولة بتتفتح بالاشتراك أو كود التفعيل"
+        };
+        let note = kit.cut(note, font(12.0, 500), right - left - 32.0, 1);
+        self.to_right(kit, s, &note, font(12.0, 500), right - 16.0, 160.0, 0.0, DIM)?;
+        // the buttons: Settings' Pro section, the accounts site, ask the service again
+        for (b, label, target, lit) in [
+            (pro_settings(left), if v.signed_in { "افتح قسم برو في الإعدادات" } else { "سجّل دخول من الإعدادات" }, Target::ProSettings, true),
+            (pro_site(left), "موقع الحساب والاشتراك", Target::ProSite, false),
+            (pro_refresh(left), "تحديث", Target::ProRefresh, false),
+        ] {
+            let h = t.hover[target.index()];
+            s.fill(s.snap_rect(b), 19.0, MINT.alpha(if lit { 0.28 + 0.10 * h } else { 0.12 + 0.10 * h }))?;
+            s.ring(kit, b, 19.0, b.inset(1.0), 18.0, MINT.alpha(if lit { 0.65 } else { 0.40 }))?;
+            let f = font(12.5, 700);
+            let label = kit.cut(label, f, b.w - 20.0, 1);
+            self.to_right(kit, s, &label, f, b.x + (b.w + kit.measure(&label, f)) / 2.0, b.y + (b.h - kit.line(f)) / 2.0, 0.0, WHITE)?;
         }
         Ok(())
     }
@@ -4411,9 +4517,9 @@ fn station_emblem(kit: &Kit, s: &Surface, name: &str, b: Rect, lit: bool) -> Res
 /// left, and a footer: «+ إضافة محطة» and «إدارة المحطات» — both real: he can add
 /// a station to any section, edit or remove his own, and hide built-ins.
 pub const PICK_W: f32 = 344.0;
-pub const PICK_H: f32 = 472.0;
+pub const PICK_H: f32 = 564.0;
 const PICK_TOP: f32 = 64.0;
-const PICK_VIEW_H: f32 = 340.0;
+const PICK_VIEW_H: f32 = 432.0;
 const PICK_HEAD_H: f32 = 40.0;
 const PICK_ROW_H: f32 = 46.0;
 
@@ -4463,11 +4569,11 @@ pub fn pick_hide() -> Rect {
 }
 /// «+ إضافة محطة» in the footer (the right one, as Arabic reads).
 pub fn pick_add() -> Rect {
-    Rect::new(PICK_W - 14.0 - 152.0, 412.0, 152.0, 36.0)
+    Rect::new(PICK_W - 14.0 - 152.0, 512.0, 152.0, 36.0)
 }
 /// «إدارة المحطات» in the footer.
 pub fn pick_manage() -> Rect {
-    Rect::new(14.0, 412.0, 152.0, 36.0)
+    Rect::new(14.0, 512.0, 152.0, 36.0)
 }
 /// The back pill in the form and manage headers.
 pub fn pick_back() -> Rect {
@@ -4762,6 +4868,6 @@ fn pick_manage_list(kit: &Kit, s: &Surface, v: &radio_tab::View, ui: &PickUi) ->
     pick_pill(kit, s, pick_add(), "+ إضافة محطة", true, false)?;
     let hint = font(11.0, 500);
     let said = "Esc للإغلاق";
-    s.text(kit, said, hint, 14.0 + 76.0 - 1000.0, 412.0 + (36.0 - kit.line(hint)) / 2.0, 0.0, 1000.0, false, DIM)?;
+    s.text(kit, said, hint, 14.0 + 76.0 - 1000.0, 512.0 + (36.0 - kit.line(hint)) / 2.0, 0.0, 1000.0, false, DIM)?;
     Ok(())
 }

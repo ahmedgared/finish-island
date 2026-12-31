@@ -946,6 +946,8 @@
   about();
   proPage();
   strip();
+  // (3.6.57) opened from the capsule's Pro tab: land on the Pro section
+  if (location.hash === '#pro-page') open('pro-page');
   // the pages write their own words when the language changes: the strip follows
   for (const b of document.querySelectorAll('[data-lang]')) {
     b.addEventListener('click', () => setTimeout(() => { relabel(); strip(); }, 0));

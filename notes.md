@@ -8,7 +8,11 @@
 
 **بطاقة الراديو نفسها اتظبطت.** صورة مسجد بالليل مرسومة جوه البرنامج، اسم المحطة وقسمها وحالتها، موجة صوت بتتحرك وهي شغالة، أزرار المحطة اللي قبلها واللي بعدها جنب التشغيل، الصوت، وشريحة «مباشر» وهي شغالة. وزر «مغلق» بيخلي الكبسولة مفتوحة ما تقفلش لما تبعد الماوس — دوسه تاني يلغي. والألوان كلها من الثيم اللي مختاره، فاتح أو غامق.
 
-**بصراحة لسه:** اللي كان لسه في 3.6.56 زي ما هو: صورة CR7 مش بتترسم في الجزيرة، نوافذ الراديو والمهام المنفصلة بهويتها الغامقة، وتبويبات الرف والتنزيلات والبلوتوث والأخبار جاية. والشكل الجديد محتاج تجربته على جهازك: النافذة جنب الكبسولة في الشكل اللي مختاره، فتح وقفل الأقسام، القلب والمفضلة، إضافة محطة وتشغيلها، إدارة المحطات، و«مغلق».
+**صور الثيمات بقت بتظهر.** ثيم CR7 صورته بقت بتترسم في الكبسولة وهي مقفولة وهي مفتوحة، تحت تدرّج الثيم نفسه عشان الكلام يفضل مقروء — وأي ثيم مستورد فيه صورة هيتعامل بنفس الطريقة.
+
+**قسم «برو» جوه الكبسولة نفسها.** تبويب «برو» جديد جنب التطبيقات يعرض حالة حسابك الحقيقية: مسجل دخول بإيميلك ولا لأ، اشتراكك أو فترتك التجريبية شغالة ولا لأ، وميعاد انتهائها لو موجود — من نفس خدمة الحسابات اللي الإعدادات بتقرأ منها. ومنه تقدر تفتح قسم برو في الإعدادات على طول، أو موقع الحساب والاشتراك، أو تحدّث الحالة. وتقدر تخفي التبويب من الإعدادات › الجزيرة › التبويبات.
+
+**بصراحة لسه:** نوافذ الراديو والمهام المنفصلة بهويتها الغامقة، وتبويبات الرف والتنزيلات والبلوتوث والأخبار جاية. والشكل الجديد محتاج تجربته على جهازك: النافذة جنب الكبسولة في الشكل اللي مختاره، فتح وقفل الأقسام، القلب والمفضلة، إضافة محطة وتشغيلها، إدارة المحطات، «مغلق»، صورة CR7، وتبويب برو بحسابك.
 
 ---
 
@@ -22,7 +26,11 @@
 
 **The radio card itself is polished.** A mosque-at-night artwork tile drawn inside the app, the station's name with its section and state, a waveform that moves while it plays, previous/next station buttons beside play, the volume, and a «مباشر» (live) chip while it plays. The «مغلق» chip keeps the island open when the mouse moves away — press it again to release. Every colour comes from your chosen theme, light or dark.
 
-**Honestly still:** what was outstanding in 3.6.56 stands — the CR7 photo is not drawn in the island, the separate radio/tasks windows keep their dark identity, and the Shelf/Downloads/Bluetooth/News tabs are still to come. The new shape needs your device: the window beside the capsule in your chosen shape, expanding and collapsing sections, hearts and favourites, adding a station and playing it, managing stations, and «مغلق».
+**Theme photos show now.** The CR7 theme's picture is drawn in the capsule closed and open, under the theme's own gradient so the words stay readable — and any imported theme carrying a photo is treated the same way.
+
+**A «برو» section inside the capsule itself.** A new Pro tab beside Apps shows your account's real state: signed in with your email or not, whether your plan or trial is live, and when it ends when it has an end — from the same accounts service Settings reads. From it you can open Settings' Pro section directly, the accounts and subscription site, or refresh the state. The tab can be hidden in Settings › Island › Tabs.
+
+**Honestly still:** the separate radio/tasks windows keep their dark identity, and the Shelf/Downloads/Bluetooth/News tabs are still to come. The new shape needs your device: the window beside the capsule in your chosen shape, expanding and collapsing sections, hearts and favourites, adding a station and playing it, managing stations, «مغلق», the CR7 photo, and the Pro tab on your account.
 
 ---
 

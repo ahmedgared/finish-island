@@ -14,6 +14,7 @@ pub fn defaults() -> Map<String, Value> {
         // expanded tabs
         ("tabMedia", json!(true)),
         ("tabApps", json!(true)),
+        ("tabPro", json!(true)), // (3.6.57) Pro inside the capsule itself
         ("tabShelf", json!(true)),
         ("tabPrayer", json!(true)),
         ("tabTimer", json!(true)),

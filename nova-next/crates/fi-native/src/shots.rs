@@ -649,7 +649,7 @@ pub fn theme_shots(out: &str) -> Result<()> {
     let song = Facts { time: "9:41 PM".into(), temp: Some("17°".into()), has: true, title: "Blinding Lights".into(), artist: "The Weeknd".into(), playing: true, pos: 83.0, dur: 200.0, vol: 0.4, alerts: true, ..Default::default() };
     let none = Facts { has: false, playing: false, ..song.clone() };
     let prayer = Facts { tab: 1, prayer: Some(day("العصر", "2:13:00", "اليوم 2:43 PM", 3)), ..none.clone() };
-    for name in ["matcha", "papyrus", "hibiscus", "royal", "madar", "liquid", "electric", "nody"] {
+    for name in ["matcha", "papyrus", "hibiscus", "royal", "madar", "liquid", "electric", "nody", "cr7"] {
         crate::theme::set(name);
         let states: Vec<(&str, Frame, Facts)> = vec![
             ("closed", Frame { info: Layer::IN, ..still(IDLE) }, none.clone()),
@@ -726,7 +726,7 @@ pub fn theme_shots(out: &str) -> Result<()> {
         ready: true,
         ..Default::default()
     };
-    for name in ["matcha", "hibiscus", "madar"] {
+    for name in ["matcha", "hibiscus", "madar", "cr7"] {
         crate::theme::set(name);
         for (what, f) in [
             ("radio", Facts { tab: RADIO, radio: radio.clone(), kept: true, ..none.clone() }),
@@ -762,6 +762,20 @@ pub fn theme_shots(out: &str) -> Result<()> {
         let ui = PickUi { mode: PickMode::Manage, ..Default::default() };
         draw_station_picker(&kit, &ps, &radio, &ui)?;
         kit.write_png(&format!("{out}/theme-{name}-picker-manage.png"), &Pixels { w: ps.w as usize, h: ps.h as usize, px: ps.pixels().to_vec() })?;
+        // the Pro tab in the capsule: signed out, and with a live plan (sample data)
+        for (what, pro) in [
+            ("pro", crate::pro_tab::View::default()),
+            ("pro-live", crate::pro_tab::View { email: "ahmed@example.com".into(), signed_in: true, entitled: Some(true), plan: "٣ شهور".into(), expires: "2027-03-31".into(), checking: false }),
+        ] {
+            let f = Facts { tab: PRO, pro, ..none.clone() };
+            let fr = Frame { tabs: tab_looks(PRO), ..opened(0.0) };
+            let mut scene = Scene::new();
+            scene.set_glass(Some(glass.clone()));
+            scene.set_art(art.clone());
+            s.at.set((0, 0));
+            scene.draw(&kit, &s, &fr, &f, &Touch::default())?;
+            kit.write_png(&format!("{out}/theme-{name}-{what}.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
+        }
     }
     crate::theme::set("liquid");
     Ok(())

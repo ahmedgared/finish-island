@@ -73,7 +73,7 @@ impl State {
         }
     }
     fn row_at(&self, x: f32, y: f32) -> Option<(PickRow, Rect)> {
-        if !(64.0..=404.0).contains(&y) {
+        if !(64.0..=496.0).contains(&y) {
             return None;
         }
         scene::pick_layout(&self.view, &self.ui.open, self.ui.favourites_only)
@@ -82,7 +82,7 @@ impl State {
             .find(|(_, b)| b.has(x, y))
     }
     fn manage_at(&self, x: f32, y: f32) -> Option<(usize, Rect)> {
-        if !(64.0..=404.0).contains(&y) {
+        if !(64.0..=496.0).contains(&y) {
             return None;
         }
         scene::manage_layout(&self.view)
