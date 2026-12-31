@@ -1,3 +1,27 @@
+## 3.6.53 — نسخة مستقرة / stable
+
+**أشكال البطاقة بقت بتتطبق على الجزيرة فعلاً.** في 3.6.52 اختيار الشكل من الإعدادات › المظاهر كان بيتحفظ بس الجزيرة الأصلية مكانتش بتقراه، فمكانش بيحصل حاجة. دلوقتي التسعة شغالين وبيتطبقوا وانت واقف من غير إعادة تشغيل: الكلاسيكية، الشريط الجانبي (أيقونات التبويبات على جنب)، الغلاف هو البطاقة (الصورة مالية الكارت والتحكم فوقها)، اللوحة الضيقة (بورتريه للمشغّل: الصورة فوق والتحكم تحتها، وباقي التبويبات بالعرض الكامل)، الكبسولة، البطاقة المقسومة بخط، كومة البطاقات، الهادئة (أسماء التبويبات بس من غير تعبئة)، والدوك السفلي (أيقونات التبويبات تحت). اختيارك بيتحفظ ويفضل بعد إعادة التشغيل، وقفل البرو زي ما هو.
+
+**الجزيرة بتفتح لما تقف عليها بالماوس.** قلّلت وقت الانتظار وكبّرت منطقة الإحساس، وصلّحت حالة كانت بتعلّق بعد سحب الجزيرة فمتفتحش بالوقوف عليها. وخيار «الفتح بالنقر فقط» بقى بيتنفذ فعلاً لو فعّلته.
+
+**الإعدادات بقت شبه الجزيرة وبتتنفذ عليها.** صفحة الإعدادات بقت بنفس هوية الجزيرة: أخضر غامق زجاجي ولمسة نعناعي، بدل الأبيض القديم. وربطت عناصر كانت بتتحفظ ومبتعملش حاجة: إظهار/إخفاء تبويبات الوسائط والصلاة والمؤقت والنظام، ساعة جنب التبويبات، إزالة البلور، عيون الجزيرة، واختيار جهة الجزيرة شمال/يمين بالظبط، وحالة الزجاج في حل المشاكل. والعناصر اللي لسه مش مبنية في الجزيرة الأصلية (تبويب التطبيقات والرف، تذكير المية والاستراحة والحديث والورد، طريقة حساب الصلاة والتقويم الهجري، وغيرها) بقت مقفولة ومكتوب جنبها «قريباً في الجزيرة — لسه مش شغال في النسخة دي» بدل ما تدوس عليها وميحصلش حاجة.
+
+**لسه زي ما هو بصراحة:** تبويبات التطبيقات والرف والتنزيلات والبلوتوث والأخبار جوّه الجزيرة، ولوحات الذكر والورد والحديث — دي لسه جاية في نسخ بعدين.
+
+---
+
+## 3.6.53 — stable
+
+**Card shapes now actually apply to the island.** In 3.6.52 choosing a shape in Settings › Looks saved the choice but the native island never read it, so nothing happened. All nine work now and apply live, no restart: Classic, Side rail (tab icons down the side), Artwork card (the cover fills the card, controls float on it), Narrow panel (a portrait player — artwork on top, controls under it; other tabs keep the full width), Capsule, Split card, Card stack, Quiet readout (tab names only, nothing filled in) and Bottom dock (tab icons along the bottom edge). Your choice is saved across restarts, and Pro gating is unchanged.
+
+**Hovering the island opens it.** The wait is shorter, the hover area is bigger, and a stuck state after dragging the island (hover then did nothing) is fixed. "Open on click only" is also honoured now when you turn it on.
+
+**Settings match the island and apply to it.** Settings now wear the island's identity — deep green glass with a mint accent instead of the old white page. Controls that saved but did nothing are wired: showing/hiding the Media, Prayer, Timer and System tabs, the clock beside the tabs, Remove blur, the island's eyes, choosing the island's exact left/right side, and the glass status in Troubleshooting. Controls whose native feature is not built yet (Apps/Shelf tabs, water/break/hadith/wird reminders, prayer calculation method and Hijri calendar, and a few more) are disabled and labelled "Coming to the island — not working in this version yet" instead of silently doing nothing.
+
+**Still honestly not back:** Apps, Shelf, Downloads, Bluetooth and News tabs inside the island, and dhikr/wird/hadith panels — those come in later versions.
+
+---
+
 ## 3.6.52 — نسخة مستقرة / stable
 
 **الجزيرة بقت Native، مش صفحة ويب.** النوتش اللي فوق الشاشة بيترسم دلوقتي بالبرنامج نفسه (Direct2D)، من غير متصفح وراه، فهو أخف وأسرع. الشكل والمميزات منقولة من Notchy (مفتوح المصدر GPL) ومتظبطة على هوية Finish Island والعربي. الإعدادات والمشغّل المصغّر ونوافذ الراديو والمهام لسه نوافذ منفصلة زي ما هي، وإعداداتك وحسابك ومحطتك المحفوظة زي ما هي في نفس المكان.

@@ -1,0 +1,57 @@
+/* (3.6.53) Settings wear the island's own identity: deep green glass, mint accent,
+   Arabic-first. The white 3.6.47 page did not match the native island at all. */
+body, body[data-theme] {
+  --bg: #071a13; --side: #0a241a; --surface: rgba(255,255,255,.045); --surface-2: rgba(255,255,255,.07);
+  --panel: rgba(255,255,255,.045);
+  --stroke: rgba(126,240,200,.14); --text-1: #f2fff9;
+  --text-2: rgba(235,255,245,.68); --text-3: rgba(235,255,245,.45);
+  --accent: #7ef0c8; --accent-2: #34d399; --green: #7ef0c8;
+  background: radial-gradient(120% 90% at 85% -10%, #11402e 0%, #071a13 55%) fixed, #071a13;
+  color: var(--text-1);
+}
+.titlebar { background: rgba(7,26,19,.92); border-bottom: 1px solid var(--stroke); }
+.brand b { color: var(--text-1); }
+.logo { background: linear-gradient(140deg, #34d399, #0f766e); }
+.logo i { background: #04120c; }
+.win-btns button { color: var(--text-2); }
+.win-btns button:hover { background: rgba(126,240,200,.12); color: #fff; }
+.win-btns .close:hover { background: #c42b1c; }
+.topbar { background: rgba(7,26,19,.92); border-bottom: 1px solid var(--stroke); }
+.search { background: rgba(255,255,255,.06); border: 1px solid var(--stroke); color: var(--text-3); border-radius: 12px; }
+.search:focus-within { box-shadow: inset 0 0 0 1px rgba(126,240,200,.55); }
+.search input { color: #fff; }
+.langseg, .tabs, .seg { background: rgba(0,0,0,.28); border: 1px solid var(--stroke); border-radius: 999px; }
+.langseg button, .tabs button, .seg button { color: var(--text-2); border-radius: 999px; }
+.langseg button[aria-checked="true"], .tabs button[aria-selected="true"], .seg button[aria-selected="true"], .seg button.on {
+  background: #f2fff9; color: #0a241a; font-weight: 700;
+}
+.sections, .side { background: rgba(10,36,26,.85); border-inline-end: 1px solid var(--stroke); }
+.sec, .side a { color: var(--text-2); border-radius: 12px; }
+.sec:hover, .side a:hover { background: rgba(126,240,200,.08); color: #fff; }
+.sec.on, .side a.on { background: rgba(126,240,200,.14); color: #7ef0c8; font-weight: 800; box-shadow: inset 3px 0 0 #7ef0c8; }
+.sec.on svg, .side a.on svg { color: #7ef0c8; }
+.page h1 { color: var(--text-1); font-weight: 800; }
+.page h2, .group > h2 { color: #7ef0c8; }
+.page > p.lead, .group > p.lead { color: var(--text-2); }
+.group, .card, .pro-group, .un-panel {
+  background: rgba(255,255,255,.045); border: 1px solid var(--stroke);
+  border-radius: 18px; color: var(--text-1);
+}
+.row + .row { border-top: 1px solid rgba(126,240,200,.09); }
+.txt small, .row small { color: var(--text-3); }
+.sw { background: rgba(255,255,255,.18); }
+.sw:checked { background: #34d399; box-shadow: 0 4px 14px rgba(52,211,153,.4); }
+.chip { background: rgba(255,255,255,.06); border: 1px solid var(--stroke); color: var(--text-2); border-radius: 999px; }
+.chip:has(input:checked) { background: rgba(126,240,200,.16); border-color: #7ef0c8; color: #7ef0c8; }
+button.primary, .btn-primary { background: #7ef0c8; color: #06231a; border: none; border-radius: 999px; font-weight: 700; }
+input, select, textarea { background: rgba(0,0,0,.3); border: 1px solid var(--stroke); color: #fff; border-radius: 12px; }
+input:focus, select:focus, textarea:focus { border-color: #7ef0c8; outline: none; }
+a { color: #7ef0c8; }
+.mode-card { background: rgba(255,255,255,.045); border: 1px solid var(--stroke); border-radius: 16px; color: var(--text-1); }
+.mode-card:hover { border-color: rgba(126,240,200,.45); }
+.mode-card[aria-checked="true"] { border-color: #7ef0c8; box-shadow: 0 0 0 1px #7ef0c8, 0 8px 24px rgba(52,211,153,.18); }
+.mode-card small { color: var(--text-3); }
+.pro-chip { background: rgba(126,240,200,.16); color: #7ef0c8; }
+.content::-webkit-scrollbar-thumb { background: rgba(126,240,200,.25); }
+:focus-visible { outline: 2px solid rgba(126,240,200,.9); outline-offset: 2px; }
+[disabled], .disabled { opacity: .45; }

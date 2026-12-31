@@ -48,6 +48,11 @@ pub fn run(refs: &str, out: &str) -> Result<()> {
         ("open-recording", Frame { solid: true, ..opened(1.0) }, song.clone(), true),
         ("open-lyrics", opened(1.0), Facts { lyric: Some("I said, ooh, I am blinded by the lights".into()), ..song }, true),
     ];
+    // (3.6.53) every card shape from Settings, open on Media
+    for (name, shape) in [("shape-classic", Shape::Classic), ("shape-m1-rail", Shape::Rail), ("shape-m2-artwork", Shape::Artwork), ("shape-m3-narrow", Shape::Narrow), ("shape-m4-capsule", Shape::Capsule), ("shape-m5-split", Shape::Split), ("shape-m6-stack", Shape::Stack), ("shape-m7-quiet", Shape::Quiet), ("shape-m8-dock", Shape::Dock)] {
+        let f = Facts { shape, has: true, title: "Blinding Lights".into(), artist: "The Weeknd".into(), playing: true, pos: 83.0, dur: 200.0, ..none.clone() };
+        states.push((name, Frame { shadow: 1.0, tint: 1.0, look: Look::Open, edge: 1.0, glow: 1.0, open: Layer::IN, ..still(shape.size(0)) }, f, true));
+    }
     // the Prayer tab, its alerts and the cards
     let looks = tab_looks(1);
     let r = Rect::new(70.0, 0.0, OPEN.0, OPEN.1);

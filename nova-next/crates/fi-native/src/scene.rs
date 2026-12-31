@@ -187,9 +187,74 @@ fn hsl(h: u32, s: f32, l: f32) -> Rgba {
     Rgba(f(0.0), f(8.0), f(4.0), 1.0)
 }
 
+/// The card shape chosen in Settings › المظاهر (features.lookJson.mode, prefs-modes.js).
+/// (3.6.53) The native island reads it at last: every shape changes the open card.
+#[derive(Clone, Copy, Default, Debug, PartialEq)]
+pub enum Shape {
+    #[default]
+    Classic,
+    /// m1: a vertical icon rail down the side instead of a tab row
+    Rail,
+    /// m2: the artwork fills the card and the controls float on it
+    Artwork,
+    /// m3: a portrait panel: artwork on top, controls under it
+    Narrow,
+    /// m4: one capsule: the pill and the open card are the same shape
+    Capsule,
+    /// m5: a hairline cuts the card in two: information, then controls
+    Split,
+    /// m6: two cards peek below the open one
+    Stack,
+    /// m7: text-only tabs, hairlines, nothing filled in
+    Quiet,
+    /// m8: a dock of icons along the card's bottom edge
+    Dock,
+}
+impl Shape {
+    pub fn parse(s: &str) -> Shape {
+        match s {
+            "m1" => Shape::Rail,
+            "m2" => Shape::Artwork,
+            "m3" => Shape::Narrow,
+            "m4" => Shape::Capsule,
+            "m5" => Shape::Split,
+            "m6" => Shape::Stack,
+            "m7" => Shape::Quiet,
+            "m8" => Shape::Dock,
+            _ => Shape::Classic,
+        }
+    }
+    /// The open island's width, height and corner radius in this shape. The rail and the
+    /// dock add their own room beside/below the classic card, so no tab's content moves;
+    /// the narrow panel is the media player's portrait (other tabs keep the full card).
+    pub fn size(&self, tab: usize) -> (f32, f32, f32) {
+        match self {
+            Shape::Rail => (OPEN.0 + 52.0, OPEN.1, OPEN.2),
+            Shape::Dock => (OPEN.0, OPEN.1 + 54.0, OPEN.2),
+            Shape::Narrow if tab == 0 => (380.0, 330.0, 38.0),
+            Shape::Capsule => (OPEN.0, OPEN.1, 124.0),
+            _ => OPEN,
+        }
+    }
+    /// The classic card inside the open island: where tab content is laid out.
+    pub fn content(&self, r: Rect, tab: usize) -> Rect {
+        match self {
+            Shape::Rail => Rect::new(r.x, 0.0, OPEN.0, OPEN.1),
+            Shape::Dock => Rect::new(r.x, 0.0, OPEN.0, OPEN.1),
+            _ => Rect::new(r.x, 0.0, r.w, if *self == Shape::Narrow && tab == 0 { r.h } else { OPEN.1.min(r.h) }),
+        }
+    }
+}
+
 /// The song and the small facts the open island shows.
 #[derive(Clone, Default, Debug, PartialEq)]
 pub struct Facts {
+    /// the card shape from Settings › المظاهر
+    pub shape: Shape,
+    /// tabs Settings hid (tabMedia/tabPrayer/tabTimer/tabSystem), by tab index
+    pub hidden: [bool; TABS],
+    /// Settings › slideClock: the clock beside the tabs
+    pub hide_clock: bool,
     /// the player's name
     pub app: String,
     pub time: String,
@@ -901,55 +966,111 @@ impl Places {
     }
 
     pub fn new(kit: &Kit, r: Rect, f: &Facts, looks: &[TabLook; TABS]) -> Places {
-        let (left, right) = (r.x + 16.0, r.x + r.w - 16.0);
-        // the tabs: icons, the open one with its name
-        let mut x = left + 3.0;
+        // (3.6.53) the card shape: the rail and dock keep the classic card as their content,
+        // the capsule insets it, the narrow panel is the media player's portrait
+        let shape = f.shape;
+        let content = shape.content(r, f.tab);
+        let inset = if shape == Shape::Capsule { 30.0 } else { 0.0 };
+        let (left, right) = (content.x + 16.0 + inset, content.x + content.w - 16.0 - inset);
+        let shown: Vec<usize> = ROW.into_iter().filter(|i| !f.hidden[*i] && (f.matches.is_some() || *i != MATCHES) && (f.inbox.is_some() || *i != ALERTS)).collect();
         let mut tabs = [Rect::new(0.0, 0.0, 0.0, 0.0); TABS];
-        // the more there are, the closer they stand
         let (more, pad) = (f.matches.is_some(), 2.0 * tab_pad(f));
-        for i in ROW.into_iter().filter(|i| (more || *i != MATCHES) && (f.inbox.is_some() || *i != ALERTS)) {
-            let l = looks[i];
-            let name = if l.room > 0.0 { l.room.min(kit.measure(TAB_NAMES[i], tab_font(i == f.tab))) } else { 0.0 };
-            let w = if i == f.tab { 24.0 } else { pad } + 16.0 + l.gap + name;
-            tabs[i] = Rect::new(x, 13.0, w, 30.0);
-            x += w + 2.0;
+        let seg;
+        match shape {
+            Shape::Rail => {
+                // a vertical icon rail in the room beside the classic card
+                let rx = r.x + OPEN.0 + 6.0;
+                let step = (OPEN.1 - 20.0) / shown.len().max(1) as f32;
+                for (n, i) in shown.iter().enumerate() {
+                    tabs[*i] = Rect::new(rx, 10.0 + n as f32 * step, 40.0, step - 2.0);
+                }
+                seg = Rect::new(rx - 3.0, 7.0, 46.0, OPEN.1 - 14.0);
+            }
+            Shape::Dock => {
+                // a dock of icons along the bottom edge, centred under the card
+                let w = 40.0;
+                let all = shown.len() as f32 * w + (shown.len().saturating_sub(1)) as f32 * 4.0;
+                let mut x = r.x + (OPEN.0 - all) / 2.0;
+                for i in &shown {
+                    tabs[*i] = Rect::new(x, OPEN.1 + 9.0, w, 38.0);
+                    x += w + 4.0;
+                }
+                seg = Rect::new(r.x + (OPEN.0 - all) / 2.0 - 8.0, OPEN.1 + 5.0, all + 16.0, 46.0);
+            }
+            Shape::Quiet => {
+                // text-only tabs: every name, no icons, no filled pill
+                let mut x = left + 3.0;
+                for i in &shown {
+                    let w = kit.measure(TAB_NAMES[*i], tab_font(*i == f.tab)) + 14.0;
+                    tabs[*i] = Rect::new(x, 13.0, w, 30.0);
+                    x += w + 2.0;
+                }
+                seg = Rect::new(left, 10.0, x - 2.0 + 3.0 - left, 36.0);
+            }
+            _ => {
+                // the tabs: icons, the open one with its name
+                let mut x = left + 3.0;
+                for i in &shown {
+                    let l = looks[*i];
+                    let cap = if shape == Shape::Narrow { 46.0 } else { 90.0 };
+                    let name = if l.room > 0.0 { l.room.min(cap).min(kit.measure(TAB_NAMES[*i], tab_font(*i == f.tab))) } else { 0.0 };
+                    let w = if *i == f.tab { 24.0 } else if shape == Shape::Narrow { 0.0 } else { pad } + 16.0 + l.gap + name;
+                    tabs[*i] = Rect::new(x, 13.0, w, 30.0);
+                    x += w + 2.0;
+                }
+                seg = Rect::new(left, 10.0, x - 2.0 + 3.0 - left, 36.0);
+            }
         }
-        let seg = Rect::new(left, 10.0, x - 2.0 + 3.0 - left, 36.0);
+        let _ = more;
         let gear = Rect::new(right - 2.0 - 26.0, 15.0, 26.0, 26.0);
         let keep = Rect::new(gear.x - 27.0, 15.0, 26.0, 26.0);
-        // by the longest name and hour (Clipboard, 12:44 PM) there is no room for the last word
         let hour = f.time.split(' ').next().unwrap_or_default();
         let clock_at = |t: &str| keep.x - 10.0 - kit.measure(t, TIME);
-        // where the row ends once the open tab has its whole name
-        let end = left + 3.0 + (tabs_shown(f) - 1) as f32 * (pad + 18.0) + 47.0 + kit.measure(TAB_NAMES[f.tab], tab_font(true)) + 3.0;
-        let time_len = if clock_at(&f.time) >= end + 8.0 { f.time.len() } else { hour.len() };
+        let end = if matches!(shape, Shape::Rail | Shape::Dock) { left } else { seg.x + seg.w };
+        let time_len = if f.hide_clock || (shape == Shape::Narrow && f.tab == 0) { 0 } else if clock_at(&f.time) >= end + 8.0 { f.time.len() } else { hour.len() };
         let clock_x = clock_at(&f.time[..time_len]);
         let temp_x = clock_x - 12.0 - f.temp.as_deref().map_or(0.0, |t| kit.measure(t, font(13.0, 600)));
         // Media, centred in what the top row leaves
-        let mid = 54.0 + (r.h - 54.0 - 16.0).max(0.0) / 2.0;
-        let art = Rect::new(left, mid - 66.0, 132.0, 132.0);
-        let bx = left + 132.0 + 16.0;
-        let bw = right - bx;
+        let mid = 54.0 + (content.h - 54.0 - 16.0).max(0.0) / 2.0;
         let lyric = 2.0 * Self::lower(kit, f);
-        let top = mid - (116.875 + lyric) / 2.0;
-        let head_mid = top + 38.875 / 2.0;
-        let pip = (f.browser && !crate::startup::store()).then(|| Rect::new(right - 30.0, head_mid - 15.0, 30.0, 30.0));
-        let eq_x = right - 27.0 - if pip.is_some() { 42.0 } else { 0.0 };
-        let progress = top + 46.875 + lyric;
-        let c = progress + 26.0;
-        let cx = bx + bw / 2.0;
+        let (art, bx, bw, top, head_mid, pip, eq_x, progress, c, cx);
+        if shape == Shape::Narrow && f.tab == 0 {
+            // portrait: artwork on top, title and controls under it, all centred
+            let cx0 = r.x + r.w / 2.0;
+            art = Rect::new(cx0 - 62.0, 58.0, 124.0, 124.0);
+            bx = r.x + 28.0;
+            bw = r.w - 56.0;
+            top = 192.0;
+            head_mid = top + 19.0;
+            pip = None;
+            eq_x = right - 27.0;
+            progress = top + 52.0 + lyric;
+            c = progress + 24.0;
+            cx = cx0;
+        } else {
+            art = Rect::new(left, mid - 66.0, 132.0, 132.0);
+            bx = left + 132.0 + 16.0;
+            bw = right - bx;
+            top = mid - (116.875 + lyric) / 2.0;
+            head_mid = top + 38.875 / 2.0;
+            pip = (f.browser && !crate::startup::store()).then(|| Rect::new(right - 30.0, head_mid - 15.0, 30.0, 30.0));
+            eq_x = right - 27.0 - if pip.is_some() { 42.0 } else { 0.0 };
+            progress = top + 46.875 + lyric;
+            c = progress + 26.0;
+            cx = bx + bw / 2.0;
+        }
         Places {
-            presets: if f.tab == 2 { timer_parts(kit, r) } else { vec![] },
+            presets: if f.tab == 2 { timer_parts(kit, content) } else { vec![] },
             tabs,
             seg,
             gear,
             keep,
             clock: clock_x,
             time_len,
-            temp: (temp_x >= end + 10.0).then_some(temp_x),
+            temp: (temp_x >= end + 10.0 && time_len > 0).then_some(temp_x),
             art,
             title: (bx, top),
-            text_w: eq_x - 12.0 - bx,
+            text_w: if shape == Shape::Narrow && f.tab == 0 { bw } else { eq_x - 12.0 - bx },
             eq: (eq_x, head_mid - 9.0),
             pip,
             lyric_y: top + 46.875,
@@ -1780,7 +1901,7 @@ impl Scene {
     /// The picture, or only what is in the box only of it.
     pub fn draw_in(&mut self, kit: &Kit, s: &Surface, fr: &Frame, f: &Facts, t: &Touch, only: Option<Rect>) -> Result<()> {
         let look = theme::now();
-        let fr = &Frame { r: look.as_ref().and_then(|t| t.radius).map_or(fr.r, |r| r.min(fr.r)), ..fr.clone() };
+        let fr = &Frame { r: if f.shape == Shape::Capsule && fr.open.opacity > 0.0 { fr.r } else { look.as_ref().and_then(|t| t.radius).map_or(fr.r, |r| r.min(fr.r)) }, ..fr.clone() };
         // the island stands on a whole device pixel, and everything in it is placed from there
         let r = Rect { x: s.snap(fr.rect().x), ..fr.rect() };
         let sr = s.snap_rect(fr.rect());
@@ -1793,6 +1914,13 @@ impl Scene {
         }
         // (a box taken apart is inside the island: nothing around it)
         if only.is_none() || self.plate.is_none() {
+            if f.shape == Shape::Stack && fr.open.opacity > 0.0 {
+                for (inset, drop, a) in [(26.0, 16.0, 0.35), (13.0, 8.0, 0.5)] {
+                    let layer = Rect::new(shape.x + inset, shape.y + drop, shape.w - inset * 2.0, shape.h);
+                    s.fill(layer, fr.r, black(a * fr.open.opacity))?;
+                    s.ring(kit, layer, fr.r, layer.inset(0.5), fr.r - 0.5, white(0.10 * fr.open.opacity))?;
+                }
+            }
             self.shadows(kit, s, sr, shape, fr)?;
         }
         if let Some(t) = fr.party.filter(|_| fr.peek.opacity <= 0.0 && !(f.toast.clear() && fr.toast.opacity > 0.0)) {
@@ -2633,34 +2761,67 @@ impl Scene {
 
     fn open(&mut self, kit: &Kit, s: &Surface, r: Rect, fr: &Frame, f: &Facts, t: &Touch) -> Result<()> {
         let p = Places::new(kit, r, f, &fr.tabs);
-        // the top row
+        let shape = f.shape;
+        let content = shape.content(r, f.tab);
+        // the artwork behind everything, when it is the card (m2)
+        if shape == Shape::Artwork {
+            let [big, ..] = self.arts(s, fr.open != Layer::IN)?;
+            s.image_rounded(&big, s.snap_rect(content), fr.r.min(34.0))?;
+            s.fill(s.snap_rect(content), fr.r.min(34.0), black(0.55))?;
+        }
+        // the tab chrome: a pill row, a side rail, a bottom dock, or quiet words
         let seg = s.snap_rect(p.seg);
-        // over a moving effect the boxes are darker, so what is on them is read at once
         let live = theme::now().filter(|t| t.live.is_some());
-        s.fill(seg, 14.0, black(if live.is_some() { 0.62 } else { 0.22 }))?;
-        if live.is_some() {
+        if shape != Shape::Quiet {
+            let rad = if shape == Shape::Rail { 20.0 } else { 14.0 };
+            s.fill(seg, rad, black(if live.is_some() { 0.62 } else { 0.22 }))?;
+            s.ring(kit, seg, rad, seg.inset(0.5), rad - 0.5, white(0.08))?;
+        } else {
+            // a hairline under the words, nothing filled in
+            s.fill(Rect::new(content.x + 16.0, 47.0, content.w - 32.0, 1.0), 0.5, white(0.14))?;
+        }
+        if live.is_some() && !matches!(shape, Shape::Rail | Shape::Dock) {
             let x = if f.temp.is_some() { p.temp.unwrap_or(p.clock) } else { p.clock } - 11.0;
             s.fill(s.snap_rect(Rect::new(x, 14.0, p.gear.x + p.gear.w + 3.0 - x, 28.0)), 14.0, black(0.5))?;
         }
-        s.ring(kit, seg, 14.0, seg.inset(0.5), 13.5, white(0.08))?;
-        // it slides (a transform), so it is not on whole pixels itself
-        let th = s.snap_rect(Rect::new(p.seg.x, 13.0, fr.thumb.1, 30.0));
-        let th = Rect { x: th.x + fr.thumb.0, ..th };
-        s.shadow(kit, th, 11.0, false, Shadow { y: 2.0, blur: 8.0, spread: 0.0, color: black(0.25) })?;
-        s.fill(th, 11.0, white(0.92))?;
+        if matches!(shape, Shape::Rail | Shape::Dock) {
+            // the open tab's light box sits in the rail/dock itself
+            let th = s.snap_rect(p.tabs[f.tab].inset(2.0));
+            s.shadow(kit, th, 11.0, false, Shadow { y: 2.0, blur: 8.0, spread: 0.0, color: black(0.25) })?;
+            s.fill(th, 11.0, white(0.92))?;
+        } else if shape != Shape::Quiet {
+            // it slides (a transform), so it is not on whole pixels itself
+            let th = s.snap_rect(Rect::new(p.seg.x, 13.0, fr.thumb.1, 30.0));
+            let th = Rect { x: th.x + fr.thumb.0, ..th };
+            s.shadow(kit, th, 11.0, false, Shadow { y: 2.0, blur: 8.0, spread: 0.0, color: black(0.25) })?;
+            s.fill(th, 11.0, white(0.92))?;
+        }
         for (i, icon) in [NOTE, MOON, CLOCK, SPEAKER, PULSE, PAGE, CLIP, BALL, BELL, RADIO_ICON].into_iter().enumerate().filter(|(i, _)| p.tabs[*i].w > 0.0) {
             let b = p.tabs[i];
             let l = fr.tabs[i];
             let c = SOFT.mix(WHITE, t.hover[Target::Tab(i).index()] * (1.0 - l.ink)).mix(INK, l.ink);
+            if shape == Shape::Quiet {
+                // the name alone, centred in its place; the open one underlined
+                let fnt = tab_font(i == f.tab);
+                let w = kit.measure(TAB_NAMES[i], fnt);
+                self.to_right(kit, s, TAB_NAMES[i], fnt, b.x + (b.w + w) / 2.0, 28.0 - kit.line(fnt) / 2.0, 0.0, if i == f.tab { WHITE } else { c })?;
+                if i == f.tab {
+                    s.fill(Rect::new(b.x + 7.0, 43.0, b.w - 14.0, 2.0), 1.0, MINT)?;
+                }
+                continue;
+            }
+            if matches!(shape, Shape::Rail | Shape::Dock) {
+                s.icon(kit, icon, Rect::new(b.x + (b.w - 16.0) / 2.0, b.y + (b.h - 16.0) / 2.0, 16.0, 16.0), S, c)?;
+                continue;
+            }
             let x = b.x + if i == f.tab { 11.0 } else { tab_pad(f) };
             s.icon(kit, icon, Rect::new(x, 20.0, 16.0, 16.0), S, c)?;
             if l.name > 0.0 && l.room > 0.0 {
-                let f = tab_font(i == f.tab);
-                let (x, h) = (x + 16.0 + l.gap, kit.line(f));
-                // the names are Arabic: right-aligned in their room, so the word's own
-                // beginning (its right end) is what the opening tab reveals first
-                s.push_box(Rect::new(x, 28.0 - h / 2.0, l.room.min(kit.measure(TAB_NAMES[i], f)) + 0.5, h));
-                self.to_right(kit, s, TAB_NAMES[i], f, x + l.room.min(kit.measure(TAB_NAMES[i], f)), 28.0 - h / 2.0, 0.0, c.alpha(l.name))?;
+                let fnt = tab_font(i == f.tab);
+                let room = l.room.min(if shape == Shape::Narrow { 46.0 } else { 90.0 }).min(kit.measure(TAB_NAMES[i], fnt));
+                let (x, h) = (x + 16.0 + l.gap, kit.line(fnt));
+                s.push_box(Rect::new(x, 28.0 - h / 2.0, room + 0.5, h));
+                self.to_right(kit, s, TAB_NAMES[i], fnt, x + room, 28.0 - h / 2.0, 0.0, c.alpha(l.name))?;
                 s.pop_box();
             }
         }
@@ -2668,7 +2829,9 @@ impl Scene {
         if let Some((d, x)) = f.temp.as_ref().zip(p.temp) {
             s.text(kit, d, f13, x, 28.0 - kit.line(f13) / 2.0, 0.0, 1000.0, false, WHITE)?;
         }
-        s.text(kit, &f.time[..p.time_len], TIME, p.clock, 20.3, 15.4, 1000.0, false, WHITE)?;
+        if p.time_len > 0 {
+            s.text(kit, &f.time[..p.time_len], TIME, p.clock, 20.3, 15.4, 1000.0, false, WHITE)?;
+        }
         let g = t.hover[Target::Settings.index()];
         s.fill(p.gear, 13.0, FILL_1.alpha(g))?;
         let (gx, gy) = p.gear.center();
@@ -2678,9 +2841,15 @@ impl Scene {
         let g = t.hover[Target::Keep.index()];
         s.fill(p.keep, 13.0, if f.kept { MINT.alpha(0.18 + 0.08 * g) } else { FILL_1.alpha(g) })?;
         s.icon(kit, PIN, Rect::new(p.keep.x + 5.5, p.keep.y + 5.5, 15.0, 15.0), S, if f.kept { MINT } else { DIM.mix(WHITE, g) })?;
+        // the split card's hairline: information on one side, controls on the other
+        if shape == Shape::Split {
+            let x = content.x + 176.0;
+            s.fill(Rect::new(content.x + 16.0, 54.0, x - content.x - 24.0, content.h - 70.0), 16.0, white(0.05))?;
+            s.fill(Rect::new(x, 62.0, 1.0, content.h - 86.0), 0.5, white(0.16))?;
+        }
 
         if fr.view == 1.0 {
-            return self.tab(kit, s, r, &p, fr, f, t);
+            return self.tab(kit, s, content, &p, fr, f, t);
         }
         // the tab arrives: @keyframes viewin
         let (cx, cy) = (r.x + r.w / 2.0, 54.0 + (r.h - 70.0) / 2.0);
@@ -2688,7 +2857,7 @@ impl Scene {
         s.push_opacity(Rect::new(0.0, 0.0, WIN_W, WIN_H), fr.view);
         let m = about(cx, cy, k, k);
         s.transform(&Matrix3x2 { M32: m.M32 + 8.0 * (1.0 - fr.view), ..m });
-        let done = self.tab(kit, s, r, &p, fr, f, t);
+        let done = self.tab(kit, s, content, &p, fr, f, t);
         s.transform(&Matrix3x2::identity());
         s.pop();
         done
@@ -2723,8 +2892,9 @@ impl Scene {
         if !f.has {
             return self.empty(kit, s, r);
         }
-        // the cover and its glow
+        // the cover and its glow (m2: the cover already fills the card behind everything)
         let [big, _, glow, _] = self.arts(s, fr.open != Layer::IN)?;
+        if f.shape != Shape::Artwork {
         let mix = |a: f32, b: f32, t: f32| a + (b - a) * t;
         let (ax, ay) = p.art.center();
         let gs = mix(0.8, 0.92, fr.art);
@@ -2736,6 +2906,7 @@ impl Scene {
         s.ring(kit, a.inset(-0.5), 18.5, a, 18.0, white(0.16))?;
         s.image_rounded(&big, a, 18.0)?;
         s.transform(&Matrix3x2::identity());
+        }
 
         // the song
         let (bx, top) = p.title;
@@ -2776,6 +2947,9 @@ impl Scene {
                 s.shadow(kit, box_, 22.0, false, Shadow { y: 0.0, blur: 16.0, spread: 1.0, color: v.glow.alpha(0.7) })?;
                 s.fill(box_, 22.0, v.play[0].mix(WHITE, 0.25 * h))?;
                 s.icon(kit, if f.playing { PAUSE } else { PLAY }, b.inset(11.0), None, v.play[1])?;
+            } else if i == 1 && f.shape == Shape::Quiet {
+                s.ring(kit, box_, 22.0, box_.inset(1.0), 21.0, white(0.35))?;
+                s.icon(kit, if f.playing { PAUSE } else { PLAY }, b.inset(11.0), None, WHITE)?;
             } else if i == 1 {
                 s.shadow(kit, box_, 22.0, false, Shadow { y: 4.0, blur: 14.0, spread: 0.0, color: black(0.25) })?;
                 // :hover keeps style.css's own rule (a fainter white fill) over the mint
@@ -3867,6 +4041,27 @@ mod tests {
                 assert_eq!(light(fx + x, fy + y), if dark { 12 } else { 255 }, "{k}: {x} {y}");
             }
         }
+    }
+    #[test]
+    fn every_card_shape_places_its_tabs() {
+        // (3.6.53) each shape from Settings lays its tabs out inside its own open size,
+        // and the mouse finds them there
+        let Some(kit) = kit_or_skip(1.0) else { return };
+        for shape in [Shape::Classic, Shape::Rail, Shape::Artwork, Shape::Narrow, Shape::Capsule, Shape::Split, Shape::Stack, Shape::Quiet, Shape::Dock] {
+            let f = Facts { shape, time: "9:41 PM".into(), has: true, dur: 200.0, ..Default::default() };
+            let size = shape.size(0);
+            let r = Rect::new((WIN_W - size.0) / 2.0, 0.0, size.0, size.1);
+            let p = Places::new(&kit, r, &f, &tab_looks(0));
+            for i in [0, 1, RADIO] {
+                let b = p.tabs[i];
+                assert!(b.w > 0.0 && b.x >= r.x - 1.0 && b.x + b.w <= r.x + r.w + 1.0 && b.y + b.h <= r.h + 1.0, "{shape:?} tab {i}: {b:?} in {r:?}");
+                let (cx, cy) = b.center();
+                assert_eq!(p.hit(&kit, &f, cx, cy), Some(Target::Tab(i)), "{shape:?} tab {i}");
+            }
+            assert!(p.art.x >= r.x && p.art.x + p.art.w <= r.x + r.w + 1.0, "{shape:?} art {:?}", p.art);
+        }
+        assert_eq!(Shape::parse("m8"), Shape::Dock);
+        assert_eq!(Shape::parse("nope"), Shape::Classic);
     }
     #[test]
     fn times() {

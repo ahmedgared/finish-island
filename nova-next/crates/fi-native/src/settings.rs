@@ -181,15 +181,15 @@ impl Settings {
                 self.features.reset();
                 self.changed();
             }
-            "general-get" => return Some(json!({ "shown": true, "vertical": Store::new(self.dir.clone()).load("place.json").is_some_and(|p| p["side"].is_string()), "startWithWindows": crate::startup::on(), "version": env!("CARGO_PKG_VERSION"), "store": crate::startup::store(), "battery": -1, "saver": false })),
+            "general-get" => return Some(json!({ "shown": true, "vertical": Store::new(self.dir.clone()).load("place.json").is_some_and(|p| p["side"].is_string()), "side": Store::new(self.dir.clone()).load("place.json").and_then(|p| p["side"].as_str().map(str::to_string)), "startWithWindows": crate::startup::on(), "version": env!("CARGO_PKG_VERSION"), "store": crate::startup::store(), "battery": -1, "saver": false })),
             "general-set" => {
                 let on = args.get(1).is_some_and(|v| v == true);
                 match arg.as_str() {
                     Some("startWithWindows") => crate::startup::set(on),
                     Some("shown") => self.tell(if on { 2 } else { 3 }),
                     Some("vertical") => self.tell(if on { 5 } else { 6 }),
-                    // which side is the island's to keep; TELL only carries on/off the side
-                    Some("side") => self.tell(5),
+                    // (3.6.53) which side, exactly: 10 left, 11 right
+                    Some("side") => self.tell(if args.get(1).and_then(Value::as_str) == Some("left") { 10 } else { 11 }),
                     Some("resetPosition") => self.tell(4),
                     _ => {}
                 }
@@ -276,9 +276,13 @@ impl Settings {
                 return Some(json!({ "ready": ready.as_ref().map(|r| r.version.clone()), "notes": ready.map(|r| r.notes).unwrap_or_default() }));
             }
             "bridge-status" => return Some(json!({ "state": "ok", "detail": "", "engine": "built-in" })),
-            // the native island's glass is its own drawing, not a capture this process can
-            // report on: the page shows "—" rather than a reason that isn't true
-            "glass-state" => return Some(Value::Null),
+            // (3.6.53) the island's glass, from the theme it wears: solid themes capture
+            // nothing, glass themes are live. No more "—".
+            "glass-state" => {
+                let theme = self.features.get()["theme"].as_str().unwrap_or("madar").to_string();
+                let glass = !nova_core::features::SOLID_THEMES.contains(&theme.as_str());
+                return Some(json!({ "glassTheme": glass, "blur": glass, "recording": false, "hasFrame": glass, "captureAgeMs": 0 }));
+            }
             "loc-get" => return Some(self.place.location_info()),
             "loc-set" => {
                 self.place.set_location(&arg);

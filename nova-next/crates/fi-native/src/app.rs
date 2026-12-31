@@ -32,9 +32,9 @@ use from_phone::Phone;
 
 /// The mouse that stops on the notch opens it after this; one that goes on over it, after HOVER_INTENT.
 const HOVER_CALM: Duration = Duration::from_millis(120);
-const HOVER_INTENT: Duration = Duration::from_millis(280);
+const HOVER_INTENT: Duration = Duration::from_millis(150);
 /// As the line by a browser's tabs: only a mouse that stays still.
-const LINE_INTENT: Duration = Duration::from_millis(700);
+const LINE_INTENT: Duration = Duration::from_millis(350);
 /// Slower than this the mouse has stopped, CSS px a second: on the notch, on the line.
 const CALM: f32 = 150.0;
 const STILL: f32 = 50.0;
@@ -331,12 +331,12 @@ impl Moves {
         Moves { side: false, touched: false, w: Anim::new(IDLE.0), h: Anim::new(IDLE.1), r: Anim::new(IDLE.2), shadow: z, tint: z, edge: z, glow: z, info: Fade::new(Layer::IN), compact: Fade::new(Layer::OUT), toast: Fade::new(Layer::OUT), card: Fade::new(Layer::OUT), open: Fade::new(Layer::OUT), peek: Fade::new(Layer::OUT), carded: z, tabs: tab_looks(0).map(|l| [l.gap, l.room, l.name, l.ink].map(Anim::new)), thumb: [Anim::new(3.0), Anim::new(86.0)], view: Anim::new(1.0), art: z, art_glow: z, gear: z, pull: z, ring: z, level: z, loads: [z; 4], news: z, dot: Anim::new(1.0), hover: [z; TARGETS], press: [z; TARGETS] }
     }
     /// Where everything goes for this mode (style.css's transitions). `own`: the alert's or the card's size.
-    fn shape(&mut self, now: Instant, mode: Mode, shrinking: bool, line: bool, song: bool, own: (f32, f32, f32), (alert, clear): (bool, bool), (mark, dots): (bool, bool)) {
+    fn shape(&mut self, now: Instant, mode: Mode, shrinking: bool, line: bool, song: bool, own: (f32, f32, f32), (alert, clear): (bool, bool), (mark, dots): (bool, bool), open_size: (f32, f32, f32)) {
         let open = mode >= Mode::Peek || (mode == Mode::Toast && clear);
         let touched = self.touched && mode <= Mode::Compact && !line;
         let size = match mode {
             // (the page keeps another size here, wider and lower: this one is what its tabs were made for)
-            Mode::Open => OPEN,
+            Mode::Open => open_size,
             Mode::Card | Mode::Toast => own,
             Mode::Peek => PEEK,
             _ if line => LINE,
@@ -406,6 +406,26 @@ impl Moves {
 }
 
 /// Whether other apps' notifications have their own tab.
+/// The card shape Settings › المظاهر chose: features.lookJson.mode (prefs-modes.js).
+fn card_shape(f: &Features) -> Shape {
+    let all = f.get();
+    let raw = all["lookJson"].as_str().unwrap_or("{}");
+    let mode = serde_json::from_str::<Value>(raw).ok().and_then(|v| v["mode"].as_str().map(str::to_string)).unwrap_or_default();
+    Shape::parse(&mode)
+}
+
+/// Tabs Settings hid, and the clock switch, onto the facts (3.6.53: these applied nowhere).
+fn apply_tab_switches(facts: &mut Facts, f: &Features) {
+    facts.hidden[0] = !f.bool("tabMedia");
+    facts.hidden[1] = !f.bool("tabPrayer");
+    facts.hidden[2] = !f.bool("tabTimer");
+    facts.hidden[4] = !f.bool("tabSystem");
+    facts.hide_clock = !f.bool("slideClock");
+    if facts.hidden[facts.tab] {
+        facts.tab = (0..TABS).find(|i| !facts.hidden[*i]).unwrap_or(0);
+    }
+}
+
 fn listed(f: &Features) -> bool {
     f.bool("appNotify") && f.bool("notifyTab")
 }
@@ -975,7 +995,8 @@ pub fn run(trial: Trial) -> Result<()> {
         let now = Instant::now();
         let dir = own_folder(&trial);
         prayer::H24.store(features.bool("clock24"), std::sync::atomic::Ordering::Relaxed);
-        let facts = Facts { face: Face::parse(features.get()["closedLook"].as_str().unwrap_or("")), played: Played::parse(features.get()["closedSong"].as_str().unwrap_or("")), time: clock(), temp: temperature(&dir), alerts: features.bool("prayerAlerts"), inbox: listed(&features).then(Default::default), radio: radio_tab::load(&plugins, None), ..Default::default() };
+        let mut facts = Facts { shape: card_shape(&features), face: Face::parse(features.get()["closedLook"].as_str().unwrap_or("")), played: Played::parse(features.get()["closedSong"].as_str().unwrap_or("")), time: clock(), temp: temperature(&dir), alerts: features.bool("prayerAlerts"), inbox: listed(&features).then(Default::default), radio: radio_tab::load(&plugins, None), ..Default::default() };
+        apply_tab_switches(&mut facts, &features);
         let mut known = Matches::default();
         known.follow(matches::Follow::load(&Store::new(dir.clone())));
         // a new version is looked for a minute after start
@@ -1241,6 +1262,9 @@ impl App {
         (self.facts.radio.connecting, self.facts.radio.error) = (connecting, error);
         self.facts.played = Played::parse(self.features.get()["closedSong"].as_str().unwrap_or(""));
         self.facts.face = Face::parse(self.features.get()["closedLook"].as_str().unwrap_or(""));
+        if self.facts.face == Face::Eyes && !self.features.bool("novaEyes") { self.facts.face = Face::default(); }
+        self.facts.shape = card_shape(&self.features);
+        apply_tab_switches(&mut self.facts, &self.features);
         self.dirty = true;
         // its font is the kit's, and what was made with the old kit goes with it
         let (k, (w, h)) = (self.place.k, self.place.size());
@@ -2410,7 +2434,7 @@ impl App {
         }
         // an alert or a card is there to be clicked: it takes the mouse at once
         let clickable = self.mode == Mode::Card || (self.mode == Mode::Toast && self.facts.toast.stays);
-        let pad = if self.active { 8.0 } else if self.is_line() { 6.0 } else { 2.0 };
+        let pad = if self.active { 8.0 } else { 6.0 };
         if fx > pad || fy > pad || self.trial.hidden {
             if !self.active && self.inside.is_some() {
                 self.warm(0);
@@ -2422,6 +2446,11 @@ impl App {
             // it is there to be pressed: the island stays shut
             self.inside = None;
             self.set_touch(true);
+        } else if self.leave && self.inside.is_some_and(|t| now - t >= Duration::from_millis(700)) {
+            // dragged here and the mouse stayed: that is a hover now, not the drag
+            (self.leave, self.inside) = (false, None);
+        } else if self.leave {
+            self.inside.get_or_insert(now);
         } else if !self.leave {
             let arrived = self.inside.is_none();
             let since = *self.inside.get_or_insert(now);
@@ -2450,7 +2479,7 @@ impl App {
             if let Some(t) = self.rest.filter(|t| !self.active && *t > now) {
                 self.look = self.look.min(t);
             }
-            if !self.active && (back || (!resting && (clickable || click || opens.is_some_and(|t| now >= t)))) {
+            if !self.active && (back || (!resting && (clickable || click || (!self.features.bool("clickOnly") && opens.is_some_and(|t| now >= t))))) {
                 self.set_active(now, true);
             }
         }
@@ -2494,7 +2523,8 @@ impl App {
     }
 
     fn hit(&self, x: f32, y: f32) -> Option<Target> {
-        let r = Rect::new((WIN_W - OPEN.0) / 2.0, 0.0, OPEN.0, OPEN.1);
+        let size = self.facts.shape.size(self.facts.tab);
+        let r = Rect::new((WIN_W - size.0) / 2.0, 0.0, size.0, size.1);
         match self.mode {
             Mode::Card => Scene::card_hit(x, y),
             Mode::Open => Places::new(&self.kit, r, &self.facts, &tab_looks(self.facts.tab)).hit(&self.kit, &self.facts, x, y),
@@ -2813,6 +2843,7 @@ impl App {
             settings::TELL if m.wParam.0 == 7 => self.show_widgets(),
             settings::TELL if m.wParam.0 == 8 => self.open_settings(),
             settings::TELL if m.wParam.0 == 9 => self.update_now(),
+            settings::TELL if m.wParam.0 == 10 || m.wParam.0 == 11 => self.stand_side(m.wParam.0 == 10),
             settings::TELL if m.wParam.0 >= 5 => self.stand(m.wParam.0 == 5),
             settings::TELL => {
                 self.ask_glass(now);
@@ -3033,6 +3064,18 @@ impl App {
             _ => (p.mid, p.down + HALF.1, if p.mid < 0.0 { Pose::Left } else { Pose::Right }),
         };
         self.go_to(Place::at(POINT { x: p.left + p.width / 2, y: p.top }, mid, down, pose));
+        self.keep_place();
+    }
+
+    /// (3.6.53) On the side Settings chose, left or right exactly.
+    fn stand_side(&mut self, left: bool) {
+        let p = self.place;
+        let pose = if left { Pose::Left } else { Pose::Right };
+        if p.pose == pose {
+            return;
+        }
+        let down = if p.pose.side() { p.down } else { p.down + HALF.1 };
+        self.go_to(Place::at(POINT { x: p.left + p.width / 2, y: p.top }, p.mid, down, pose));
         self.keep_place();
     }
 
@@ -3373,7 +3416,7 @@ impl App {
     // ---- the shape ----
     /// No glass: a screen recorder runs, or the theme has none.
     fn solid(&self) -> bool {
-        self.recording || theme::now().is_some_and(|t| !t.glass)
+        self.recording || self.features.bool("noBlur") || theme::now().is_some_and(|t| !t.glass)
     }
 
     /// Its glass is seen: open, or a notification.
@@ -3475,7 +3518,7 @@ impl App {
             }
         }
         let own = if next == Mode::Card { (card::WIDTH, self.card_h, CARD_R) } else if self.m.side && !matches!(self.facts.toast.note, Note::Phone | Note::Update) { SIDE_TOAST } else { self.facts.toast.room() };
-        self.m.shape(now, next, self.shrinking, self.is_line(), self.song.has || (next == Mode::Peek && self.goal_shown()), own, (self.facts.toast.note == Note::Prayer || self.facts.toast.lost(), self.facts.toast.clear()), (self.facts.mic_off, self.facts.sys.used.iter().any(|u| !u.is_empty())));
+        self.m.shape(now, next, self.shrinking, self.is_line(), self.song.has || (next == Mode::Peek && self.goal_shown()), own, (self.facts.toast.note == Note::Prayer || self.facts.toast.lost(), self.facts.toast.clear()), (self.facts.mic_off, self.facts.sys.used.iter().any(|u| !u.is_empty())), self.facts.shape.size(self.facts.tab));
         // the dot comes once the notch has closed, so it is seen to come
         let dot = self.news && next < Mode::Toast;
         self.m.news.go(now, dot as u8 as f32, if dot { 0.4 } else { 0.16 }, if dot { 0.25 } else { 0.0 }, if dot { SPRING } else { OUT });
@@ -3654,7 +3697,8 @@ impl App {
         if self.mode == Mode::Open {
             // the light box follows the open tab while it widens
             let looks = self.m.looks(now);
-            let to = Places::new(&self.kit, Rect::new(0.0, 0.0, OPEN.0, OPEN.1), &self.facts, &looks).thumb(self.facts.tab);
+            let size = self.facts.shape.size(self.facts.tab);
+            let to = Places::new(&self.kit, Rect::new(0.0, 0.0, size.0, size.1), &self.facts, &looks).thumb(self.facts.tab);
             self.m.thumb[0].go(now, to.0, 0.42, 0.0, SPRING);
             self.m.thumb[1].go(now, to.1, 0.42, 0.0, SPRING);
         }
@@ -3679,7 +3723,8 @@ impl App {
         let clock = self.say_volume();
         // (while the island grows its effect stands still: nothing more to draw then)
         if self.mode >= Mode::Peek || moving {
-            if fr.open == Layer::IN && fr.w == OPEN.0 && fr.h == OPEN.1 {
+            let size = self.facts.shape.size(self.facts.tab);
+            if fr.open == Layer::IN && fr.w == size.0 && fr.h == size.1 {
                 self.fx_goes(now);
             }
             if self.mode >= Mode::Peek {
@@ -4038,12 +4083,12 @@ mod tests {
         let mut far = Vec::new();
         for name in ["open", "close", "back"] {
             let mut m = Moves::new();
-            m.shape(t, Mode::Compact, false, false, true, TOAST, (false, false), (false, false));
+            m.shape(t, Mode::Compact, false, false, true, TOAST, (false, false), (false, false), OPEN);
             let mut from = t + Duration::from_secs(2);
-            m.shape(from, Mode::Open, false, false, true, TOAST, (false, false), (false, false));
+            m.shape(from, Mode::Open, false, false, true, TOAST, (false, false), (false, false), OPEN);
             if name != "open" {
                 from += Duration::from_millis(if name == "close" { 2000 } else { 200 });
-                m.shape(from, Mode::Compact, true, false, true, TOAST, (false, false), (false, false));
+                m.shape(from, Mode::Compact, true, false, true, TOAST, (false, false), (false, false), OPEN);
             }
             for row in rows.iter().filter(|r| r[0] == name) {
                 let mut n: Vec<f32> = row[1..].iter().map(|v| v.parse().unwrap()).collect();
@@ -4127,7 +4172,7 @@ mod tests {
     fn the_closed_notch_answers_the_mouse() {
         let t = Instant::now();
         let at = |ms| t + Duration::from_millis(ms);
-        let go = |m: &mut Moves, now, mode, shrinking| m.shape(now, mode, shrinking, false, false, TOAST, (false, false), (false, false));
+        let go = |m: &mut Moves, now, mode, shrinking| m.shape(now, mode, shrinking, false, false, TOAST, (false, false), (false, false), OPEN);
         let mut m = Moves::new();
         go(&mut m, t, Mode::Idle, false);
         assert!(!m.moving(t));
@@ -4140,7 +4185,7 @@ mod tests {
         assert_eq!((m.w.get(at(400)), m.moving(at(361))), (IDLE.0, false));
         // as the thin line it stays as it is
         m.touched = true;
-        m.shape(at(400), Mode::Idle, false, true, false, TOAST, (false, false), (false, false));
+        m.shape(at(400), Mode::Idle, false, true, false, TOAST, (false, false), (false, false), OPEN);
         assert_eq!(m.w.to, LINE.0);
     }
 }
