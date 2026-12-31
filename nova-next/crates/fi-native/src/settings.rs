@@ -37,7 +37,7 @@ const CALENDAR: u64 = u64::MAX;
 /// And a service event for the page (plugins-list, plugin-progress, update, update-check…).
 const EVENT: u64 = u64::MAX - 10;
 /// The switches the island follows; the page's others are left out until it does.
-const CAN: &str = "['browserLine','hideFullscreen','mediaPill','trackPeek','netToasts','slowNetToast','smartClipboard','prayerAlerts','autoUpdate','aiStatus','gameStats','asrHanafi','reminders','remindAyah','remindDhikr','remindDua','quietHours','hudVolume','hudBrightness','battery','kbdToast','capsToast','screenshotToast','privacyDots','clipboardHistory','appNotify','notifyCount','notifyTab','slideStats','slidePrayer','theme','closedTheme','adhanSound','meetings','autoLocation']";
+const CAN: &str = "['browserLine','hideFullscreen','mediaPill','trackPeek','netToasts','slowNetToast','smartClipboard','prayerAlerts','autoUpdate','aiStatus','gameStats','asrHanafi','reminders','remindAyah','remindDhikr','remindDua','quietHours','hudVolume','hudBrightness','battery','kbdToast','capsToast','screenshotToast','privacyDots','clipboardHistory','appNotify','notifyCount','notifyTab','slideStats','slidePrayer','slideClock','tabMedia','tabPrayer','tabTimer','tabSystem','noBlur','clickOnly','novaEyes','theme','closedTheme','adhanSound','meetings','autoLocation']";
 
 thread_local! {
     static PAGE: RefCell<Option<Rc<Page>>> = const { RefCell::new(None) };

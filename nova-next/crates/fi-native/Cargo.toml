@@ -1,6 +1,6 @@
 [package]
 name = "fi-native"
-version = "3.6.53"
+version = "3.6.54"
 edition = "2021"
 publish = false
 # the exe's icon and version
