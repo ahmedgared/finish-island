@@ -4003,7 +4003,7 @@ mod tests {
         unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED); }
         let text = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/ref/out/tabs.txt"));
         let rows: Vec<Vec<f32>> = text.lines().map(|l| l.split(' ').map(|v| v.parse().unwrap()).collect()).collect();
-        let kit = Kit::new(1.25).unwrap();
+        let Some(kit) = kit_or_skip(1.25) else { return };
         let facts = Facts { tab: 1, ..Default::default() };
         let t = Instant::now();
         let mut m = Moves::new();

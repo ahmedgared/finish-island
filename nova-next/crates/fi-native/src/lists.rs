@@ -253,6 +253,7 @@ mod tests {
     #[test]
     fn notes_and_clips_are_kept() {
         let dir = std::env::temp_dir().join(format!("notchy-lists-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
         let _ = std::fs::create_dir_all(&dir);
         std::fs::write(dir.join(NOTES), r#"[{"text":"old","at":1}]"#).unwrap();
         let open = || Lists::load(Store::new(dir.clone()), Store::new(dir.join("none")));

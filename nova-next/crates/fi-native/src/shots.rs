@@ -453,8 +453,8 @@ mod tests {
         unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED); }
         const K: f32 = 1.25;
         const DOWN: usize = 50;
-        let kit = Kit::new(K).unwrap();
-        let s = Surface::new(&kit, (WIN_W * K) as i32, (WIN_H * K) as i32, K).unwrap();
+        let Some(kit) = kit_or_skip(K) else { return };
+        let Some(s) = surface_or_skip(&kit, (WIN_W * K) as i32, (WIN_H * K) as i32, K) else { return };
         let glass = blur::glass(&[90u8; 213 * 120 * 4], 213, 120);
         for tab in 0..crate::scene::TABS {
             let (looks, f) = (tab_looks(tab), Facts { tab, ..Default::default() });
@@ -483,8 +483,8 @@ mod tests {
         unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED); }
         const K: f32 = 2.0;
         const NOW: f64 = 1.8e12;
-        let kit = Kit::new(K).unwrap();
-        let s = Surface::new(&kit, (WIN_W * K) as i32, (WIN_H * K) as i32, K).unwrap();
+        let Some(kit) = kit_or_skip(K) else { return };
+        let Some(s) = surface_or_skip(&kit, (WIN_W * K) as i32, (WIN_H * K) as i32, K) else { return };
         let glass = blur::glass(&std::fs::read(format!("{dir}/wallpaper.bgra")).unwrap(), 213, 120);
         let art = Art::from_bytes(&kit, &std::fs::read(format!("{dir}/cover.png")).unwrap(), K).unwrap();
         // every tab is there, the Matches one too

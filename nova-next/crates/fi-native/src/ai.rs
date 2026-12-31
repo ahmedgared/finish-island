@@ -116,6 +116,7 @@ mod tests {
     #[test]
     fn follows_the_sessions() {
         let dir = std::env::temp_dir().join(format!("notchy-ai-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let say = |pid: u32, state: &str, at: u32| {
             let f = dir.join(format!("{pid}.json"));

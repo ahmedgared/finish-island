@@ -3820,8 +3820,8 @@ mod tests {
     #[test]
     fn a_song_shows_on_every_closed_look() {
         unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED); }
-        let kit = Kit::new(1.25).unwrap();
-        let s = Surface::new(&kit, (WIN_W * 1.25) as i32, (WIN_H * 1.25) as i32, 1.25).unwrap();
+        let Some(kit) = kit_or_skip(1.25) else { return };
+        let Some(s) = surface_or_skip(&kit, (WIN_W * 1.25) as i32, (WIN_H * 1.25) as i32, 1.25) else { return };
         let fr = Frame { compact: Layer::IN, ..crate::shots::still(COMPACT) };
         for look in ["classic", "eyes", "black", "ring", "cat", "sound", "match", "smoke", "colour"] {
             let f = Facts { face: Face::parse(look), has: true, playing: true, ..Default::default() };
@@ -3834,7 +3834,7 @@ mod tests {
     #[test]
     fn the_clock_has_room_beside_the_pin() {
         unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED); }
-        let kit = Kit::new(1.25).unwrap();
+        let Some(kit) = kit_or_skip(1.25) else { return };
         for tab in 0..TABS {
             let f = Facts { tab, time: "12:44 PM".into(), temp: Some("-17°".into()), matches: Some(Default::default()), inbox: Some(Default::default()), ..Default::default() };
             let p = Places::new(&kit, Rect::new(0.0, 0.0, OPEN.0, OPEN.1), &f, &tab_looks(tab));
@@ -3850,8 +3850,8 @@ mod tests {
         unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED); }
         let code = qr::code("http://192.168.1.23:51234/0123456789abcdef").unwrap();
         for k in [1.0, 1.25, 1.5, 2.0] {
-            let kit = Kit::new(k).unwrap();
-            let s = Surface::new(&kit, (WIN_W * k) as i32, (WIN_H * k) as i32, k).unwrap();
+            let Some(kit) = kit_or_skip(k) else { return };
+            let Some(s) = surface_or_skip(&kit, (WIN_W * k) as i32, (WIN_H * k) as i32, k) else { return };
             let f = Facts { toast: Toast { note: Note::Phone, code: Some(code), ..Default::default() }, ..Default::default() };
             let fr = Frame { toast: Layer::IN, ..crate::shots::still(CODE_CARD) };
             Scene::new().draw(&kit, &s, &fr, &f, &Touch::default()).unwrap();

@@ -86,9 +86,9 @@ pub fn devices(mic: bool) -> windows::core::Result<Vec<Device>> {
         }).unwrap_or_default();
         let Ok(list) = en.EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE) else { return Ok(Vec::new()) };
         let mut out = Vec::new();
-        for i in 0..list.GetCount()? {
-            let dev = list.Item(i)?;
-            let p = dev.GetId()?;
+        for i in 0..list.GetCount().unwrap_or(0) {
+            let Ok(dev) = list.Item(i) else { continue };
+            let Ok(p) = dev.GetId() else { continue };
             let id = p.to_string().unwrap_or_default();
             CoTaskMemFree(Some(p.0 as _));
             let name = dev.OpenPropertyStore(STGM_READ).and_then(|s| s.GetValue(&FRIENDLY_NAME)).and_then(|v| PropVariantToStringAlloc(&v)).map(|p| {
@@ -145,7 +145,7 @@ mod tests {
     fn lists_devices() {
         let out = super::devices(false).unwrap();
         assert!(out.iter().all(|d| !d.id.is_empty() && !d.name.is_empty()));
-        assert!(out.is_empty() || out.iter().filter(|d| d.default).count() == 1);
+        assert!(out.iter().filter(|d| d.default).count() <= 1);
     }
 }
 

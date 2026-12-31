@@ -78,17 +78,18 @@ mod tests {
     use super::*;
     use std::time::Instant;
 
-    fn wait(p: &Playing) -> f32 {
+    fn wait(p: &Playing) -> (bool, f32) {
         let t = Instant::now();
         while !p.over() && t.elapsed().as_secs() < 15 {
             std::thread::sleep(Duration::from_millis(20));
         }
-        t.elapsed().as_secs_f32()
+        (p.over(), t.elapsed().as_secs_f32())
     }
 
     #[test]
     fn plays_to_its_end_and_a_bad_file_ends_at_once() {
-        let dir = std::env::temp_dir().join("notchy-adhan-test");
+        let dir = std::env::temp_dir().join(format!("notchy-adhan-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         // two seconds of silence
         let data = vec![0u8; 8000 * 2 * 2];
@@ -103,17 +104,16 @@ mod tests {
         let (good, bad) = (dir.join("good one.wav"), dir.join("bad.mp3"));
         std::fs::write(&good, wav).unwrap();
         std::fs::write(&bad, b"not a sound").unwrap();
-        let t = wait(&play(&good, true));
-        // a CI runner has no audio device, so the graph can fail at once there; the real
-        // two seconds are only asserted where a device exists (a desktop)
+        let (over, t) = wait(&play(&good, true));
+        // a CI runner has no audio device: the graph can fail at once, or stall without
+        // ever ending; the real two seconds are only asserted where a device exists
         if std::env::var_os("CI").is_none() {
-            assert!((1.9..10.0).contains(&t), "{t}");
-        } else {
-            assert!(t <= 15.0, "{t}");
+            assert!(over && (1.9..10.0).contains(&t), "{over} {t}");
         }
-        let bound = if std::env::var_os("CI").is_none() { 10.0 } else { 15.0 };
-        assert!(wait(&play(&bad, true)) <= bound);
-        assert!(wait(&play(&dir.join("none.mp3"), true)) <= bound);
+        for f in [&bad, &dir.join("none.mp3")] {
+            let (over, t) = wait(&play(f, true));
+            assert!(std::env::var_os("CI").is_some() || (over && t <= 10.0), "{over} {t}");
+        }
         let _ = std::fs::remove_dir_all(dir);
     }
 }

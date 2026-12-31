@@ -374,6 +374,7 @@ mod tests {
     #[test]
     fn from_a_phone() {
         let dir = std::env::temp_dir().join(format!("notchy-phone-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
         let (tx, rx) = channel();
         let tx = Mutex::new(tx);
         let s = Server::start([127, 0, 0, 1].into(), dir.clone(), move |n| tx.lock().unwrap().send(n).unwrap()).unwrap();
@@ -393,15 +394,15 @@ mod tests {
         assert!(ask("GET /0000000000000000 HTTP/1.1\r\n\r\n".into(), b"", me).starts_with("HTTP/1.1 404"));
         assert!(rx.try_recv().is_err());
         assert!(ask(format!("GET /{key} HTTP/1.1\r\nHost: x\r\n\r\n"), b"", me).contains("<!doctype html>"));
-        assert!(matches!(rx.recv().unwrap(), News::Joined));
+        assert!(matches!(rx.recv_timeout(Duration::from_secs(10)).unwrap(), News::Joined));
         assert!(ask(format!("GET /{key} HTTP/1.1\r\n\r\n"), b"", [127, 0, 0, 2]).starts_with("HTTP/1.1 403"));
         let post = |what: &str, long: usize| format!("POST /{key}/{what} HTTP/1.1\r\ncontent-length: {long}\r\n\r\n");
         assert!(ask(post("text", 9), "سلام!".as_bytes(), me).starts_with("HTTP/1.1 200"));
-        assert!(matches!(rx.recv().unwrap(), News::Text(t) if t == "سلام!"));
+        assert!(matches!(rx.recv_timeout(Duration::from_secs(10)).unwrap(), News::Text(t) if t == "سلام!"));
         let photo = vec![7u8; 300_000];
         for name in ["a b.jpg", "a b (2).jpg"] {
             assert!(ask(post("file?n=..%2Fa%20b.jpg", photo.len()), &photo, me).starts_with("HTTP/1.1 200"));
-            let News::File(f, long) = rx.recv().unwrap() else { panic!() };
+            let News::File(f, long) = rx.recv_timeout(Duration::from_secs(10)).unwrap() else { panic!() };
             assert_eq!((f.clone(), long, std::fs::read(&f).unwrap() == photo), (dir.join(name), 300_000, true));
         }
         // to the phone: what was chosen, whole, and nothing else
@@ -412,7 +413,7 @@ mod tests {
         assert!(ask(format!("GET /{key}/list HTTP/1.1\r\n\r\n"), b"", me).ends_with("[[\"من عندي 1.txt\",\"5 bytes\"],[\"gone.txt\",\"\"]]"));
         let got = ask(format!("GET /{key}/get/0 HTTP/1.1\r\n\r\n"), b"", me);
         assert!(got.ends_with("\r\n\r\nhello") && got.contains("attachment; filename*=UTF-8''%D9%85%D9%86%20"), "{got}");
-        assert!(matches!(rx.recv().unwrap(), News::Took));
+        assert!(matches!(rx.recv_timeout(Duration::from_secs(10)).unwrap(), News::Took));
         for bad in ["get/1", "get/2", "get/-1", "get/..%2Fa%20b.jpg", "get/"] {
             assert!(ask(format!("GET /{key}/{bad} HTTP/1.1\r\n\r\n"), b"", me).starts_with("HTTP/1.1 404"), "{bad}");
         }

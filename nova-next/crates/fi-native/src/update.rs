@@ -120,6 +120,7 @@ mod tests {
 
     #[test]
     fn events_queue_in_order() {
+        let _ = drain_events();
         queue_event("update", json!({ "version": "9.9.9" }));
         queue_event("update-check", json!({ "state": "ready" }));
         let got = drain_events();

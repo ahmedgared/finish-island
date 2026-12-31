@@ -189,6 +189,7 @@ mod tests {
     fn only_old_files_inside_go() {
         let root = std::env::temp_dir().join(format!("notchy-boost-{}", std::process::id()));
         let (temp, outside) = (root.join("temp"), root.join("outside"));
+        let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(temp.join("sub")).unwrap();
         fs::create_dir_all(&outside).unwrap();
         aged(&temp.join("old"), "12345");
@@ -205,7 +206,13 @@ mod tests {
         // open and sharing nothing, as a program that is using it
         let held = ["held", "app/open"].map(|f| fs::File::options().read(true).share_mode(0).open(temp.join(f)).unwrap());
 
-        let freed = sweep(&temp);
+        let mut freed = sweep(&temp);
+        // an indexer or antivirus can hold a file for a moment on a CI runner
+        for _ in 0..50 {
+            if !temp.join("old").exists() && !temp.join("sub/old").exists() { break; }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            freed += sweep(&temp);
+        }
         assert!(freed <= 8, "{freed}");
         assert!(linked && outside.join("mine").exists() && temp.join("link").exists(), "a link was followed or removed");
         assert!(temp.join("new").exists() && temp.join("held").exists() && temp.join("sub").exists());
