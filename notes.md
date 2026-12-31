@@ -1,4 +1,4 @@
-## 3.6.59 — نسخة مستقرة / stable
+## 3.6.60 — نسخة مستقرة / stable
 
 **صور الثيمات اتظبطت على مقاس الجزيرة.** زي ما قلت: بعض الثيمات صورها ما كانتش بتظهر، واللي بتظهر ما كانتش مناسبة. السبب كان حاجتين: صورة كريستيانو كانت بتتقص من نصها وتتغطى بتدرج غامق تقيل، فالكبسولة المقفولة كانت شريحة غامقة مفيهاش حد، والمفتوحة باين منها التيشيرت بس. والثيمات المدفوعة اللي فيها صورة لاعب (كريستيانو وميسي) صورتها WebP، وويندوز ما بيفكش WebP إلا بحزمة اختيارية مش عند كل الناس، فالصورة ما كانتش بتظهر أصلاً. دلوقتي: الصورة الكاملة بتتظبط على وش صاحبها (الكبسولة المقفولة والمضغوطة والمفتوحة ومعاينة المعرض كلهم بيورّوك الشخص)، والتعتيم فوقها خف عشان الصورة تبان والنص يفضل مقروء، وصورة اللاعب الشفافة بتقف كاملة على جنب الجزيرة زي بطاقة المعاينة بالظبط، وفك WebP بقى جوه البرنامج نفسه مش محتاج حاجة من ويندوز. أي ثيم مستورده بصورة هيتظبط بنفس الطريقة.
 
@@ -6,7 +6,7 @@
 
 ---
 
-## 3.6.59 — stable
+## 3.6.60 — stable
 
 **Theme pictures are fitted to the island now.** As you said, some themes' images did not show and the ones that did were not suitable. Two causes: Cristiano's photo was centre-cropped and buried under a heavy dark gradient, so the closed capsule was a dark slice with nobody in it and the open card showed mostly shirt; and the paid player themes (Cristiano, Messi) carry WebP figures, which Windows only decodes with an optional codec pack, so the picture never appeared at all. Now a full photo is framed on its subject — closed capsule, compact, open card and the gallery preview all show the person — the veil over it is thinned so the picture shows while the words stay readable, a transparent player figure stands whole at the island's side exactly as its preview card places it, and WebP is decoded inside the app itself. An imported theme with a picture is fitted the same way.
 

@@ -2303,10 +2303,12 @@ impl Scene {
                         let aspect = px.w as f32 / px.h.max(1) as f32;
                         if *figure {
                             t.surface(s, shape, fr.r, r)?;
-                            s.image_in(b, theme::photo_figure(shape, aspect), shape, fr.r)?;
+                            // fitted to the visible island (r), not shape: shape reaches 60px
+                            // past the screen edge, and fitting to it hid the face up there
+                            s.image_in(b, theme::photo_figure(r, aspect), shape, fr.r)?;
                             veiled = true; // the background is already down
                         } else {
-                            s.image_in(b, theme::photo_cover(shape, aspect, t.photo_at()), shape, fr.r)?;
+                            s.image_in(b, theme::photo_cover(r, aspect, t.photo_at()), shape, fr.r)?;
                             t.veil(s, shape, fr.r, r)?;
                             veiled = true;
                         }
