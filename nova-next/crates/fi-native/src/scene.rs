@@ -5,7 +5,7 @@
 use windows::{core::Result, Win32::{Foundation::RECT, Graphics::Direct2D::ID2D1Bitmap}};
 use windows_numerics::{Matrix3x2, Vector2};
 
-use crate::{ai, fx::{self, Fx}, closed, closed::{Face, Mood}, inbox, theme, blur, card, card::Card, paint::*, lists::{self, Kind}, matches::{self, Stage}, names, prayer, qr, radio_tab, sound, system, timer::{self, Phase}};
+use crate::{ai, apps_tab, fx::{self, Fx}, closed, closed::{Face, Mood}, inbox, theme, blur, card, card::Card, paint::*, lists::{self, Kind}, matches::{self, Stage}, names, prayer, qr, radio_tab, sound, system, timer::{self, Phase}};
 
 pub const WIN_W: f32 = 640.0;
 pub const WIN_H: f32 = 360.0;
@@ -112,17 +112,20 @@ const CROSS: &[&str] = &["M18 6 6 18M6 6l12 12"];
 // the prayer card's moon: a 90 px circle less the same circle 14 px up and to the left (104 px box)
 const CRESCENT: &[&str] = &["M19.1633 4.8367A10.3846 10.3846 0 1 1 4.8367 19.1633A10.3846 10.3846 0 0 0 19.1633 4.8367Z"];
 const S: Option<f32> = Some(1.9);
-pub const TABS: usize = 10;
-pub const TAB_NAMES: [&str; TABS] = ["الوسائط", "الصلاة", "المؤقت", "الصوت", "النظام", "ملاحظات", "الحافظة", "الماتشات", "التنبيهات", "راديو"];
+pub const TABS: usize = 11;
+pub const TAB_NAMES: [&str; TABS] = ["الوسائط", "الصلاة", "المؤقت", "الصوت", "النظام", "ملاحظات", "الحافظة", "الماتشات", "التنبيهات", "راديو", "التطبيقات"];
 /// The Matches tab: second in the row, once the matches are known.
 pub const MATCHES: usize = 7;
 /// Other apps' notifications: last in the row, unless Settings has it off.
 pub const ALERTS: usize = 8;
 /// The Qur'an radio: beside Prayer in the row, always there.
 pub const RADIO: usize = 9;
+/// The pinned apps: beside the radio in the row.
+pub const APPS: usize = 10;
 /// How many station rows the Radio tab shows at once.
 pub const RADIO_ROWS: usize = 5;
-const ROW: [usize; TABS] = [0, MATCHES, 1, RADIO, 2, 3, 4, 5, 6, ALERTS];
+const ROW: [usize; TABS] = [0, MATCHES, 1, RADIO, APPS, 2, 3, 4, 5, 6, ALERTS];
+const APPS_ICON: &[&str] = &["M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"];
 const RADIO_ICON: &[&str] = &["M4.9 19.1a10 10 0 0 1 0-14.2M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M19.1 4.9a10 10 0 0 1 0 14.2", "M12 12h.01"];
 /// A tab's name: one that is closing is smaller at once.
 pub fn tab_font(open: bool) -> Font {
@@ -307,6 +310,8 @@ pub struct Facts {
     pub tab: usize,
     /// the Qur'an radio: its stations, the chosen one, and whether it plays
     pub radio: radio_tab::View,
+    /// the pinned apps and their picker
+    pub apps: apps_tab::View,
     /// None: the times are not known yet
     pub prayer: Option<prayer::View>,
     pub alerts: bool,
@@ -521,7 +526,7 @@ impl Default for Touch {
         Self { hover: [0.0; TARGETS], press: [0.0; TARGETS] }
     }
 }
-pub const TARGETS: usize = 101;
+pub const TARGETS: usize = 140;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Target {
     Tab(usize), // 0 Media .. 6 Clipboard, 7 Matches
@@ -583,6 +588,14 @@ pub enum Target {
     /// the Radio tab's play/stop button, and its volume line
     RadioPlay,
     RadioVol,
+    /// «عرض الإذاعات»: the stations beside the island
+    RadioOpen,
+    /// a pinned app tile, the add and edit buttons, a picker row, its search line
+    AppTile(usize),
+    AppsAdd,
+    AppsEdit,
+    AppsPick(usize),
+    AppsSearch,
 }
 impl Target {
     pub fn index(self) -> usize {
@@ -590,6 +603,7 @@ impl Target {
             Target::Tab(MATCHES) => 75,
             Target::Tab(ALERTS) => 93,
             Target::Tab(RADIO) => 86,
+            Target::Tab(APPS) => 137,
             Target::Tab(i) => i,
             Target::Settings => 7,
             Target::PopOut => 8,
@@ -637,6 +651,12 @@ impl Target {
             Target::Radio(i) => 94 + i % RADIO_ROWS,
             Target::RadioPlay => 99,
             Target::RadioVol => 100,
+            Target::RadioOpen => 101,
+            Target::AppTile(i) => 113 + i % apps_tab::SHOWN,
+            Target::AppsAdd => 125,
+            Target::AppsEdit => 126,
+            Target::AppsPick(i) => 127 + i % apps_tab::PICK_ROWS,
+            Target::AppsSearch => 135,
         }
     }
 }
@@ -1161,6 +1181,9 @@ impl Places {
         if f.tab == RADIO {
             return radio_hit(self.art.x, &f.radio, x, y);
         }
+        if f.tab == APPS {
+            return apps_hit(self.art.x, &f.apps, x, y);
+        }
         if f.tab >= 5 {
             return lists_hit(kit, self.art.x, f.tab == 6, &f.lists, x, y);
         }
@@ -1184,14 +1207,14 @@ impl Places {
 fn tab_pad(f: &Facts) -> f32 {
     // ten tabs now (the radio among them): they stand closer so the clock keeps its room
     match tabs_shown(f) {
-        TABS => 2.0,
+        11 | 10 => 2.0,
         9 => 4.0,
         8 => 6.0,
         _ => 9.0,
     }
 }
 fn tabs_shown(f: &Facts) -> usize {
-    TABS - f.matches.is_none() as usize - f.inbox.is_none() as usize
+    ROW.into_iter().filter(|i| !f.hidden[*i] && (f.matches.is_some() || *i != MATCHES) && (f.inbox.is_some() || *i != ALERTS)).count()
 }
 
 pub const PRESETS: [u32; 4] = [1, 5, 10, 25];
@@ -1337,7 +1360,11 @@ fn radio_play(x0: f32) -> Rect {
 }
 /// left, middle, width of the volume line
 fn radio_vol(x0: f32) -> (f32, f32, f32) {
-    (x0 + 88.0, 80.0, 110.0)
+    (x0 + 88.0, 80.0, 84.0)
+}
+/// «عرض الإذاعات»: opens the stations beside the island (3.6.56).
+fn radio_open(x0: f32) -> Rect {
+    Rect::new(x0 + 196.0, 65.0, 104.0, 30.0)
 }
 fn radio_row(x0: f32, i: usize) -> Rect {
     Rect::new(x0, RADIO_TOP + i as f32 * RADIO_ROW_H, 468.0, RADIO_ROW_H)
@@ -1354,6 +1381,9 @@ fn radio_hit(x0: f32, v: &radio_tab::View, x: f32, y: f32) -> Option<Target> {
     if radio_play(x0).has(x, y) {
         return Some(Target::RadioPlay);
     }
+    if radio_open(x0).has(x, y) {
+        return Some(Target::RadioOpen);
+    }
     let (vx, vy, vw) = radio_vol(x0);
     if Rect::new(vx, vy - 9.0, vw, 18.0).has(x, y) {
         return Some(Target::RadioVol);
@@ -1361,6 +1391,36 @@ fn radio_hit(x0: f32, v: &radio_tab::View, x: f32, y: f32) -> Option<Target> {
     (0..RADIO_ROWS)
         .find(|i| radio_row(x0, *i).has(x, y) && matches!(v.rows.get(v.at + i), Some(radio_tab::Row::Station(_))))
         .map(|i| Target::Radio(v.at + i))
+}
+
+/// The Apps tab's places, from its left edge: buttons on top, a 6 x 2 grid under them,
+/// and the add-picker over the whole tab when it is open.
+fn apps_add(x0: f32) -> Rect { Rect::new(x0, 54.0, 92.0, 28.0) }
+fn apps_edit(x0: f32) -> Rect { Rect::new(x0 + 100.0, 54.0, 72.0, 28.0) }
+fn app_tile(x0: f32, i: usize) -> Rect {
+    Rect::new(x0 + (i % 6) as f32 * 79.0, 90.0 + (i / 6) as f32 * 78.0, 74.0, 74.0)
+}
+fn apps_search(x0: f32) -> Rect { Rect::new(x0 + 12.0, 66.0, 444.0, 30.0) }
+fn apps_pick_row(x0: f32, i: usize) -> Rect {
+    Rect::new(x0 + 8.0, 104.0 + i as f32 * 20.0, 452.0, 20.0)
+}
+fn apps_hit(x0: f32, v: &apps_tab::View, x: f32, y: f32) -> Option<Target> {
+    if v.picker {
+        if apps_search(x0).has(x, y) {
+            return Some(Target::AppsSearch);
+        }
+        let n = v.filtered().len();
+        return (0..apps_tab::PICK_ROWS)
+            .find(|i| v.at + i < n && apps_pick_row(x0, *i).has(x, y))
+            .map(|i| Target::AppsPick(v.at + i));
+    }
+    if apps_add(x0).has(x, y) {
+        return Some(Target::AppsAdd);
+    }
+    if apps_edit(x0).has(x, y) {
+        return Some(Target::AppsEdit);
+    }
+    (0..v.pinned.len().min(apps_tab::SHOWN)).find(|i| app_tile(x0, *i).has(x, y)).map(Target::AppTile)
 }
 /// Claude's state: its word, the mark's colour and the word's.
 fn ai_look(v: ai::View) -> (&'static str, Rgba, Rgba) {
@@ -2808,7 +2868,7 @@ impl Scene {
             s.shadow(kit, th, 11.0, false, Shadow { y: 2.0, blur: 8.0, spread: 0.0, color: black(0.25) })?;
             s.fill(th, 11.0, white(0.92))?;
         }
-        for (i, icon) in [NOTE, MOON, CLOCK, SPEAKER, PULSE, PAGE, CLIP, BALL, BELL, RADIO_ICON].into_iter().enumerate().filter(|(i, _)| p.tabs[*i].w > 0.0) {
+        for (i, icon) in [NOTE, MOON, CLOCK, SPEAKER, PULSE, PAGE, CLIP, BALL, BELL, RADIO_ICON, APPS_ICON].into_iter().enumerate().filter(|(i, _)| p.tabs[*i].w > 0.0) {
             let b = p.tabs[i];
             let l = fr.tabs[i];
             let c = SOFT.mix(WHITE, t.hover[Target::Tab(i).index()] * (1.0 - l.ink)).mix(INK, l.ink);
@@ -2894,6 +2954,9 @@ impl Scene {
         }
         if f.tab == RADIO {
             return self.radio(kit, s, r, &f.radio, t);
+        }
+        if f.tab == APPS {
+            return self.apps_tab(kit, s, r, &f.apps, t);
         }
         if f.tab >= 5 {
             return self.lists(kit, s, r, f.tab == 6, &f.lists, t);
@@ -3018,9 +3081,16 @@ impl Scene {
         let (vx, vy, vw) = radio_vol(left);
         s.icon(kit, if v.volume <= 0.0 { SPEAKER_MUTE } else if v.volume < 0.5 { SPEAKER_LOW } else { SPEAKER }, Rect::new(vx - 24.0, vy - 8.0, 16.0, 16.0), S, SOFT)?;
         slider(kit, s, (vx, vy, vw), v.volume, t.hover[Target::RadioVol.index()])?;
+        // «عرض الإذاعات»: the stations in a panel beside the island, not a far window
+        let ob = radio_open(left);
+        let oh = t.hover[Target::RadioOpen.index()];
+        s.fill(s.snap_rect(ob), 15.0, MINT.alpha(0.16 + 0.14 * oh))?;
+        s.ring(kit, ob, 15.0, ob.inset(1.0), 14.0, MINT.alpha(0.45))?;
+        let of = font(12.5, 700);
+        self.to_right(kit, s, "عرض الإذاعات", of, ob.x + (ob.w + kit.measure("عرض الإذاعات", of)) / 2.0, ob.y + (ob.h - kit.line(of)) / 2.0, 0.0, WHITE)?;
         // the station and where it stands, from the right
         let name_f = font(15.0, 600);
-        let room = right - 14.0 - (vx + vw + 16.0);
+        let room = right - 14.0 - (left + 312.0);
         if let Some(st) = v.station() {
             let name = kit.cut(&st.name, name_f, room, 1);
             self.to_right(kit, s, &name, name_f, right - 14.0, 62.0, 0.0, WHITE)?;
@@ -3069,6 +3139,97 @@ impl Scene {
         s.pop_box();
         let over = (v.rows.len() as f32 - RADIO_ROWS as f32) * RADIO_ROW_H;
         scrollbar(s, Rect::new(left, RADIO_TOP, 8.0, RADIO_ROWS as f32 * RADIO_ROW_H), over.max(0.0), v.at as f32 * RADIO_ROW_H)
+    }
+
+
+    /// One app's icon, decoded once; a letter in a mint box when it has none.
+    fn app_icon(&mut self, kit: &Kit, s: &Surface, a: &apps_tab::App, b: Rect) -> Result<()> {
+        if !self.apps.contains_key(&a.id) && !a.icon.is_empty() {
+            let raw = a.icon.split(',').nth(1).unwrap_or_default();
+            let px = kit.decode_square(&crate::song::unbase64(raw), 72).unwrap_or_default();
+            self.apps.insert(a.id.clone(), px);
+        }
+        match self.apps.get(&a.id).filter(|p| !p.px.is_empty()) {
+            Some(p) => s.image_rounded(&s.bitmap(p)?, s.snap_rect(b), b.w * 0.24),
+            None => {
+                s.fill(s.snap_rect(b), b.w * 0.24, MINT.alpha(0.18))?;
+                let f = font(b.w * 0.44, 700);
+                let letter: String = a.name.chars().take(1).collect();
+                self.to_right(kit, s, &letter, f, b.x + (b.w + kit.measure(&letter, f)) / 2.0, b.y + (b.h - kit.line(f)) / 2.0, 0.0, MINT)
+            }
+        }
+    }
+
+    /// The pinned apps: press to open or bring forward, right-press for a fresh one,
+    /// «إضافة» picks from everything installed, «تعديل» puts a cross on every tile.
+    fn apps_tab(&mut self, kit: &Kit, s: &Surface, r: Rect, v: &apps_tab::View, t: &Touch) -> Result<()> {
+        let (left, right) = (r.x + 16.0, r.x + r.w - 16.0);
+        if v.picker {
+            let all = Rect::new(left, 54.0, right - left, 190.0);
+            s.shadow(kit, all, 16.0, false, Shadow { y: 10.0, blur: 26.0, spread: 0.0, color: black(0.35) })?;
+            s.fill(s.snap_rect(all), 16.0, theme::tone().unwrap_or(Rgba(24.0, 28.0, 30.0, 0.985)))?;
+            s.ring(kit, all, 16.0, all.inset(1.0), 15.0, white(0.12))?;
+            let box_ = apps_search(left);
+            s.fill(s.snap_rect(box_), 10.0, white(0.08))?;
+            let (said, c) = if v.query.is_empty() { ("ابحث عن تطبيق…", DIM) } else { (v.query.as_str(), WHITE) };
+            let f = font(13.0, 500);
+            self.to_right(kit, s, said, f, box_.x + box_.w - 12.0, box_.y + (box_.h - kit.line(f)) / 2.0, 0.0, c)?;
+            let rows = v.filtered();
+            if rows.is_empty() {
+                let f = font(12.5, 500);
+                self.to_right(kit, s, if v.ready { "مفيش تطبيق بالاسم ده" } else { "لسه بنجمع تطبيقاتك…" }, f, left + (right - left + kit.measure("مفيش تطبيق بالاسم ده", f)) / 2.0, 150.0, 0.0, DIM)?;
+            }
+            for i in 0..apps_tab::PICK_ROWS {
+                let Some(a) = rows.get(v.at + i) else { break };
+                let b = apps_pick_row(left, i);
+                let hover = t.hover[Target::AppsPick(v.at + i).index()];
+                if hover > 0.0 {
+                    s.fill(s.snap_rect(b), 7.0, FILL_1.alpha(hover))?;
+                }
+                self.app_icon(kit, s, a, Rect::new(b.x + 4.0, b.y + 2.0, 16.0, 16.0))?;
+                let f = font(12.5, 500);
+                let name = kit.cut(&a.name, f, 380.0, 1);
+                s.text(kit, &name, f, b.x + 28.0, b.y + (20.0 - kit.line(f)) / 2.0, 0.0, 380.0, false, WHITE)?;
+                let mark = if v.is_pinned(&a.id) { "✓ مثبت" } else { "+ ثبّت" };
+                self.to_right(kit, s, mark, font(11.5, 600), b.x + b.w - 10.0, b.y + (20.0 - kit.line(font(11.5, 600))) / 2.0, 0.0, if v.is_pinned(&a.id) { MINT } else { SOFT })?;
+            }
+            let over = (rows.len() as f32 - apps_tab::PICK_ROWS as f32) * 20.0;
+            return scrollbar(s, Rect::new(left + 2.0, 104.0, 8.0, apps_tab::PICK_ROWS as f32 * 20.0), over.max(0.0), v.at as f32 * 20.0);
+        }
+        // the two buttons, and what a press does
+        for (b, label, target) in [(apps_add(left), "+ إضافة تطبيق", Target::AppsAdd), (apps_edit(left), if v.editing { "تم" } else { "تعديل" }, Target::AppsEdit)] {
+            let h = t.hover[target.index()];
+            s.fill(s.snap_rect(b), 14.0, MINT.alpha(if target == Target::AppsEdit && v.editing { 0.30 } else { 0.14 + 0.12 * h }))?;
+            let f = font(12.5, 700);
+            self.to_right(kit, s, label, f, b.x + (b.w + kit.measure(label, f)) / 2.0, b.y + (b.h - kit.line(f)) / 2.0, 0.0, WHITE)?;
+        }
+        let hint = font(11.5, 500);
+        self.to_right(kit, s, "دوس على التطبيق يفتح أو ييجي قدامك", hint, right, 54.0 + (28.0 - kit.line(hint)) / 2.0, 0.0, DIM)?;
+        if v.pinned.is_empty() {
+            let f = font(13.0, 500);
+            let said = if v.ready { "مفيش تطبيقات مثبتة — دوس «إضافة تطبيق»" } else { "لسه بنجمع تطبيقاتك…" };
+            return self.to_right(kit, s, said, f, left + (right - left + kit.measure(said, f)) / 2.0, 150.0, 0.0, DIM);
+        }
+        for (i, a) in v.pinned.iter().take(apps_tab::SHOWN).enumerate() {
+            let b = app_tile(left, i);
+            let h = t.hover[Target::AppTile(i).index()];
+            if h > 0.0 {
+                s.fill(s.snap_rect(b), 16.0, FILL_1.alpha(h))?;
+            }
+            self.app_icon(kit, s, a, Rect::new(b.x + 19.0, b.y + 6.0, 36.0, 36.0))?;
+            if v.is_running(&a.id) {
+                s.fill(Rect::new(b.x + b.w / 2.0 - 2.5, b.y + 46.0, 5.0, 5.0), 2.5, MINT)?;
+            }
+            let f = font(11.5, 500);
+            let name = kit.cut(&a.name, f, b.w - 6.0, 1);
+            self.to_right(kit, s, &name, f, b.x + (b.w + kit.measure(&name, f)) / 2.0, b.y + 54.0, 0.0, SOFT)?;
+            if v.editing {
+                let x = Rect::new(b.x + b.w - 20.0, b.y + 2.0, 18.0, 18.0);
+                s.fill(s.snap_rect(x), 9.0, RED.alpha(0.9))?;
+                s.icon(kit, CROSS, x.inset(4.5), S, white(0.95))?;
+            }
+        }
+        Ok(())
     }
 
     fn prayer(&self, kit: &Kit, s: &Surface, r: Rect, p: &Places, f: &Facts) -> Result<()> {
@@ -3763,7 +3924,7 @@ impl Scene {
     fn from_phone(&self, kit: &Kit, s: &Surface, r: Rect, t: &Toast) -> Result<()> {
         if let Some(code) = &t.code {
             let b = s.snap_rect(Rect::new(r.x + 16.0, r.y + 13.0, 118.0, 118.0));
-            s.fill(b, 13.0, Rgba(254.0, 254.0, 254.0, 1.0))?; // QR stays white under every theme
+            s.fill(b, 13.0, Rgba(255.0, 255.0, 254.0, 1.0))?; // QR stays white under every theme
             // whole pixels a square, so a camera sees sharp ones
             let cell = (b.w * s.k / (qr::N + 7) as f32).floor() / s.k;
             let edge = ((b.w - cell * qr::N as f32) / 2.0 * s.k).round() / s.k;
@@ -4065,7 +4226,7 @@ mod tests {
             let size = shape.size(0);
             let r = Rect::new((WIN_W - size.0) / 2.0, 0.0, size.0, size.1);
             let p = Places::new(&kit, r, &f, &tab_looks(0));
-            for i in [0, 1, RADIO] {
+            for i in [0, 1, RADIO, APPS] {
                 let b = p.tabs[i];
                 assert!(b.w > 0.0 && b.x >= r.x - 1.0 && b.x + b.w <= r.x + r.w + 1.0 && b.y + b.h <= r.h + 1.0, "{shape:?} tab {i}: {b:?} in {r:?}");
                 let (cx, cy) = b.center();
@@ -4080,4 +4241,57 @@ mod tests {
     fn times() {
         assert_eq!((fmt(83.9), fmt(3723.0), fmt(-1.0)), ("1:23".into(), "1:02:03".into(), "0:00".into()));
     }
+}
+
+/// The station picker beside the island (3.6.56): «عرض الإذاعات» opens it right next to
+/// the capsule, in the theme's own colours, all 59 stations in their sections.
+pub const PICK_W: f32 = 300.0;
+pub const PICK_ROWS: usize = 11;
+pub const PICK_H: f32 = 52.0 + PICK_ROWS as f32 * RADIO_ROW_H + 12.0;
+
+pub fn picker_row(i: usize) -> Rect {
+    Rect::new(10.0, 52.0 + i as f32 * RADIO_ROW_H, PICK_W - 20.0, RADIO_ROW_H)
+}
+
+pub fn draw_station_picker(kit: &Kit, s: &Surface, v: &radio_tab::View, at: usize, hover: Option<usize>) -> Result<()> {
+    let all = Rect::new(0.0, 0.0, PICK_W, PICK_H);
+    s.begin();
+    s.shadow(kit, all.inset(6.0), 20.0, false, Shadow { y: 8.0, blur: 24.0, spread: 0.0, color: black(0.4) })?;
+    s.fill(s.snap_rect(all.inset(6.0)), 20.0, theme::tone().unwrap_or(Rgba(22.0, 28.0, 27.0, 0.99)))?;
+    s.ring(kit, all.inset(6.0), 20.0, all.inset(7.0), 19.0, white(0.14))?;
+    let title = font(15.0, 700);
+    let right = PICK_W - 24.0;
+    s.text(kit, "الإذاعات", title, right - kit.measure("الإذاعات", title), 16.0, 0.0, 200.0, false, WHITE)?;
+    let sub = font(11.5, 500);
+    let said = format!("{} محطة", v.stations.len());
+    s.text(kit, &said, sub, 24.0, 19.0, 0.0, 120.0, false, DIM)?;
+    for i in 0..PICK_ROWS {
+        let Some(row) = v.rows.get(at + i) else { break };
+        let b = picker_row(i);
+        match row {
+            radio_tab::Row::Head(g) => {
+                let f = font(11.5, 700);
+                s.text(kit, g, f, right - kit.measure(g, f), b.y + (RADIO_ROW_H - kit.line(f)) / 2.0, 0.0, 240.0, false, GOLD.alpha(0.9))?;
+            }
+            radio_tab::Row::Station(n) => {
+                let st = &v.stations[*n];
+                let picked = *n == v.picked;
+                let playing = v.playing == Some(*n) && v.error.is_none();
+                if picked || hover == Some(at + i) {
+                    s.fill(s.snap_rect(b), 9.0, if picked { MINT.alpha(0.18) } else { FILL_1 })?;
+                }
+                if playing {
+                    s.fill(Rect::new(24.0, b.y + RADIO_ROW_H / 2.0 - 3.0, 6.0, 6.0), 3.0, MINT)?;
+                } else if picked {
+                    s.fill(Rect::new(24.0, b.y + RADIO_ROW_H / 2.0 - 3.0, 6.0, 6.0), 3.0, MINT.alpha(0.55))?;
+                }
+                let f = font(13.5, if picked { 700 } else { 500 });
+                let name = kit.cut(&st.name, f, 220.0, 1);
+                s.text(kit, &name, f, right - kit.measure(&name, f), b.y + (RADIO_ROW_H - kit.line(f)) / 2.0, 0.0, 220.0, false, if playing { MINT } else if picked { WHITE } else { SOFT })?;
+            }
+        }
+    }
+    let over = (v.rows.len() as f32 - PICK_ROWS as f32) * RADIO_ROW_H;
+    scrollbar(s, Rect::new(12.0, 52.0, 8.0, PICK_ROWS as f32 * RADIO_ROW_H), over.max(0.0), at as f32 * RADIO_ROW_H)?;
+    s.end()
 }

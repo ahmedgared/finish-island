@@ -626,3 +626,96 @@ mod tests {
         }
     }
 }
+
+/// (3.6.55) Theme pictures without the page's references: a synthetic backdrop and
+/// placeholder art, each sampled theme closed and open, plus the Radio tab with its
+/// «عرض الإذاعات» button, the picker panel, and the Apps tab. Sample data only.
+pub fn theme_shots(out: &str) -> Result<()> {
+    std::fs::create_dir_all(out)?;
+    let kit = Kit::new(K)?;
+    let s = Surface::new(&kit, (WIN_W * K) as i32, (WIN_H * K) as i32, K)?;
+    // a calm desktop-ish gradient behind the glass
+    let mut glass = vec![0u8; 640 * 360 * 4];
+    for y in 0..360usize {
+        for x in 0..640usize {
+            let i = (y * 640 + x) * 4;
+            glass[i] = (40 + x * 60 / 640) as u8;
+            glass[i + 1] = (70 + y * 50 / 360) as u8;
+            glass[i + 2] = 90;
+            glass[i + 3] = 255;
+        }
+    }
+    let art = Art::placeholder(&kit, "Blinding LightsChrome", K)?;
+    let song = Facts { time: "9:41 PM".into(), temp: Some("17°".into()), has: true, title: "Blinding Lights".into(), artist: "The Weeknd".into(), playing: true, pos: 83.0, dur: 200.0, vol: 0.4, alerts: true, ..Default::default() };
+    let none = Facts { has: false, playing: false, ..song.clone() };
+    let prayer = Facts { tab: 1, prayer: Some(day("العصر", "2:13:00", "اليوم 2:43 PM", 3)), ..none.clone() };
+    for name in ["matcha", "papyrus", "hibiscus", "royal", "madar", "liquid", "electric", "nody"] {
+        crate::theme::set(name);
+        let states: Vec<(&str, Frame, Facts)> = vec![
+            ("closed", Frame { info: Layer::IN, ..still(IDLE) }, none.clone()),
+            ("open", opened(1.0), song.clone()),
+            ("prayer", Frame { tabs: tab_looks(1), ..opened(0.0) }, prayer.clone()),
+        ];
+        for (what, fr, f) in states {
+            let mut scene = Scene::new();
+            scene.set_glass(Some(glass.clone()));
+            scene.set_art(art.clone());
+            if let Some(kind) = crate::theme::now().and_then(|t| t.live).filter(|_| fr.open == Layer::IN) {
+                scene.stage(kind, K, fr.pose, crate::fx::Now { t: 5.04, hit: 0.75, loud: 0.6, age: 9.0, media: f.tab == 0, open: true, lower: Places::lower(&kit, &f) });
+            }
+            s.at.set((0, 0));
+            scene.draw(&kit, &s, &fr, &f, &Touch::default())?;
+            kit.write_png(&format!("{out}/theme-{name}-{what}.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
+        }
+    }
+    // the Radio tab, its picker, and the Apps tab, in a light and a dark theme
+    let stations: Vec<crate::radio_tab::Station> = [
+        ("إذاعة القرآن الكريم من القاهرة", "إذاعات القرآن الكريم"),
+        ("إذاعة القرآن الكريم من مكة", "إذاعات القرآن الكريم"),
+        ("صلاح البدير", "القرّاء والشيوخ"),
+        ("مشاري راشد العفاسي", "القرّاء والشيوخ"),
+        ("أذكار الصباح", "الأذكار والدعاء"),
+    ]
+    .iter()
+    .enumerate()
+    .map(|(i, (name, group))| crate::radio_tab::Station { id: format!("s{i}"), name: name.to_string(), url: String::new(), group: group.to_string() })
+    .collect();
+    let mut rows = Vec::new();
+    for (i, st) in stations.iter().enumerate() {
+        if i == 0 || stations[i - 1].group != st.group {
+            rows.push(crate::radio_tab::Row::Head(st.group.clone()));
+        }
+        rows.push(crate::radio_tab::Row::Station(i));
+    }
+    let radio = crate::radio_tab::View { stations, rows, at: 0, picked: 2, playing: Some(2), connecting: false, error: None, volume: 0.7, enabled: true, pause_at_prayer: false };
+    let apps = crate::apps_tab::View {
+        pinned: ["WhatsApp", "Telegram", "Google Chrome", "Visual Studio Code", "Spotify", "File Explorer", "Calculator", "Notepad"]
+            .iter()
+            .enumerate()
+            .map(|(i, name)| crate::apps_tab::App { id: format!("a{i}"), name: name.to_string(), icon: String::new() })
+            .collect(),
+        running: vec!["a0".into(), "a2".into()],
+        ready: true,
+        ..Default::default()
+    };
+    for name in ["matcha", "madar"] {
+        crate::theme::set(name);
+        for (what, f) in [
+            ("radio", Facts { tab: RADIO, radio: radio.clone(), ..none.clone() }),
+            ("apps", Facts { tab: APPS, apps: apps.clone(), ..none.clone() }),
+        ] {
+            let fr = Frame { tabs: tab_looks(f.tab), ..opened(0.0) };
+            let mut scene = Scene::new();
+            scene.set_glass(Some(glass.clone()));
+            scene.set_art(art.clone());
+            s.at.set((0, 0));
+            scene.draw(&kit, &s, &fr, &f, &Touch::default())?;
+            kit.write_png(&format!("{out}/theme-{name}-{what}.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
+        }
+        let ps = Surface::new(&kit, (PICK_W * K) as i32, (PICK_H * K) as i32, K)?;
+        draw_station_picker(&kit, &ps, &radio, 0, Some(3))?;
+        kit.write_png(&format!("{out}/theme-{name}-picker.png"), &Pixels { w: ps.w as usize, h: ps.h as usize, px: ps.pixels().to_vec() })?;
+    }
+    crate::theme::set("liquid");
+    Ok(())
+}

@@ -6,7 +6,11 @@
 
 **ثيمات كانت مستخبية أو واقعة.** مدار (الثيم الافتراضي) مكانش له تعريف تقراه الجزيرة فكان بيقع على زجاج Liquid؛ بقى له تعريف حقيقي. وزجاج الجزيرة نفسه والثيمات المتحركة الستة (كهربائي، كروم، الثقب الأسود، نيون متحرك، توهجات، كرات ضوئية) بقوا في معرض المظاهر. والثيم المستورد أو المدفوع بقى بيطبق على الجزيرة فعلاً بدل ما يقع على Liquid من غير ما يقول.
 
-**بصراحة لسه:** صورة CR7 اللي جوه ثيمه مش بتترسم في الجزيرة (ألوانه بتتطبق)، ونوافذ الراديو والمهام المنفصلة لسه بهويتها الغامقة الثابتة، وتبويبات التطبيقات والرف والتنزيلات والبلوتوث والأخبار لسه جاية.
+**قسم التطبيقات رجع في الكبسولة.** تبويب «التطبيقات» جنب الراديو: تطبيقاتك المثبتة بأيقوناتها (نفس اللي كانت في النسخة القديمة)، نقطة تحت اللي شغال، دوسة تفتحه أو تجيبه قدامك، ودوسة يمين تفتح نسخة جديدة. «إضافة تطبيق» بيفتح كل اللي متثبت عندك مع بحث، و«تعديل» يشيل من المثبتة. ومفتاح إظهاره في الإعدادات بقى شغال.
+
+**زر «عرض الإذاعات» في الراديو.** دوس عليه يفتح لوحة صغيرة جنب الكبسولة على طول فيها الـ59 محطة بأقسامها، المحطة الحالية متعلمة، دوسة على أي محطة تشغلها وتحفظها وتقفل اللوحة. Esc أو دوسة بره تقفلها من غير ما تغير حاجة.
+
+**بصراحة لسه:** صورة CR7 اللي جوه ثيمه مش بتترسم في الجزيرة (ألوانه بتتطبق)، ونوافذ الراديو والمهام المنفصلة لسه بهويتها الغامقة الثابتة، وتبويبات الرف والتنزيلات والبلوتوث والأخبار لسه جاية.
 
 ---
 
@@ -18,7 +22,11 @@
 
 **Hidden or fallen-back themes fixed.** Madar (the default) had no definition the island could read and fell back to Liquid glass; it has a real one now. The island's own Liquid glass and the six animated themes (Electric, Chrome, Blackhole, Neon Flow, Flares, Balls) are in the Looks gallery. Imported and paid themes now actually apply to the island instead of silently falling back to Liquid.
 
-**Still honestly:** the CR7 photo inside its theme is not drawn on the island (its colours apply), the separate Radio/Tasks windows keep their fixed dark identity, and Apps/Shelf/Downloads/Bluetooth/News tabs are still coming.
+**The Apps section is back in the capsule.** An «التطبيقات» tab beside Radio: your pinned apps with their icons (the same pins the old version had), a dot under the ones running, a press opens or brings forward, a right-press starts a fresh one. "Add app" lists everything installed with search; "Edit" unpins. Its Settings visibility switch works now.
+
+**A «عرض الإذاعات» (show stations) button in Radio.** It opens a small panel right beside the capsule with all 59 stations in their sections, the current one marked; pressing a station plays it, saves it, and closes the panel. Esc or a press outside closes it unchanged.
+
+**Still honestly:** the CR7 photo inside its theme is not drawn on the island (its colours apply), the separate Radio/Tasks windows keep their fixed dark identity, and Shelf/Downloads/Bluetooth/News tabs are still coming.
 
 ---
 

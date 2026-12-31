@@ -213,7 +213,7 @@ impl Apps {
         if !fresh && nova_sys::appwin::focus(&Self::clean(id), &Self::clean(&Self::exe_of(&a))) == "focused" {
             return;
         }
-        let _ = std::process::Command::new("explorer.exe").arg(format!("shell:AppsFolder\\{id}")).spawn();
+        nova_sys::apps::launch(id);
     }
 
     /// (3.6.0) One app's open windows, each with a picture of itself: what the dock's preview popup

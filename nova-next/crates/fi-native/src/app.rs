@@ -21,7 +21,7 @@ use windows::{
     },
 };
 
-use crate::{ai, call, closed::Face, fx, game, inbox, theme, banners, blur, settings, card, card::Card, grab, lists::{self, Key, Lists}, matches::{self, Matches}, mini, motion::*, names, paint::*, phone, prayer, prayer::Prayer, radio_tab, record::{self, Take}, scene::*, startup, sound::{self, Ask, Told}, song, song::Song, system, timer::{self, Done, Timer}, tray::{self, Pick}};
+use crate::{ai, call, picker, closed::Face, fx, game, inbox, theme, banners, blur, settings, card, card::Card, grab, lists::{self, Key, Lists}, matches::{self, Matches}, mini, motion::*, names, paint::*, phone, prayer, prayer::Prayer, radio_tab, record::{self, Take}, scene::*, startup, sound::{self, Ask, Told}, song, song::Song, system, timer::{self, Done, Timer}, tray::{self, Pick}};
 
 mod alerts;
 mod from_phone;
@@ -439,6 +439,7 @@ fn apply_tab_switches(facts: &mut Facts, f: &Features) {
     facts.hidden[1] = !f.bool("tabPrayer");
     facts.hidden[2] = !f.bool("tabTimer");
     facts.hidden[4] = !f.bool("tabSystem");
+    facts.hidden[APPS] = !f.bool("tabApps");
     facts.hide_clock = !f.bool("slideClock");
     if facts.hidden[facts.tab] {
         facts.tab = (0..TABS).find(|i| !facts.hidden[*i]).unwrap_or(0);
@@ -675,6 +676,10 @@ struct App {
     weather: std::sync::Arc<System>,
     /// Finish Island's plugins: the Qur'an radio's stations and its saved choice
     plugins: std::sync::Arc<nova_services::plugins::Plugins>,
+    /// the pinned apps' catalog and pins (apps.json, as the page left them)
+    apps: std::sync::Arc<nova_services::apps::Apps>,
+    /// «عرض الإذاعات»: the stations beside the island
+    picker: Option<picker::Picker>,
     /// whether the microphone and the camera are watched for the dots
     dots: std::sync::Arc<std::sync::atomic::AtomicBool>,
     peek_until: Option<Instant>,
@@ -998,6 +1003,10 @@ pub fn run(trial: Trial) -> Result<()> {
         let weather = System::new(ctx.clone());
         // the plugins as they stand in dynamic-nova: the radio's stations and saved choice
         let plugins = nova_services::plugins::Plugins::new(ctx.clone());
+        let apps = nova_services::apps::Apps::new(ctx.clone());
+        if !trial.hidden {
+            apps.init();
+        }
         if !trial.hidden {
             Network::new(ctx.clone()).start();
             weather.start_weather();
@@ -1026,7 +1035,7 @@ pub fn run(trial: Trial) -> Result<()> {
             song: Song::default(), song_at: now, play_lock: None, facts, vol_until: now, vol_known: false, lines: Vec::new(), seek: None, down: None, over: None,
             mode: Mode::Idle, shrinking: false, active: false, hover: false, out_at: None, pinned: false, screened: false, aside: false, inside: None, pace: Pace::default(), lit_last: Vec::new(), lit_only: false, look: now, closing: false, far: true, line: false, line_off: None, browser: None, full: true, covered: true, recording: false, take: None, phone: None, front: 0, shown: false,
             days: timer::load(&dir), timer: Timer::default(), alarm: None, shaken: None, party: None, ai: ai::Ai::new(), ai_view: None, ai_rings: false, game: (0, None),
-            dir, features, prayer: None, looked: now_ms() - 60e3, toast_until: None, adhan: None, cal_url: String::new(), calendar: None, meetings: Meetings::default(), matches: known, zone: nova_prayer::icu::default_zone(), times_file: None, act: None, note_h: 0.0, heard: Heard::default(), focused: false, held_back: 0, count: Default::default(), news: false, notes: None, ctx, weather, plugins, dots, peek_until: None, bag: Vec::new(), remind_at: 0.0, card: None, card_h: 140.0, card_cursor: (0.0, 0.0), counted: now, copied_until: None, oops_until: None, popping: false, away: false, press: None, touch: false, swipe: None, roll: Roll(0, now), rest: None, vol_shown: None, grab: (0.0, 0.0), leave: false,
+            dir, features, prayer: None, looked: now_ms() - 60e3, toast_until: None, adhan: None, cal_url: String::new(), calendar: None, meetings: Meetings::default(), matches: known, zone: nova_prayer::icu::default_zone(), times_file: None, act: None, note_h: 0.0, heard: Heard::default(), focused: false, held_back: 0, count: Default::default(), news: false, notes: None, ctx, weather, plugins, apps, picker: None, dots, peek_until: None, bag: Vec::new(), remind_at: 0.0, card: None, card_h: 140.0, card_cursor: (0.0, 0.0), counted: now, copied_until: None, oops_until: None, popping: false, away: false, press: None, touch: false, swipe: None, roll: Roll(0, now), rest: None, vol_shown: None, grab: (0.0, 0.0), leave: false,
             glass_asked: false, glass_at: None, front_glass: Vec::new(), next_glass: Vec::new(), fade: 0,
             start: now, dirty: true, moved: false, update: None, update_at: now + first_look, ask_at: now, updating: false, install_now: false, boost_until: None, under: None, fx: Moving { t: 3.0, age: 0.0, rate: 0.0, beat: fx::Beat::default(), at: now }, over_fx: None, fx_first: None, lifting: None, drawn_bar: (0, 0), drawn_at: now, reach: RECT::default(), layout: HKL::default(), failed: 0,
         };
@@ -1860,6 +1869,21 @@ impl App {
 
     /// A key while a note is written.
     fn key(&mut self, now: Instant, vk: VIRTUAL_KEY) {
+        if self.facts.tab == APPS && self.facts.apps.picker {
+            match vk {
+                VK_BACK => {
+                    self.facts.apps.query.pop();
+                    self.facts.apps.at = 0;
+                }
+                VK_ESCAPE | VK_RETURN => {
+                    self.facts.apps.picker = false;
+                    self.type_here(now, false);
+                }
+                _ => return,
+            }
+            self.dirty = true;
+            return;
+        }
         let held = |k: VIRTUAL_KEY| unsafe { GetKeyState(k.0 as i32) } < 0;
         let (ctrl, shift) = (held(VK_CONTROL) && !held(VK_MENU), held(VK_SHIFT));
         let form = self.facts.tab == 2;
@@ -2665,6 +2689,9 @@ impl App {
                 if self.down != Some(Target::FormMonth) {
                     self.close_month();
                 }
+                if self.down != Some(Target::RadioOpen) {
+                    self.picker = None;
+                }
                 if let Some(t @ (Target::Write | Target::FormName)) = self.down {
                     self.type_here(now, true);
                     self.facts.timer.form.go(0);
@@ -2806,7 +2833,10 @@ impl App {
                 } else if unit >= 32 && unit != 127 {
                     let text = String::from_utf16_lossy(&[std::mem::take(&mut self.half), unit][if unit >> 10 == 0x37 { 0 } else { 1 }..]);
                     let form = &mut self.facts.timer.form;
-                    if self.facts.tab != 2 {
+                    if self.facts.tab == APPS && self.facts.apps.picker {
+                        self.facts.apps.query.push_str(&text);
+                        self.facts.apps.at = 0;
+                    } else if self.facts.tab != 2 {
                         self.facts.lists.write.insert(&text, NOTE_LENGTH);
                     } else if form.at == 0 {
                         form.name.insert(&text, DAY_LENGTH);
@@ -2823,6 +2853,11 @@ impl App {
                 if let Some(next) = next.filter(|_| self.can_swipe()) {
                     self.skip(now, next);
                 }
+            }
+            WM_MOUSEWHEEL if self.active && self.mode == Mode::Open && self.facts.tab == APPS && self.facts.apps.picker => {
+                let v = &mut self.facts.apps;
+                v.at = if (m.wParam.0 >> 16) as i16 > 0 { v.at.saturating_sub(2) } else { (v.at + 2).min(v.last()) };
+                self.dirty = true;
             }
             WM_MOUSEWHEEL if self.active && self.mode == Mode::Open && self.facts.tab == RADIO => {
                 let v = &mut self.facts.radio;
@@ -2842,7 +2877,13 @@ impl App {
                     self.show_volume(now);
                 }
             }
-            WM_RBUTTONUP => self.menu(),
+            WM_RBUTTONUP => {
+                let (x, y) = at();
+                match self.hit(x, y) {
+                    Some(Target::AppTile(i)) if self.facts.tab == APPS => self.press_app(now, i, true),
+                    _ => self.menu(),
+                }
+            }
             WM_HOTKEY if m.wParam.0 == 4 => self.record(now),
             WM_HOTKEY if m.wParam.0 == 3 => self.ask(Ask::Mic),
             WM_HOTKEY if m.wParam.0 == 2 => {
@@ -2855,6 +2896,19 @@ impl App {
                 self.warm(MOVE_MS);
             }
             settings::TELL if m.wParam.0 == 0 => self.settle(now),
+            picker::CHOSEN => {
+                self.picker = None;
+                if let Some(radio_tab::Row::Station(n)) = self.facts.radio.rows.get(m.wParam.0).cloned() {
+                    // choosing is playing and saving, even the station already on
+                    if self.facts.radio.playing != Some(n) || self.facts.radio.error.is_some() {
+                        self.radio_press(now, Some(n));
+                    } else {
+                        self.facts.radio.picked = n;
+                        self.dirty = true;
+                    }
+                }
+            }
+            picker::CLOSED => self.picker = None,
             settings::TELL if m.wParam.0 == 2 || m.wParam.0 == 3 => self.away = m.wParam.0 == 3,
             settings::TELL if m.wParam.0 == 4 => self.go_home(),
             settings::TELL if m.wParam.0 == 7 => self.show_widgets(),
@@ -3334,6 +3388,30 @@ impl App {
                 }
             }
             Target::RadioPlay => self.radio_press(now, None),
+            Target::RadioOpen => self.open_picker(now),
+            Target::AppTile(i) => self.press_app(now, i, false),
+            Target::AppsAdd => {
+                self.facts.apps.picker = true;
+                self.facts.apps.at = 0;
+                self.dirty = true;
+                self.refresh_apps();
+                self.type_here(now, true);
+            }
+            Target::AppsEdit => {
+                self.facts.apps.editing = !self.facts.apps.editing;
+                self.dirty = true;
+            }
+            Target::AppsSearch => self.type_here(now, true),
+            Target::AppsPick(i) => {
+                if let Some(a) = self.facts.apps.filtered().get(i).map(|a| (*a).clone()) {
+                    if self.facts.apps.is_pinned(&a.id) {
+                        self.apps.remove(&a.id);
+                    } else {
+                        self.apps.add(&a.id);
+                    }
+                    self.refresh_apps();
+                }
+            }
             Target::Settings => self.open_settings(),
             Target::PopOut => self.pop_out(now),
             _ => {}
@@ -3374,6 +3452,68 @@ impl App {
         (v.playing, v.connecting, v.error, self.dirty) = (None, false, None, true);
     }
 
+
+    /// «عرض الإذاعات»: the stations beside the island, anchored to its open shape.
+    fn open_picker(&mut self, _now: Instant) {
+        if self.picker.take().is_some() {
+            return;
+        }
+        if self.trial.hidden {
+            self.sent.push("picker".into());
+            return;
+        }
+        let (w, h, _) = self.facts.shape.size(self.facts.tab);
+        let k = self.place.k;
+        let at = self.s.at.get();
+        let (x0, y0) = (self.spot().x() + at.0, self.spot().y() + at.1);
+        let island = RECT {
+            left: x0 + ((WIN_W - w) / 2.0 * k) as i32,
+            top: y0,
+            right: x0 + ((WIN_W + w) / 2.0 * k) as i32,
+            bottom: y0 + (h * k) as i32,
+        };
+        let work = RECT {
+            left: self.place.left,
+            top: self.place.top + (self.place.work.0 * k) as i32,
+            right: self.place.left + self.place.width,
+            bottom: self.place.top + (self.place.work.1 * k) as i32,
+        };
+        self.picker = picker::Picker::open(self.hwnd, island, work, k, self.facts.radio.clone());
+    }
+
+    /// The pinned apps, the catalog and who is running, off the UI thread: icon
+    /// extraction for a whole catalog is not a frame's work.
+    fn refresh_apps(&mut self) {
+        if self.trial.hidden {
+            return;
+        }
+        let (apps, tx) = (self.apps.clone(), self.tx.clone());
+        std::thread::spawn(move || {
+            let pinned = apps.list();
+            let catalog = apps.all();
+            let running = apps.running();
+            let _ = tx.send(Event::Service("apps".into(), json!({ "pinned": pinned, "catalog": catalog, "running": running })));
+        });
+    }
+
+    /// A tile pressed: bring its window forward or start it; fresh always starts one.
+    /// In edit mode the press takes the pin off instead.
+    fn press_app(&mut self, _now: Instant, i: usize, fresh: bool) {
+        let Some(a) = self.facts.apps.pinned.get(i).cloned() else { return };
+        if self.facts.apps.editing && !fresh {
+            self.apps.remove(&a.id);
+            self.refresh_apps();
+            return;
+        }
+        if self.trial.hidden {
+            self.sent.push(format!("app {} fresh={fresh}", a.id));
+            return;
+        }
+        let apps = self.apps.clone();
+        std::thread::spawn(move || apps.launch(&a.id, fresh));
+        (self.pinned, self.hover) = (false, false);
+    }
+
     /// Where the player stands, once a second: connecting, playing, or why it failed.
     fn radio_look(&mut self) {
         if self.trial.hidden || self.facts.radio.playing.is_none() {
@@ -3403,8 +3543,12 @@ impl App {
                 self.type_here(now, false);
             }
             self.month = None;
+            self.picker = None;
             if tab == RADIO {
                 self.facts.radio.show_picked();
+            }
+            if tab == APPS {
+                self.refresh_apps();
             }
             self.m.tab(now, tab);
             self.sound_at = now - LOOK_EVERY;
@@ -3485,7 +3629,7 @@ impl App {
             Mode::Toast
         } else if !held && self.card.is_some() {
             Mode::Card
-        } else if self.hover || self.pinned || (kept && !goal) || self.month.is_some() {
+        } else if self.hover || self.pinned || (kept && !goal) || self.month.is_some() || self.picker.is_some() {
             Mode::Open
         } else if toast {
             Mode::Toast
@@ -3518,6 +3662,7 @@ impl App {
                 self.facts.lists.missed_open = false;
                 self.facts.timer.form.open = false;
                 self.month = None;
+                self.picker = None;
                 self.type_here(now, false);
             }
             if next == Mode::Open {

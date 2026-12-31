@@ -241,6 +241,12 @@ impl App {
             // the place was found, or found better
             "prayer" => self.load_prayer(),
             "calendar" => self.meetings = Meetings::new(v, &mut self.meetings),
+            "apps" => {
+                self.facts.apps.set_pinned(&v["pinned"]);
+                self.facts.apps.set_catalog(&v["catalog"]);
+                self.facts.apps.set_running(&v["running"]);
+                self.dirty = true;
+            }
             "mini" => {
                 self.popping = false;
                 if *v == true {

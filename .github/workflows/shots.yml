@@ -1,0 +1,40 @@
+name: theme-shots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    name: Theme pictures
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: nova-next
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: nova-next
+
+      - name: Build the app
+        run: cargo build --release -p fi-native
+
+      - name: Draw the themes
+        shell: pwsh
+        run: .\target\release\nova-island.exe --theme-shots theme-shots
+
+      - name: Keep the pictures
+        uses: actions/upload-artifact@v4
+        with:
+          name: theme-shots
+          path: nova-next/theme-shots/*.png
+          if-no-files-found: error

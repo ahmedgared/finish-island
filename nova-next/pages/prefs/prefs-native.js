@@ -1,7 +1,7 @@
 // (3.6.53) Settings must not lie to the island: controls whose native feature is not
 // built yet are disabled with the reason, instead of silently doing nothing.
 (() => {
-  const DEAD = ['tabApps', 'tabShelf', 'glassFreeze', 'batterySaver', 'noAnimations',
+  const DEAD = ['tabShelf', 'glassFreeze', 'batterySaver', 'noAnimations',
     'mediaTitle', 'novaPrayer', 'novaFocus', 'celebrate', 'morningBrief', 'welcomeBack',
     'wellbeing', 'water', 'dlToasts', 'hadithCard', 'quranTracker'];
   const note = () => document.documentElement.lang === 'ar'
