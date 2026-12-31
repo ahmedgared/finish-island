@@ -14,11 +14,11 @@ if (-not $Target) { $Target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR
 $target = $Target
 $env:CARGO_TARGET_DIR = $target
 
-$version = (Select-String -Path "$next\crates\nova-app\Cargo.toml" -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+$version = (Select-String -Path "$next\crates\fi-native\Cargo.toml" -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
 Write-Host "Finish Island $version"
 
 Push-Location $next
-cargo build --release -p nova-app
+cargo build --release -p fi-native
 if ($LASTEXITCODE) { throw 'cargo build failed' }
 Pop-Location
 

@@ -90,6 +90,7 @@
 [data-theme="glass"] {
   --th-glass: 1;
   --th-bg: rgba(16, 20, 28, .26);
+  --th-solid: linear-gradient(180deg, #232936, #171b24);
   --th-line: rgba(255, 255, 255, .40); --th-line-w: 1px;
   --th-text: #fff;
   --th-soft: rgba(255, 255, 255, .80);

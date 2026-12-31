@@ -15,3 +15,7 @@ panic = "unwind"
 # build by the installer scripts): Partner Center's crash stacks were bare offsets without one
 strip = false
 debug = "line-tables-only"
+
+# (3.6.52) the native notch's pixel loops (glass, shadows, wave) run on the CPU: speed over size
+[profile.release.package.fi-native]
+opt-level = 3

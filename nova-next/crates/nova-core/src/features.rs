@@ -37,6 +37,10 @@ pub fn defaults() -> Map<String, Value> {
         ("hudBrightness", json!(true)),
         ("battery", json!(true)),
         ("prayerAlerts", json!(true)),
+        // (3.6.52) the native notch's own (Notchy): a newer version asked about once a day, and
+        // what Claude Code is doing on the closed notch
+        ("updateCheck", json!(true)),
+        ("aiStatus", json!(true)),
         ("asrHanafi", json!(false)), // Asr by the Hanafi shadow rule
         ("adhanSound", json!(false)), // (1.8.7) the adhan plays with the prayer alert (off until turned on)
         ("hijriAdjust", json!(0)),   // days added to the Hijri date (local moon sighting)
@@ -84,6 +88,14 @@ pub fn defaults() -> Map<String, Value> {
         ("batterySaverAt", json!(20)), // percent
         ("news", json!(false)),        // (3.3.15) off: the cards came from the upstream repository
         ("theme", json!("madar")),     // the island's look (themes.css; 1.8.7: Madar for new users)
+        // (3.6.52) the native notch's own (Notchy): the closed notch's look, whether it wears the
+        // theme too (off: black under all of them), a song on it, a team's short name's look, and
+        // finding the city from the internet address
+        ("closedLook", json!("classic")),
+        ("closedTheme", json!(false)),
+        ("closedSong", json!("full")),
+        ("teamName", json!("slash")),
+        ("autoLocation", json!(true)),
         // (3.3.26) a theme the user imported from a file: its id, and the css it holds
         ("userTheme", json!("")),
         // (3.3.26) the accounts session: the token the service issued, and its address
@@ -141,6 +153,10 @@ pub fn defaults() -> Map<String, Value> {
         ("privacyDots", json!(true)),
         // other apps' notifications on the island (1.8; they hold messages, so off until asked)
         ("appNotify", json!(false)),
+        // (3.6.52) the native notch's own (Notchy): how many are new on the closed notch, and
+        // the tab that lists them
+        ("notifyCount", json!(true)),
+        ("notifyTab", json!(true)),
         // Apps tab: apps with a window open come first (1.8)
         ("appsRunningFirst", json!(true)),
         // companion
@@ -161,6 +177,7 @@ pub fn defaults() -> Map<String, Value> {
         ("meetings", json!(true)),
         // reminders: dhikr, du'a, Qur'an
         ("reminders", json!(true)),
+        ("remindAyah", json!(true)), // (3.6.52) the native notch's ayah reminder, beside dhikr and du'a
         ("remindDhikr", json!(true)),
         ("remindDua", json!(true)),
         ("remindEvery", json!(5)), // minutes
@@ -197,13 +214,25 @@ fn range(key: &str) -> Option<(f64, f64)> {
 }
 
 /// Settings that are one of a fixed list.
-pub const THEMES: &[&str] = &["original", "custom", "bakka", "outline", "midnight", "forest", "snow", "cat", "galaxy", "aurora", "ocean", "nody", "lava", "retro", "madar", "graphite", "porcelain", "ink", "ember", "mint", "glass", "nile", "papyrus", "qamar", "turquoise", "onyx", "sand", "hibiscus", "royal", "matcha", "neon", "steel", "lg2222", "lg33", "madina", "fajr", "sahra", "zamrud", "qahwa", "layl", "ward", "cr7", "fi-navy", "fi-ivory", "fi-emerald"];
+/// (3.6.52) "liquid" first: the native notch's own glass look (fi-native theme.rs draws it
+/// itself, and shots.rs takes THEMES[0] for it). The six at the end are its animated themes,
+/// which move with the song (fi-native fx.rs, named by --th-fx in themes.css); Notchy's "neon"
+/// is "fx-neon" here, because "neon" is already this app's black-and-lime theme.
+pub const THEMES: &[&str] = &["liquid", "original", "custom", "bakka", "outline", "midnight", "forest", "snow", "cat", "galaxy", "aurora", "ocean", "nody", "lava", "retro", "madar", "graphite", "porcelain", "ink", "ember", "mint", "glass", "nile", "papyrus", "qamar", "turquoise", "onyx", "sand", "hibiscus", "royal", "matcha", "neon", "steel", "lg2222", "lg33", "madina", "fajr", "sahra", "zamrud", "qahwa", "layl", "ward", "cr7", "fi-navy", "fi-ivory", "fi-emerald", "electric", "chrome", "blackhole", "fx-neon", "flares", "balls"];
+/// (3.6.52) The closed notch's looks (fi-native closed.rs).
+pub const CLOSED_LOOKS: &[&str] = &["classic", "eyes", "black", "ring", "cat", "sound", "match", "smoke", "colour"];
+/// (3.6.52) A song on the closed notch: over all of it, a small wave at its end, or only its cover.
+pub const CLOSED_SONGS: &[&str] = &["full", "small", "none"];
+/// (3.6.52) The looks of a team's short name (fi-native names.rs).
+pub const TEAM_NAMES: &[&str] = &["slash", "neon", "block", "liquid", "coin", "scarf"];
+/// (3.6.52) Themes that move with the song (fi-native fx.rs).
+pub const LIVE_THEMES: &[&str] = &["electric", "chrome", "blackhole", "fx-neon", "flares", "balls"];
 /// (3.0) The prayer calculation methods Settings offers; "auto" follows the country.
 pub const PRAYER_METHODS: &[&str] = &["auto", "EGYPT", "MAKKAH", "MWL", "KARACHI", "ISNA", "TURKEY", "DUBAI"];
 /// (3.0) The Hijri calendars Settings offers.
 pub const HIJRI_CALENDARS: &[&str] = &["islamic-umalqura", "islamic-civil"];
 /// Themes without glass: no screen capture behind them.
-pub const SOLID_THEMES: &[&str] = &["bakka", "midnight", "forest", "cat", "galaxy", "aurora", "ocean", "nody", "lava", "retro", "madar", "graphite", "porcelain", "ink", "ember", "mint", "nile", "papyrus", "turquoise", "onyx", "sand", "hibiscus", "royal", "matcha", "neon", "steel", "madina", "fajr", "sahra", "zamrud", "qahwa", "layl", "ward", "cr7", "fi-navy", "fi-ivory", "fi-emerald"];
+pub const SOLID_THEMES: &[&str] = &["bakka", "midnight", "forest", "cat", "galaxy", "aurora", "ocean", "nody", "lava", "retro", "madar", "graphite", "porcelain", "ink", "ember", "mint", "nile", "papyrus", "turquoise", "onyx", "sand", "hibiscus", "royal", "matcha", "neon", "steel", "madina", "fajr", "sahra", "zamrud", "qahwa", "layl", "ward", "cr7", "fi-navy", "fi-ivory", "fi-emerald", "electric", "chrome", "blackhole", "fx-neon", "flares", "balls"];
 
 /// (3.3.80) the features Pro actually sells. A switch here is kept as the user set it, but it is
 /// only honoured while the account is entitled: `get()` hands out the default for it otherwise, so
@@ -270,6 +299,18 @@ pub fn pick(obj: &Value, defaults: &Map<String, Value>) -> Map<String, Value> {
             }
         } else if k == "theme" {
             if v.as_str().is_some_and(|s| THEMES.contains(&s)) {
+                out.insert(k.clone(), v.clone());
+            }
+        } else if k == "closedLook" {
+            if v.as_str().is_some_and(|s| CLOSED_LOOKS.contains(&s)) {
+                out.insert(k.clone(), v.clone());
+            }
+        } else if k == "closedSong" {
+            if v.as_str().is_some_and(|s| CLOSED_SONGS.contains(&s)) {
+                out.insert(k.clone(), v.clone());
+            }
+        } else if k == "teamName" {
+            if v.as_str().is_some_and(|s| TEAM_NAMES.contains(&s)) {
                 out.insert(k.clone(), v.clone());
             }
         } else if k == "prefsLang" {

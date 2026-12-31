@@ -130,3 +130,78 @@
   --th-radius: 5px;
   --th-prev: #0b0f0c;
 }
+
+/* (3.6.52) the native notch's glass and its animated themes, adapted from Notchy (GPL-3.0).
+   The island is drawn natively now; theme.rs reads these same --th-* variables, and --th-fx
+   names the moving decoration fx.rs paints with the song. */
+[data-theme="liquid"] {
+  --th-glass: 1;
+  --th-tint: rgba(255, 255, 255, .08); --th-tint-strong: rgba(16, 18, 30, .52);
+  --th-line: rgba(255, 255, 255, .30); --th-line-w: 1px;
+  --th-text: #fff; --th-soft: rgba(255, 255, 255, .72); --th-hi: #7ef0c8;
+  --th-solid: linear-gradient(180deg, #2c3537, #1b2022);
+  --th-prev: #1d2326;
+}
+[data-theme="electric"] {
+  --th-fx: electric; --th-glow: #4a7dff; --th-play: #eaf6ff; --th-play-ink: #0a1330;
+  --th-bg: linear-gradient(180deg, #0b0a24, #1a0f4a);
+  --th-line: rgba(255, 255, 255, .14); --th-line-w: 1px;
+  --th-text: #ffffff; --th-soft: rgba(255, 255, 255, .78); --th-hi: #7fd4ff;
+  --th-prev: #0b0a24;
+}
+[data-theme="chrome"] {
+  --th-fx: chrome; --th-glow: #c38bff; --th-play: #ffffff; --th-play-ink: #17131f;
+  --th-bg: linear-gradient(180deg, #57407a, #2a2350);
+  --th-line: rgba(255, 255, 255, .14); --th-line-w: 1px;
+  --th-text: #ffffff; --th-soft: rgba(255, 255, 255, .78); --th-hi: #ffffff;
+  --th-prev: #2a2350;
+}
+[data-theme="blackhole"] {
+  --th-fx: blackhole; --th-glow: #ff7a2e; --th-play: #000000; --th-play-ink: #ffe2bd;
+  --th-bg: linear-gradient(180deg, #050308, #1c0a14);
+  --th-line: rgba(255, 255, 255, .14); --th-line-w: 1px;
+  --th-text: #ffffff; --th-soft: rgba(255, 255, 255, .78); --th-hi: #ffb566;
+  --th-prev: #050308;
+}
+[data-theme="fx-neon"] {
+  --th-fx: neon; --th-glow: #ff2fa8; --th-play: #ff4dbd; --th-play-ink: #ffffff;
+  --th-bg: linear-gradient(180deg, #0b0720, #3a0a36);
+  --th-line: rgba(255, 255, 255, .14); --th-line-w: 1px;
+  --th-text: #ffffff; --th-soft: rgba(255, 255, 255, .78); --th-hi: #ff5cc8;
+  --th-prev: #0b0720;
+}
+[data-theme="flares"] {
+  --th-fx: flares; --th-glow: #d2306a; --th-play: #ffd75e; --th-play-ink: #2a0a1c;
+  --th-bg: linear-gradient(180deg, #2a0818, #0a1a52);
+  --th-line: rgba(255, 255, 255, .14); --th-line-w: 1px;
+  --th-text: #ffffff; --th-soft: rgba(255, 255, 255, .78); --th-hi: #ffd75e;
+  --th-prev: #2a0818;
+}
+[data-theme="balls"] {
+  --th-fx: balls; --th-glow: #d64bb0; --th-play: #ffffff; --th-play-ink: #2a1038;
+  --th-bg: linear-gradient(180deg, #12062a, #2c0f4a);
+  --th-line: rgba(255, 255, 255, .14); --th-line-w: 1px;
+  --th-text: #ffffff; --th-soft: rgba(255, 255, 255, .78); --th-hi: #ffc46b;
+  --th-prev: #12062a;
+}
+
+/* (3.6.52) the three appearances as native-readable theme blocks (they were page styles) */
+[data-theme="fi-navy"] {
+  --th-bg: linear-gradient(180deg, #10182e, #0a0f1f);
+  --th-line: rgba(246, 216, 138, .35); --th-line-w: 1px;
+  --th-text: #f6ecd0; --th-soft: rgba(246, 236, 208, .72); --th-hi: #f6d88a;
+  --th-prev: #10182e;
+}
+[data-theme="fi-ivory"] {
+  --th-light: 1;
+  --th-bg: linear-gradient(180deg, #fffdf8, #f1ece1);
+  --th-line: rgba(95, 127, 87, .30); --th-line-w: 1px;
+  --th-text: #2e2a26; --th-soft: rgba(46, 42, 38, .68); --th-hi: #5f7f57;
+  --th-prev: #f1ece1;
+}
+[data-theme="fi-emerald"] {
+  --th-bg: linear-gradient(180deg, #0a1510, #07100c);
+  --th-line: rgba(95, 242, 192, .30); --th-line-w: 1px;
+  --th-text: #ecfdf3; --th-soft: rgba(220, 252, 231, .72); --th-hi: #5ff2c0;
+  --th-prev: #07100c;
+}

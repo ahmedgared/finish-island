@@ -20,6 +20,24 @@ pub fn read() -> Option<Vec<Note>> {
     Some(list.into_iter().filter_map(|n| note(&n)).collect())
 }
 
+/// (3.6.52) When Windows last wrote its notifications down: a read is worth its seconds only
+/// after that. Only the file's time is looked at. (Notchy)
+pub fn written() -> Option<std::time::SystemTime> {
+    let dir = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")?);
+    std::fs::metadata(dir.join(r"Microsoft\Windows\Notifications\wpndatabase.db-wal")).ok()?.modified().ok()
+}
+
+/// (3.6.52) The ids of every notification in the notification center, and the ones that are not
+/// in `seen` (none the first time); or None when Windows refuses. Only the new ones are opened.
+/// Notchy calls this read(seen); read() above keeps its old meaning for the services that use it.
+pub fn read_new(seen: Option<&std::collections::HashSet<u32>>) -> Option<(std::collections::HashSet<u32>, Vec<Note>)> {
+    let l = UserNotificationListener::Current().ok()?;
+    let list = crate::media::wait(l.GetNotificationsAsync(NotificationKinds::Toast), 15000)?;
+    let all: Vec<_> = list.into_iter().filter_map(|n| Some((n.Id().ok()?, n))).collect();
+    let new = all.iter().filter(|(id, _)| seen.is_some_and(|s| !s.contains(id))).filter_map(|(_, n)| note(n)).collect();
+    Some((all.into_iter().map(|(id, _)| id).collect(), new))
+}
+
 fn note(n: &UserNotification) -> Option<Note> {
     let app = n.AppInfo().and_then(|a| a.DisplayInfo()).and_then(|d| d.DisplayName()).map(|h| h.to_string()).unwrap_or_default();
     let texts: Vec<String> = n

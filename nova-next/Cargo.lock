@@ -142,6 +142,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 
 [[package]]
+name = "fi-native"
+version = "3.6.52"
+dependencies = [
+ "embed-resource",
+ "nova-core",
+ "nova-prayer",
+ "nova-render",
+ "nova-services",
+ "nova-sys",
+ "nova-web",
+ "rodio",
+ "serde_json",
+ "sha2",
+ "webview2-com",
+ "windows",
+ "windows-core",
+ "windows-numerics",
+]
+
+[[package]]
 name = "generic-array"
 version = "0.14.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -187,7 +207,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
 name = "nova-app"
-version = "3.6.48"
+version = "3.6.52"
 dependencies = [
  "embed-resource",
  "nova-assets",
@@ -236,7 +256,7 @@ dependencies = [
 
 [[package]]
 name = "nova-services"
-version = "3.6.48"
+version = "3.6.52"
 dependencies = [
  "nova-core",
  "nova-prayer",

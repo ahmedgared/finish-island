@@ -1,3 +1,23 @@
+## 3.6.52 — نسخة مستقرة / stable
+
+**الجزيرة بقت Native، مش صفحة ويب.** النوتش اللي فوق الشاشة بيترسم دلوقتي بالبرنامج نفسه (Direct2D)، من غير متصفح وراه، فهو أخف وأسرع. الشكل والمميزات منقولة من Notchy (مفتوح المصدر GPL) ومتظبطة على هوية Finish Island والعربي. الإعدادات والمشغّل المصغّر ونوافذ الراديو والمهام لسه نوافذ منفصلة زي ما هي، وإعداداتك وحسابك ومحطتك المحفوظة زي ما هي في نفس المكان.
+
+**تبويبات جديدة:** الماتشات لايف وجدول الترتيب (والدوري المصري موجود)، ملاحظات سريعة، الحافظة مع إرسال واستقبال ملفات بين الموبايل والكمبيوتر بكود QR، التنبيهات على كارت زجاجي ونقطة للّي لسه مشفتهوش، تسجيل الشاشة، وأشكال للنوتش وهو مقفول وثيمات بتتحرك مع الصوت. وتبويب **راديو** جديد جوّه الجزيرة نفسها: الـ59 محطة الإسلامية بأقسامها، تشغيل وإيقاف وصوت، والمحطة المحفوظة بتفضل زي ما هي.
+
+**بصراحة، اللي لسه مرجعش في النسخة دي:** تبويبات التطبيقات والرف والتنزيلات والبلوتوث والأخبار جوّه الجزيرة، وعدّاد الذكر والورد والحديث كلوحات، وأشكال البطاقة التسعة والدوك السفلي. الحسابات والاشتراكات والإضافات والمهام موجودة في الإعدادات ونوافذها زي ما هي. اللي ناقص هييجي في نسخ جاية، ومفيش زرار شكلي: اللي باين بيشتغل.
+
+---
+
+## 3.6.52 — stable
+
+**The island is native now, not a web page.** The notch at the top of the screen is drawn by the app itself (Direct2D) with no browser behind it, so it is lighter and faster. The shape and features are ported from Notchy (open source, GPL) and adapted to Finish Island's identity and Arabic. Settings, the mini player and the radio/tasks windows remain separate windows, and your settings, account and saved station stay exactly where they were.
+
+**New tabs:** live matches and standings (the Egyptian league included), quick notes, clipboard with phone↔PC file transfer by QR code, notifications on a glass card with an unseen dot, screen recording, closed-notch looks and themes that move with the sound. And a new **Radio** tab inside the island itself: the 59 Islamic stations in their sections, play/stop/volume, and your saved station is kept.
+
+**Honestly, what is not back yet in this version:** Apps, Shelf, Downloads, Bluetooth and News tabs inside the island, dhikr/wird/hadith panels, and the nine card shapes and bottom dock. Accounts, subscriptions, plugins and tasks are in Settings and their windows as before. The rest comes in later versions, and there are no decorative buttons: what shows, works.
+
+---
+
 ## 3.6.51 — نسخة مستقرة / stable
 
 **أزرار التشغيل رجعت جوّه الكارت.** في الشكل القديم (276 ارتفاع) الكروم بتاع 3.6.47 كان بياكل مساحة المشغّل، فصف prev/play/next كان بيطلع بره حرف البطاقة السفلي — ده اللي شفته في الجهاز. قصّرت الكروم، والصورة بقت تاخد المساحة اللي فاضلة، فالعنوان وشريط التقدم وأزرار التشغيل كلهم جوّه الكارت، على 100% و125% و150% تكبير. ونفس الحاجة للدوك (m8) عشان ميحصلش تراكب مع الدوك.
