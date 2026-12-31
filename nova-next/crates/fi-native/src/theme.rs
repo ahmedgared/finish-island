@@ -54,8 +54,12 @@ pub struct Theme {
     text: Rgba,
     soft: Rgba,
     /// a photo layer in the sheet (CR7's Cristiano, an imported theme's picture):
-    /// the image bytes, drawn cover-cropped under the bg gradient (3.6.57)
+    /// the image bytes (3.6.57), drawn fitted to the island in scene.rs (3.6.59)
     photo: Option<Vec<u8>>,
+    /// where the picture's subject stands (0..1 across, 0..1 down): --th-img-pos.
+    /// A centre crop of CR7's banner cut his face off the closed capsule and left a
+    /// dark slice; the crop now follows the subject (3.6.59).
+    photo_at: (f32, f32),
     pub hi: Rgba,
     /// the lowest first
     bg: Vec<Coat>,
@@ -202,37 +206,80 @@ pub fn tone() -> Option<Rgba> {
 impl Theme {
     /// The island's surface under everything (without its glass).
     pub fn surface(&self, s: &Surface, shape: Rect, radius: f32, r: Rect) -> windows::core::Result<()> {
-        // with a photo under it, the bg coats are the overlay that keeps text readable
-        lay(if self.glass && self.photo.is_none() { &self.solid } else { &self.bg }, s, shape, radius, r)
+        lay(if self.glass && self.photo.is_none() { &self.solid } else { &self.bg }, s, shape, radius, r, 1.0)
+    }
+    /// The bg coats as a veil over an opaque photo: the same gradient, thinned, so the
+    /// picture actually shows while the words stay readable (3.6.59: at full strength
+    /// CR7 was a dark smudge with a 7 on it).
+    pub fn veil(&self, s: &Surface, shape: Rect, radius: f32, r: Rect) -> windows::core::Result<()> {
+        lay(&self.bg, s, shape, radius, r, 0.62)
     }
     /// The theme's photo, when its sheet carries one.
     pub fn photo(&self) -> Option<&[u8]> {
         self.photo.as_deref()
     }
+    pub fn photo_at(&self) -> (f32, f32) {
+        self.photo_at
+    }
     pub fn deco(&self, s: &Surface, shape: Rect, radius: f32, r: Rect) -> windows::core::Result<()> {
-        lay(&self.deco, s, shape, radius, r)
+        lay(&self.deco, s, shape, radius, r, 1.0)
     }
 }
 
-fn lay(coats: &[Coat], s: &Surface, shape: Rect, radius: f32, r: Rect) -> windows::core::Result<()> {
+fn lay(coats: &[Coat], s: &Surface, shape: Rect, radius: f32, r: Rect, fade: f32) -> windows::core::Result<()> {
+    let thin = |c: Rgba| c.alpha(c.3 * fade);
     for c in coats {
         match c {
-            Coat::Flat(c) => s.fill(shape, radius, *c)?,
-            Coat::Down(stops) => s.linear(shape, radius, r, 180.0, stops)?,
+            Coat::Flat(c) => s.fill(shape, radius, thin(*c))?,
+            Coat::Down(stops) => {
+                let stops: Vec<(f32, Rgba)> = stops.iter().map(|(at, c)| (*at, thin(*c))).collect();
+                s.linear(shape, radius, r, 180.0, &stops)?;
+            }
             Coat::Band(h, c) => {
                 s.push_box(Rect::new(shape.x, r.y + r.h - h, shape.w, *h));
-                s.fill(shape, radius, *c)?;
+                s.fill(shape, radius, thin(*c))?;
                 s.pop_box();
             }
-            Coat::Light([w, h, x, y], stops) => s.radial(shape, radius, (r.x + x.of(r.w), r.y + y.of(r.h)), (w.of(r.w), h.of(r.h)), stops, 1.0)?,
+            Coat::Light([w, h, x, y], stops) => {
+                let stops: Vec<(f32, Rgba)> = stops.iter().map(|(at, c)| (*at, thin(*c))).collect();
+                s.radial(shape, radius, (r.x + x.of(r.w), r.y + y.of(r.h)), (w.of(r.w), h.of(r.h)), &stops, 1.0)?;
+            }
         }
     }
     Ok(())
 }
 
+/// Where an opaque photo lies so it covers `shape` with its subject (`at`, 0..1)
+/// inside the crop: the smallest cover, slid until the subject is in frame, never
+/// stretched. On the short closed capsule this keeps the face, where a centre crop
+/// kept only a dark band of the shirt (3.6.59).
+pub fn photo_cover(shape: Rect, aspect: f32, at: (f32, f32)) -> Rect {
+    let (w, h) = if shape.w / shape.h > aspect { (shape.w, shape.w / aspect) } else { (shape.h * aspect, shape.h) };
+    let slide = |room: f32, want: f32| want.clamp(room.min(0.0), 0.0);
+    // want: the subject's place in the drawn picture, centred in the shape when possible
+    Rect::new(shape.x + slide(shape.w - w, shape.w / 2.0 - at.0 * w), shape.y + slide(shape.h - h, shape.h / 2.0 - at.1 * h), w, h)
+}
+
+/// Where a transparent figure (the paid themes' cut-out player) stands: whole,
+/// as tall as the island, at its left edge, the way its own preview card places it
+/// (background-size: auto 100%, left center) instead of cover-cropped under the
+/// gradient, where it vanished (3.6.59).
+pub fn photo_figure(shape: Rect, aspect: f32) -> Rect {
+    let h = shape.h;
+    let w = (h * aspect).min(shape.w * 0.62);
+    let h = w / aspect;
+    Rect::new(shape.x + 2.0, shape.y + shape.h - h, w, h)
+}
+
 // ---- the little of CSS that themes.css uses ----
 fn read(css: &str, name: &str) -> Option<Theme> {
-    let block = css.split(&format!("[data-theme=\"{name}\"] {{")).nth(1)?.split('}').next()?;
+    // a sheet may write the block tight (the paid previews do: .th-stage[data-theme="x"]{)
+    let block = css
+        .split(&format!("[data-theme=\"{name}\"] {{"))
+        .nth(1)
+        .or_else(|| css.split(&format!("[data-theme=\"{name}\"]{{")).nth(1))?
+        .split('}')
+        .next()?;
     let var = |k: &str| block.split(';').find_map(|l| l.trim().strip_prefix("--th-")?.strip_prefix(k)?.trim_start().strip_prefix(':').map(str::trim));
     let c = |k: &str, or: Rgba| var(k).and_then(color).unwrap_or(or);
     let px = |k: &str| var(k).and_then(|v| v.strip_suffix("px")?.parse::<f32>().ok());
@@ -262,7 +309,20 @@ fn read(css: &str, name: &str) -> Option<Theme> {
         bg: coats(var("bg")),
         deco: coats(var("deco")),
         solid: coats(var("solid")),
-        photo: photo_of(block),
+        // the picture may live in a second rule for the same theme (the paid sheets put
+        // the figure in a background-image rule of its own), not in the vars block
+        photo: photo_of(block).or_else(|| {
+            css.match_indices(&format!("[data-theme=\"{name}\"]"))
+                .find_map(|(at, _)| photo_of(&css[at..(at + 262_144).min(css.len())]))
+        }),
+        // --th-img-pos: 62% 24%; a sheet that says nothing gets the upper third,
+        // where a portrait's face stands, not the dead centre
+        photo_at: var("img-pos")
+            .map(|v| {
+                let p: Vec<f32> = v.split_whitespace().filter_map(|t| t.strip_suffix('%')?.parse::<f32>().ok()).map(|v| (v / 100.0).clamp(0.0, 1.0)).collect();
+                (p.first().copied().unwrap_or(0.5), p.get(1).copied().unwrap_or(0.35))
+            })
+            .unwrap_or((0.5, 0.35)),
     })
 }
 
@@ -424,6 +484,26 @@ mod tests {
         // an imported sheet's photo reads the same way
         set_custom("[data-theme=\"mine\"] { --th-bg: linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,.7)), url(\"data:image/png;base64,iVBORw0KGgo=\"); --th-line: #fff; --th-text: #fff; --th-hi: #ff0; }", "mine");
         assert!(now().is_some_and(|t| t.photo().is_some_and(|p| p.starts_with(b"\x89PNG"))));
+        set("liquid");
+        // (3.6.59) the photo is fitted to the island, not centre-cropped into a slice:
+        // CR7's subject stands at 62%/24%, and on the short closed capsule his face
+        // (that point of the picture) lands inside the capsule
+        assert_eq!(t("cr7").photo_at(), (0.62, 0.24));
+        let capsule = Rect::new(0.0, 0.0, 210.0, 38.0);
+        let cover = photo_cover(capsule, 1100.0 / 619.0, (0.62, 0.24));
+        assert!(cover.w >= capsule.w && cover.h >= capsule.h, "cover, never stretched thin");
+        let face = (cover.x + 0.62 * cover.w, cover.y + 0.24 * cover.h);
+        assert!(face.0 >= 0.0 && face.0 <= capsule.w && face.1 >= 0.0 && face.1 <= capsule.h, "face in frame: {face:?}");
+        let open = Rect::new(0.0, 0.0, 500.0, 300.0);
+        let cover = photo_cover(open, 1100.0 / 619.0, (0.62, 0.24));
+        let face = (cover.x + 0.62 * cover.w, cover.y + 0.24 * cover.h);
+        assert!(face.1 >= 0.0 && face.1 <= open.h && face.0 >= 0.0 && face.0 <= open.w, "open face in frame");
+        // a transparent figure stands whole at the left, as tall as the island allows
+        let fig = photo_figure(open, 420.0 / 608.0);
+        assert!(fig.x >= open.x && fig.y + fig.h <= open.y + open.h + 0.01 && fig.h > open.h * 0.9, "figure whole: {fig:?}");
+        // an imported WebP figure's bytes are read as a photo too (decoded in paint.rs)
+        set_custom("[data-theme=\"mine\"] { --th-bg: linear-gradient(#001233, #a50044), url(\"data:image/webp;base64,UklGRg==\"); --th-line: #fff; --th-text: #fff; --th-hi: #ff0; }", "mine");
+        assert!(now().is_some_and(|t| t.photo().is_some_and(|p| p.starts_with(b"RIFF"))));
         set("liquid");
     }
 }

@@ -1,3 +1,19 @@
+## 3.6.59 — نسخة مستقرة / stable
+
+**صور الثيمات اتظبطت على مقاس الجزيرة.** زي ما قلت: بعض الثيمات صورها ما كانتش بتظهر، واللي بتظهر ما كانتش مناسبة. السبب كان حاجتين: صورة كريستيانو كانت بتتقص من نصها وتتغطى بتدرج غامق تقيل، فالكبسولة المقفولة كانت شريحة غامقة مفيهاش حد، والمفتوحة باين منها التيشيرت بس. والثيمات المدفوعة اللي فيها صورة لاعب (كريستيانو وميسي) صورتها WebP، وويندوز ما بيفكش WebP إلا بحزمة اختيارية مش عند كل الناس، فالصورة ما كانتش بتظهر أصلاً. دلوقتي: الصورة الكاملة بتتظبط على وش صاحبها (الكبسولة المقفولة والمضغوطة والمفتوحة ومعاينة المعرض كلهم بيورّوك الشخص)، والتعتيم فوقها خف عشان الصورة تبان والنص يفضل مقروء، وصورة اللاعب الشفافة بتقف كاملة على جنب الجزيرة زي بطاقة المعاينة بالظبط، وفك WebP بقى جوه البرنامج نفسه مش محتاج حاجة من ويندوز. أي ثيم مستورده بصورة هيتظبط بنفس الطريقة.
+
+**بصراحة:** الثيمات الجاهزة اللي فيها صورة هي CR7، والمدفوعة اللي فيها صورة لاعب هي كريستيانو وميسي؛ باقي الثيمات ألوان وتدرجات من غير صور، ودي زي ما هي كاملة. ومحتاج تجربته على جهازك: اختار CR7 وشوف الكبسولة المقفولة والمفتوحة، واختار كريستيانو وميسي من المدفوعة لو مفتوحين عندك، وقارنهم ببطاقة المعاينة في الإعدادات.
+
+---
+
+## 3.6.59 — stable
+
+**Theme pictures are fitted to the island now.** As you said, some themes' images did not show and the ones that did were not suitable. Two causes: Cristiano's photo was centre-cropped and buried under a heavy dark gradient, so the closed capsule was a dark slice with nobody in it and the open card showed mostly shirt; and the paid player themes (Cristiano, Messi) carry WebP figures, which Windows only decodes with an optional codec pack, so the picture never appeared at all. Now a full photo is framed on its subject — closed capsule, compact, open card and the gallery preview all show the person — the veil over it is thinned so the picture shows while the words stay readable, a transparent player figure stands whole at the island's side exactly as its preview card places it, and WebP is decoded inside the app itself. An imported theme with a picture is fitted the same way.
+
+**Honestly:** the built-in theme with a photo is CR7, and the paid ones with a player picture are Cristiano and Messi; the rest are colours and gradients with no picture, complete as they are. It needs your device: pick CR7 and look at the closed capsule and the open card, pick Cristiano and Messi from the paid set if they are unlocked for you, and compare with the preview cards in Settings.
+
+---
+
 ## 3.6.58 — نسخة مستقرة / stable
 
 **قائمة المحطات اللي كانت تحت المشغّل في تبويب الراديو اتشالت.** زي ما قلت: «ما أنا بدوس المحطات وبيجي كل حاجة» — نافذة «محطات راديو إسلامي» فيها كل المحطات بأقسامها، فتكرارها تحت المشغّل ملوش لازمة. مكانها دلوقتي **المفضلة**: محطاتك اللي علّمتها بالقلب بتظهر تحت المشغّل على طول، دوسة واحدة على أي واحدة تشغّلها وتحفظها، واللي شغالة باينة بموجة الصوت. لو مفضلتك أكتر من ست محطات، مرّر بالعجلة فوقها. ولو لسه معلّمتش أي محطة، المكان بيقولك تعمل إيه ودوسة عليه تفتح نافذة الإذاعات. بطاقة المشغّل زي ما هي: الصورة واسم المحطة والموجة وأزرار التشغيل والصوت و«مغلق» وزر «الإذاعات»، والألوان من الثيم فاتح أو غامق.

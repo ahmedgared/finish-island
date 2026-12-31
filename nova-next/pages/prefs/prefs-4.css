@@ -1292,3 +1292,7 @@ body.no-source .src-only { display: none !important; }
 #themes-page .th-stage[data-theme="sand"] { --th-bg:linear-gradient(180deg, #fbf4e8, #f0e2ca); }
 #themes-page .th-stage[data-theme="steel"] { --th-bg:linear-gradient(180deg, #1a2029, #12171e); }
 #themes-page .th-stage[data-theme="turquoise"] { --th-bg:linear-gradient(155deg, #06373c, #04262b); }
+
+/* (3.6.59) CR7's preview card frames the man, not the middle of his banner:
+   the same 62%/24% subject point the island itself crops to */
+#themes-page .th-stage[data-theme="cr7"] { background-position: 62% 24%; }

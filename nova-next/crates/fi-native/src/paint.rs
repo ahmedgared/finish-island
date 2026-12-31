@@ -292,6 +292,34 @@ impl Kit {
         }
     }
 
+    /// A theme photo whole, its own shape kept (never square-cropped): PNG/JPEG through
+    /// WIC, WebP through a pure-Rust decoder when Windows has no WebP codec pack — the
+    /// paid themes' figures are WebP, and without the pack they silently never showed
+    /// (3.6.59). Premultiplied BGRA, longest side at most `max`.
+    pub fn decode_image(&self, bytes: &[u8], max: u32) -> Result<Pixels> {
+        if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") {
+            if let Ok(px) = decode_webp(bytes, max) {
+                return Ok(px);
+            }
+        }
+        unsafe {
+            let stream = self.wic.CreateStream()?;
+            stream.InitializeFromMemory(bytes)?;
+            let frame = self.wic.CreateDecoderFromStream(&stream, std::ptr::null(), WICDecodeMetadataCacheOnDemand)?.GetFrame(0)?;
+            let (mut w, mut h) = (0, 0);
+            frame.GetSize(&mut w, &mut h)?;
+            let k = (max as f32 / w.max(h) as f32).min(1.0);
+            let (nw, nh) = (((w as f32 * k) as u32).max(1), ((h as f32 * k) as u32).max(1));
+            let conv = self.wic.CreateFormatConverter()?;
+            conv.Initialize(&frame, &GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, None, 0.0, WICBitmapPaletteTypeCustom)?;
+            let scale = self.wic.CreateBitmapScaler()?;
+            scale.Initialize(&conv, nw, nh, if k < 1.0 { WICBitmapInterpolationModeFant } else { WICBitmapInterpolationModeLinear })?;
+            let mut px = vec![0u8; (nw * nh * 4) as usize];
+            scale.CopyPixels(std::ptr::null(), nw * 4, &mut px)?;
+            Ok(Pixels { w: nw as usize, h: nh as usize, px })
+        }
+    }
+
     /// A PNG file's pixels, premultiplied (the comparison's reference pictures).
     pub fn read_png(&self, path: &str) -> Result<Pixels> {
         let bytes = std::fs::read(path)?;
@@ -1002,4 +1030,30 @@ mod tests {
         assert!(kit.masks.borrow().values().any(|m| m.a.iter().any(|v| *v > 100)), "nothing is written");
         assert!(kit.measure("9:41 PM", font(20.0, 600)) > 20.0);
     }
+}
+
+/// WebP without Windows' optional codec: RGBA out of the pure-Rust decoder,
+/// premultiplied into the BGRA the surface draws, shrunk by whole steps if huge.
+fn decode_webp(bytes: &[u8], max: u32) -> std::result::Result<Pixels, ()> {
+    let mut dec = image_webp::WebPDecoder::new(std::io::Cursor::new(bytes)).map_err(|_| ())?;
+    let (w, h) = dec.dimensions();
+    let alpha = dec.has_alpha();
+    let mut buf = vec![0u8; dec.output_buffer_size().ok_or(())?];
+    dec.read_image(&mut buf).map_err(|_| ())?;
+    let step = ((w.max(h) as f32 / max as f32).ceil() as u32).max(1);
+    let (nw, nh) = ((w / step).max(1), (h / step).max(1));
+    let ch = if alpha { 4 } else { 3 };
+    let mut px = vec![0u8; (nw * nh * 4) as usize];
+    for y in 0..nh {
+        for x in 0..nw {
+            let i = (((y * step) * w + x * step) * ch) as usize;
+            let a = if alpha { buf[i + 3] as u32 } else { 255 };
+            let o = ((y * nw + x) * 4) as usize;
+            px[o] = (buf[i + 2] as u32 * a / 255) as u8;
+            px[o + 1] = (buf[i + 1] as u32 * a / 255) as u8;
+            px[o + 2] = (buf[i] as u32 * a / 255) as u8;
+            px[o + 3] = a as u8;
+        }
+    }
+    Ok(Pixels { w: nw as usize, h: nh as usize, px })
 }

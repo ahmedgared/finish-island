@@ -889,8 +889,10 @@ pub struct Scene {
     pub plate: Option<Rgba>,
     glass: Option<Pixels>,
     glass_bmp: Option<ID2D1Bitmap>,
-    /// a photo theme's picture (CR7), decoded once: its bytes' length is its name
-    photo: Option<(usize, Pixels)>,
+    /// a photo theme's picture (CR7, a paid figure), decoded once and named by a hash
+    /// of its bytes — length alone let one theme wear another's picture (3.6.59);
+    /// the bool: a transparent figure, stood at the side instead of covering
+    photo: Option<(u64, Pixels, bool)>,
     photo_bmp: Option<ID2D1Bitmap>,
     art: Art,
     card: Option<Card>,
@@ -2268,25 +2270,52 @@ impl Scene {
             return Ok(());
         }
         if let Some(t) = look.as_ref().filter(|t| fr.solid || !t.glass || t.photo().is_some()) {
-            // (3.6.57) a photo theme's picture, cover-cropped into the island's shape;
-            // the theme's own gradient then lies over it so the words stay readable
+            // (3.6.59) a photo theme's picture, fitted to the island. Before, it was
+            // square-cropped from its middle and buried under the full gradient: the
+            // closed capsule showed a dark slice with no one in it, and the paid
+            // themes' WebP figures never decoded at all on a Windows without the
+            // WebP codec pack. Now: an opaque photo covers with its subject in frame
+            // under a thinned veil; a transparent figure stands whole at the left
+            // over the theme's own background, as its preview card places it.
+            let mut veiled = false;
             if let Some(bytes) = t.photo() {
-                if self.photo.as_ref().map(|(n, _)| *n) != Some(bytes.len()) {
-                    self.photo = kit.decode_square(bytes, 640).ok().map(|px| (bytes.len(), px));
+                let name = bytes.iter().fold(0xcbf29ce484222325u64, |h, b| (h ^ *b as u64).wrapping_mul(0x100000001b3));
+                if self.photo.as_ref().map(|(n, _, _)| *n) != Some(name) {
+                    self.photo = kit.decode_image(bytes, 900).ok().map(|mut px| {
+                        // a figure is known by its transparency; it is also softened,
+                        // as its preview draws it at half strength, so words over it read
+                        let clear = px.px.chunks_exact(4).filter(|p| p[3] < 24).count();
+                        let figure = clear * 100 > px.w * px.h * 3;
+                        if figure {
+                            for p in px.px.iter_mut() {
+                                *p = (*p as u32 * 150 / 255) as u8;
+                            }
+                        }
+                        (name, px, figure)
+                    });
                     self.photo_bmp = None;
                 }
-                if let Some((_, px)) = &self.photo {
+                if let Some((_, px, figure)) = &self.photo {
                     if self.photo_bmp.is_none() {
                         self.photo_bmp = s.bitmap(px).ok();
                     }
                     if let Some(b) = &self.photo_bmp {
-                        let side = shape.w.max(shape.h);
-                        let cover = Rect::new(shape.x + (shape.w - side) / 2.0, shape.y + (shape.h - side) / 2.0, side, side);
-                        s.image_in(b, cover, shape, fr.r)?;
+                        let aspect = px.w as f32 / px.h.max(1) as f32;
+                        if *figure {
+                            t.surface(s, shape, fr.r, r)?;
+                            s.image_in(b, theme::photo_figure(shape, aspect), shape, fr.r)?;
+                            veiled = true; // the background is already down
+                        } else {
+                            s.image_in(b, theme::photo_cover(shape, aspect, t.photo_at()), shape, fr.r)?;
+                            t.veil(s, shape, fr.r, r)?;
+                            veiled = true;
+                        }
                     }
                 }
             }
-            t.surface(s, shape, fr.r, r)?;
+            if !veiled {
+                t.surface(s, shape, fr.r, r)?;
+            }
         } else if fr.solid {
                 s.linear(shape, fr.r, r, 180.0, &[(0.0, Rgba(44.0, 53.0, 55.0, 1.0)), (1.0, Rgba(27.0, 32.0, 34.0, 1.0))])?;
             } else if let Some(g) = &self.glass {

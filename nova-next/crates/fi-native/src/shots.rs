@@ -653,6 +653,7 @@ pub fn theme_shots(out: &str) -> Result<()> {
         crate::theme::set(name);
         let states: Vec<(&str, Frame, Facts)> = vec![
             ("closed", Frame { info: Layer::IN, ..still(IDLE) }, none.clone()),
+            ("compact", Frame { compact: Layer::IN, ..still(COMPACT) }, song.clone()),
             ("open", opened(1.0), song.clone()),
             ("prayer", Frame { tabs: tab_looks(1), ..opened(0.0) }, prayer.clone()),
         ];
@@ -666,6 +667,27 @@ pub fn theme_shots(out: &str) -> Result<()> {
             s.at.set((0, 0));
             scene.draw(&kit, &s, &fr, &f, &Touch::default())?;
             kit.write_png(&format!("{out}/theme-{name}-{what}.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
+        }
+    }
+    // (3.6.59) the paid picture themes, as their own preview sheet writes them: a
+    // transparent WebP figure in a second rule. Closed, compact and open, so the
+    // figure standing whole at the side can be seen at every size.
+    if let Some((bytes, _)) = nova_web::asset("prefs/prefs-4.css") {
+        let sheet = String::from_utf8_lossy(bytes).into_owned();
+        for name in ["cristiano", "messi-barca"] {
+            crate::theme::set_custom(&sheet, name);
+            for (what, fr, f) in [
+                ("closed", Frame { info: Layer::IN, ..still(IDLE) }, none.clone()),
+                ("compact", Frame { compact: Layer::IN, ..still(COMPACT) }, song.clone()),
+                ("open", opened(1.0), song.clone()),
+            ] {
+                let mut scene = Scene::new();
+                scene.set_glass(Some(glass.clone()));
+                scene.set_art(art.clone());
+                s.at.set((0, 0));
+                scene.draw(&kit, &s, &fr, &f, &Touch::default())?;
+                kit.write_png(&format!("{out}/theme-{name}-{what}.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
+            }
         }
     }
     // the Radio tab, its stations window, and the Apps tab: a light theme, a dark
