@@ -342,6 +342,5 @@ body[data-theme="lg33"] .ctl.play {
   --th-line: rgba(255, 255, 255, 0.58);
   --th-text: #ffffff; --th-soft: rgba(255, 255, 255, 0.90); --th-hi: #ffffff;
   --th-accent: 255, 255, 255; --th-prev: rgba(220, 235, 255, 0.22); --th-glass: 1;
-  /* (3.6.52) the native island's surface under this glass, as every other glass theme names one */
-  --th-solid: linear-gradient(180deg, #232936, #171b24);
+  --th-solid: linear-gradient(180deg, #232936, #171b24); /* (3.6.52) the native island's surface under this glass */
 }
