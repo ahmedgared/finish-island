@@ -128,6 +128,9 @@ pub fn tab_font(open: bool) -> Font {
     font(if open { 14.0 } else { 12.0 }, 600)
 }
 
+/// The quiet shape's tab words, small enough for every name in one row.
+fn quiet_font(open: bool) -> Font { font(if open { 12.0 } else { 11.5 }, if open { 700 } else { 500 }) }
+
 /// The cover, ready to draw: at its size in the tab, in the notch, and its blurred glow.
 #[derive(Default, Clone)]
 pub struct Art {
@@ -1001,7 +1004,7 @@ impl Places {
                 // text-only tabs: every name, no icons, no filled pill
                 let mut x = left + 3.0;
                 for i in &shown {
-                    let w = kit.measure(TAB_NAMES[*i], tab_font(*i == f.tab)) + 14.0;
+                    let w = kit.measure(TAB_NAMES[*i], quiet_font(*i == f.tab)) + 10.0;
                     tabs[*i] = Rect::new(x, 13.0, w, 30.0);
                     x += w + 2.0;
                 }
@@ -1027,7 +1030,7 @@ impl Places {
         let hour = f.time.split(' ').next().unwrap_or_default();
         let clock_at = |t: &str| keep.x - 10.0 - kit.measure(t, TIME);
         let end = if matches!(shape, Shape::Rail | Shape::Dock) { left } else { seg.x + seg.w };
-        let time_len = if f.hide_clock || (shape == Shape::Narrow && f.tab == 0) { 0 } else if clock_at(&f.time) >= end + 8.0 { f.time.len() } else { hour.len() };
+        let time_len = if f.hide_clock || (shape == Shape::Narrow && f.tab == 0) || clock_at(hour) < end + 8.0 { 0 } else if clock_at(&f.time) >= end + 8.0 { f.time.len() } else { hour.len() };
         let clock_x = clock_at(&f.time[..time_len]);
         let temp_x = clock_x - 12.0 - f.temp.as_deref().map_or(0.0, |t| kit.measure(t, font(13.0, 600)));
         // Media, centred in what the top row leaves
@@ -2802,7 +2805,7 @@ impl Scene {
             let c = SOFT.mix(WHITE, t.hover[Target::Tab(i).index()] * (1.0 - l.ink)).mix(INK, l.ink);
             if shape == Shape::Quiet {
                 // the name alone, centred in its place; the open one underlined
-                let fnt = tab_font(i == f.tab);
+                let fnt = quiet_font(i == f.tab);
                 let w = kit.measure(TAB_NAMES[i], fnt);
                 self.to_right(kit, s, TAB_NAMES[i], fnt, b.x + (b.w + w) / 2.0, 28.0 - kit.line(fnt) / 2.0, 0.0, if i == f.tab { WHITE } else { c })?;
                 if i == f.tab {
