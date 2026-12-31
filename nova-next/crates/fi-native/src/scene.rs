@@ -4776,9 +4776,6 @@ fn pick_list(kit: &Kit, s: &Surface, v: &radio_tab::View, ui: &PickUi) -> Result
     scrollbar(s, Rect::new(8.0, PICK_TOP, 8.0, PICK_VIEW_H), pick_scroll_max(v, open, favourites_only), scroll)?;
     pick_pill(kit, s, pick_add(), "+ إضافة محطة", true, false)?;
     pick_pill(kit, s, pick_manage(), "إدارة المحطات", false, false)?;
-    let hint = font(11.0, 500);
-    let said = "دوس على محطة للتشغيل · Esc للإغلاق";
-    s.text(kit, said, hint, PICK_W / 2.0 + kit.measure(said, hint) / 2.0 - 1000.0, PICK_H - 27.0, 0.0, 1000.0, false, DIM)?;
     Ok(())
 }
 
@@ -4826,9 +4823,6 @@ fn pick_form(kit: &Kit, s: &Surface, ui: &PickUi) -> Result<()> {
     }
     pick_pill(kit, s, pick_save(), "حفظ المحطة", true, false)?;
     pick_pill(kit, s, pick_cancel(), "إلغاء", false, false)?;
-    let hint = font(11.0, 500);
-    let said = "الصق الرابط بـ Ctrl+V · Tab للتنقل";
-    s.text(kit, said, hint, PICK_W / 2.0 + kit.measure(said, hint) / 2.0 - 1000.0, PICK_H - 27.0, 0.0, 1000.0, false, DIM)?;
     Ok(())
 }
 
