@@ -1001,12 +1001,15 @@ impl Places {
                 seg = Rect::new(r.x + (OPEN.0 - all) / 2.0 - 8.0, OPEN.1 + 5.0, all + 16.0, 46.0);
             }
             Shape::Quiet => {
-                // text-only tabs: every name, no icons, no filled pill
+                // text-only tabs: every name, no icons, no filled pill; squeezed to fit
+                let widths: Vec<f32> = shown.iter().map(|i| kit.measure(TAB_NAMES[*i], quiet_font(*i == f.tab)) + 10.0).collect();
+                let total: f32 = widths.iter().sum::<f32>() + 2.0 * shown.len() as f32;
+                let room = (right - 62.0 - left - 3.0).max(120.0);
+                let squeeze = (room / total).min(1.0);
                 let mut x = left + 3.0;
-                for i in &shown {
-                    let w = kit.measure(TAB_NAMES[*i], quiet_font(*i == f.tab)) + 10.0;
-                    tabs[*i] = Rect::new(x, 13.0, w, 30.0);
-                    x += w + 2.0;
+                for (i, w) in shown.iter().zip(widths) {
+                    tabs[*i] = Rect::new(x, 13.0, w * squeeze, 30.0);
+                    x += w * squeeze + 2.0;
                 }
                 seg = Rect::new(left, 10.0, x - 2.0 + 3.0 - left, 36.0);
             }
@@ -1029,7 +1032,12 @@ impl Places {
         let keep = Rect::new(gear.x - 27.0, 15.0, 26.0, 26.0);
         let hour = f.time.split(' ').next().unwrap_or_default();
         let clock_at = |t: &str| keep.x - 10.0 - kit.measure(t, TIME);
-        let end = if matches!(shape, Shape::Rail | Shape::Dock) { left } else { seg.x + seg.w };
+        let end = match shape {
+            Shape::Rail | Shape::Dock => left,
+            Shape::Quiet => seg.x + seg.w,
+            // where the row ends once the open tab has its whole name
+            _ => left + 3.0 + (tabs_shown(f) - 1) as f32 * (pad + 18.0) + 47.0 + kit.measure(TAB_NAMES[f.tab], tab_font(true)) + 3.0,
+        };
         let time_len = if f.hide_clock || (shape == Shape::Narrow && f.tab == 0) || clock_at(hour) < end + 8.0 { 0 } else if clock_at(&f.time) >= end + 8.0 { f.time.len() } else { hour.len() };
         let clock_x = clock_at(&f.time[..time_len]);
         let temp_x = clock_x - 12.0 - f.temp.as_deref().map_or(0.0, |t| kit.measure(t, font(13.0, 600)));
