@@ -890,6 +890,30 @@ pub fn theme_shots(out: &str, part: usize) -> Result<()> {
                 buttons: vec![Btn::new(4200, "عملتها 1"), Btn::new(4201, "عملتها 2"), Btn::lit(4210, "إضافة عادة")], ..Default::default() }));
             v
         };
+        // (3.6.65) typed text standing in the input, English and Arabic, caret lit
+        let typed: Vec<(&str, crate::tools_tab::View, &str)> = vec![
+            ("tools-layout-typed", crate::tools_tab::View { cat: 2, tool: 24, title: "تصحيح اللغة".into(),
+                lines: vec![("مثال".into(), "hgsghl بتبقى السلام والعكس".into()), ("الناتج".into(), "السلام".into())],
+                hint: "الصق أو اكتب النص الغلط".into(),
+                buttons: vec![crate::tools_tab::Btn::lit(2401, "صحّح وانسخ"), crate::tools_tab::Btn::new(2402, "صحّح الحافظة")], ..Default::default() }, "hgsghl"),
+            ("tools-snippet-typed", crate::tools_tab::View { cat: 2, tool: 25, title: "نصوص جاهزة".into(),
+                lines: vec![("1".into(), "السلام عليكم".into())],
+                hint: "نص جديد يتحفظ".into(),
+                buttons: vec![crate::tools_tab::Btn::lit(2501, "احفظ النص")], ..Default::default() }, "شكراً جزيلاً"),
+        ];
+        for (name, tv, text) in typed {
+            let mut f = Facts { tab: TOOLS, tools: tv, ..none.clone() };
+            f.lists.write = crate::lists::Field { text: text.into(), at: text.len(), from: text.len() };
+            f.lists.typing = true;
+            f.lists.caret = true;
+            let fr = Frame { tabs: tab_looks(TOOLS), ..opened(0.0) };
+            let mut scene = Scene::new();
+            scene.set_glass(Some(glass.clone()));
+            scene.set_art(art.clone());
+            s.at.set((0, 0));
+            scene.draw(&kit, &s, &fr, &f, &Touch::default())?;
+            kit.write_png(&format!("{out}/{name}.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
+        }
         for (name, tv) in panels {
             let f = Facts { tab: TOOLS, tools: tv, ..none.clone() };
             let fr = Frame { tabs: tab_looks(TOOLS), ..opened(0.0) };

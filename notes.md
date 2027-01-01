@@ -1,3 +1,16 @@
+## 3.6.65 — الكتابة في خانات الجزيرة اشتغلت
+
+أحمد جرّب «تصحيح اللغة» وقال «مش راضي يكتب حاجة». السبب: الجزيرة نافذة مش بتتنشّط (NOACTIVATE)، وويندوز كان بيرفض يدّيها الكيبورد بالطريقة العادية، فكل حرف كان بيروح للبرنامج اللي وراها، والجزيرة كانت بتلغي وضع الكتابة بعد أجزاء من الثانية.
+
+دلوقتي: دوس على أي خانة كتابة (تصحيح اللغة، النصوص الجاهزة، الزكاة، تنبيه السعر، الفواتير، العادات، رقم الشحنة، الآلة الحاسبة، بحث التطبيقات، إضافة محطة، الملاحظات) والكيبورد يبقى بتاع الجزيرة بجد: عربي وإنجليزي، مسح وحذف وأسهم وHome/End، ولصق Ctrl+V ونسخ وقص وتحديد الكل Ctrl+A/C/X. المؤشر باين وبيومض، والجزيرة ما تقفلش وانت بتكتب. Esc يطلع من الكتابة، وEnter يدوس الزرار المنوّر.
+
+**بصراحة:** محتاج تجربته على جهازك: اكتب hgsghl في «تصحيح اللغة» ودوس «صحّح وانسخ» المفروض يطلع «السلام»، وجرّب عربي في النصوص الجاهزة ولصق Ctrl+V.
+
+### English
+3.6.65 fixes typing into every island text input. The island is a NOACTIVATE layered window and Windows refused it the keyboard, so keystrokes went to the app behind it and typing mode cancelled itself within a fraction of a second. Now pressing any input (layout fixer, snippets, zakat, price alert, bills, habits, shipment, calculator, apps search, add-station, notes) really takes the keyboard: Arabic and English, Backspace/Delete/arrows/Home/End, Ctrl+V paste, Ctrl+A/C/X, a blinking caret, and the island stays open while typing.
+
+---
+
 ## 3.6.64 — كل المميزات مرة واحدة: تبويب «أدوات» جديد
 
 تبويب جديد في الجزيرة اسمه **«أدوات»**، فيه خمسة أقسام، وكل حاجة شغالة فعلاً:

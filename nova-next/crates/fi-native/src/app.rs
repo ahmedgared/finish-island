@@ -595,6 +595,8 @@ struct App {
     noting: bool,
     /// the window that had the keyboard before the island took it
     keys_from: isize,
+    /// when typing last began: focus gets a grace period to land before poll gives up
+    keys_since: Instant,
 
     song: Song,
     song_at: Instant,
@@ -891,7 +893,7 @@ fn own_folder(trial: &Trial) -> PathBuf {
 }
 
 /// Plain text to the clipboard.
-fn copy_text(hwnd: HWND, s: &str) -> Result<()> {
+pub(crate) fn copy_text(hwnd: HWND, s: &str) -> Result<()> {
     use windows::Win32::System::{DataExchange::*, Memory::*};
     let t: Vec<u16> = s.encode_utf16().chain([0]).collect();
     unsafe {
@@ -1056,7 +1058,7 @@ pub fn run(trial: Trial) -> Result<()> {
         let mut app = App {
             hwnd, trial, times: Vec::new(), sent: Vec::new(), place, kit, s, scene: Scene::new(), m: Moves::new(), tx, system, glass, sound, sound_at: now, vol_due: None, app_due: None, vol_sent: now, slide: None,
             seen, seen_now: (false, true, false), bright_due: None, bright_sent: now, bright_until: now, hot_at: None,
-            lists: Lists::load(Store::new(dir.clone()), Store::new(dir.clone())), copies: None, blinked: now, half: 0, month: None, noting: false, keys_from: 0,
+            lists: Lists::load(Store::new(dir.clone()), Store::new(dir.clone())), copies: None, blinked: now, half: 0, month: None, noting: false, keys_from: 0, keys_since: now,
             song: Song::default(), song_at: now, play_lock: None, facts, vol_until: now, vol_known: false, lines: Vec::new(), seek: None, down: None, over: None,
             mode: Mode::Idle, shrinking: false, active: false, hover: false, out_at: None, pinned: false, screened: false, aside: false, inside: None, pace: Pace::default(), lit_last: Vec::new(), lit_only: false, look: now, closing: false, far: true, line: false, line_off: None, browser: None, full: true, covered: true, recording: false, take: None, phone: None, front: 0, shown: false,
             days: timer::load(&dir), tools: tools_state, timer: Timer::default(), alarm: None, shaken: None, party: None, ai: ai::Ai::new(), ai_view: None, ai_rings: false, game: (0, None),
@@ -1095,6 +1097,25 @@ pub fn run(trial: Trial) -> Result<()> {
             app.show_widgets();
         }
         app.live(rx)
+    }
+}
+
+
+/// Take the keyboard for real (3.6.65). The island is a NOACTIVATE layered
+/// window, so a plain SetForegroundWindow from a process that is not in the
+/// foreground is refused by Windows and every keystroke went to the app
+/// behind it — Ahmed: «مش راضي يكتب حاجة». Attaching to the foreground
+/// thread's input queue first is the documented way through.
+pub(crate) unsafe fn take_keyboard(hwnd: HWND) {
+    let front = GetForegroundWindow();
+    let mine = GetCurrentThreadId();
+    let theirs = if front.0.is_null() { 0 } else { GetWindowThreadProcessId(front, None) };
+    let attached = theirs != 0 && theirs != mine && AttachThreadInput(mine, theirs, true).as_bool();
+    let _ = BringWindowToTop(hwnd);
+    let _ = SetForegroundWindow(hwnd);
+    let _ = SetFocus(Some(hwnd));
+    if attached {
+        let _ = AttachThreadInput(mine, theirs, false);
     }
 }
 
@@ -1900,7 +1921,18 @@ impl App {
 
     /// The keyboard to the island while a note is written, then back to where it was.
     fn type_here(&mut self, now: Instant, on: bool) {
-        if on == self.facts.lists.typing {
+        if on {
+            self.keys_since = now;
+            if self.facts.lists.typing {
+                // already typing but the keyboard may have slipped away: a fresh
+                // press on the input takes it back instead of doing nothing
+                if !self.trial.hidden {
+                    unsafe { take_keyboard(self.hwnd) };
+                }
+                (self.facts.lists.caret, self.blinked, self.dirty) = (true, now, true);
+                return;
+            }
+        } else if !self.facts.lists.typing {
             return;
         }
         (self.facts.lists.typing, self.facts.lists.caret, self.blinked, self.dirty) = (on, on, now, true);
@@ -1911,12 +1943,15 @@ impl App {
             let ex = GetWindowLongPtrW(self.hwnd, GWL_EXSTYLE);
             let quiet = WS_EX_NOACTIVATE.0 as isize;
             SetWindowLongPtrW(self.hwnd, GWL_EXSTYLE, if on { ex & !quiet } else { ex | quiet });
+            // the style change only counts once the frame is told
+            let _ = SetWindowPos(self.hwnd, None, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
             let front = GetForegroundWindow();
             if on {
-                self.keys_from = front.0 as isize;
-                let _ = SetForegroundWindow(self.hwnd);
-                let _ = SetFocus(Some(self.hwnd));
-            } else if front == self.hwnd {
+                if front != self.hwnd {
+                    self.keys_from = front.0 as isize;
+                }
+                take_keyboard(self.hwnd);
+            } else if front == self.hwnd && self.keys_from != 0 {
                 let _ = SetForegroundWindow(HWND(self.keys_from as *mut _));
             }
         }
@@ -1947,6 +1982,14 @@ impl App {
                     self.facts.apps.query.pop();
                     self.facts.apps.at = 0;
                 }
+                VK_V if unsafe { GetKeyState(VK_CONTROL.0 as i32) } < 0 && unsafe { GetKeyState(VK_MENU.0 as i32) } >= 0 => {
+                    self.facts.apps.query.push_str(nova_sys::clip::read_text().trim());
+                    self.facts.apps.at = 0;
+                }
+                VK_A if unsafe { GetKeyState(VK_CONTROL.0 as i32) } < 0 && unsafe { GetKeyState(VK_MENU.0 as i32) } >= 0 => {
+                    self.facts.apps.query.clear();
+                    self.facts.apps.at = 0;
+                }
                 VK_ESCAPE | VK_RETURN => {
                     self.facts.apps.picker = false;
                     self.type_here(now, false);
@@ -1957,17 +2000,31 @@ impl App {
             return;
         }
         if self.facts.tab == TOOLS {
+            let held = |k: VIRTUAL_KEY| unsafe { GetKeyState(k.0 as i32) } < 0;
+            let (ctrl, shift) = (held(VK_CONTROL) && !held(VK_MENU), held(VK_SHIFT));
+            let back = rtl(&self.facts.lists.write.text);
             match vk {
-                VK_BACK => { self.facts.lists.write.key(Key::Back, false); }
+                VK_BACK => self.facts.lists.write.key(Key::Back, false),
+                VK_DELETE => self.facts.lists.write.key(Key::Delete, false),
+                VK_LEFT => self.facts.lists.write.key(if back { Key::Right } else { Key::Left }, shift),
+                VK_RIGHT => self.facts.lists.write.key(if back { Key::Left } else { Key::Right }, shift),
+                VK_HOME => self.facts.lists.write.key(Key::Home, shift),
+                VK_END => self.facts.lists.write.key(Key::End, shift),
+                VK_A if ctrl => self.facts.lists.write.all(),
+                VK_V if ctrl => self.facts.lists.write.insert(&nova_sys::clip::read_text(), NOTE_LENGTH),
+                VK_C | VK_X if ctrl && !self.facts.lists.write.selected().is_empty() => {
+                    let text = self.facts.lists.write.text[self.facts.lists.write.selected()].to_string();
+                    if vk == VK_X {
+                        self.facts.lists.write.insert("", NOTE_LENGTH);
+                    }
+                    self.put_copy(&text);
+                }
                 VK_ESCAPE => self.type_here(now, false),
                 VK_RETURN => {
                     // Enter presses the panel's first lit button
                     if let Some(b) = self.facts.tools.buttons.iter().find(|b| b.lit).map(|b| b.id) {
                         self.tool_btn(now, b);
                     }
-                }
-                VK_V if unsafe { GetKeyState(VK_CONTROL.0 as i32) } < 0 && unsafe { GetKeyState(VK_MENU.0 as i32) } >= 0 => {
-                    self.facts.lists.write.insert(&nova_sys::clip::read_text(), 500);
                 }
                 _ => return,
             }
@@ -2064,10 +2121,7 @@ impl App {
     /// The keys go back to the form.
     fn close_month(&mut self) {
         if self.month.take().is_some() && self.facts.lists.typing {
-            unsafe {
-                let _ = SetForegroundWindow(self.hwnd);
-                let _ = SetFocus(Some(self.hwnd));
-            }
+            unsafe { take_keyboard(self.hwnd) };
         }
     }
 
@@ -2546,8 +2600,15 @@ impl App {
         // another window took the keyboard
         let front = unsafe { GetForegroundWindow() };
         if self.facts.lists.typing && !self.trial.hidden && front != self.hwnd && self.month.as_ref().is_none_or(|m| m.0 != front) {
-            self.type_here(now, false);
-            self.month = None;
+            if now - self.keys_since < Duration::from_millis(2500) {
+                // focus may still be landing (3.6.65): keep asking instead of
+                // cancelling typing 40ms after the press, which is what made
+                // every input dead on Ahmed's device
+                unsafe { take_keyboard(self.hwnd) };
+            } else {
+                self.type_here(now, false);
+                self.month = None;
+            }
         }
         self.aside = self.facts.kept && !self.trial.hidden && unsafe { FindWindowW(settings::CLASS, None) }.is_ok_and(|h| h == front);
         let line = self.is_line();
@@ -2799,6 +2860,10 @@ impl App {
                     self.type_here(now, true);
                     self.facts.timer.form.go(i);
                     self.dirty = true;
+                } else if matches!(self.down, Some(Target::ToolInput | Target::AppsSearch)) {
+                    // take the keyboard on the press itself, while the user's
+                    // gesture is fresh — not on release (3.6.65)
+                    self.type_here(now, true);
                 } else if self.facts.lists.typing && !matches!(self.down, Some(Target::FormMonth | Target::FormAdd)) {
                     self.done_noting(now);
                 }

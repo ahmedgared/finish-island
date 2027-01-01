@@ -368,7 +368,7 @@ checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
 name = "fi-native"
-version = "3.6.64"
+version = "3.6.65"
 dependencies = [
  "embed-resource",
  "image-webp",
@@ -710,7 +710,7 @@ dependencies = [
 
 [[package]]
 name = "nova-app"
-version = "3.6.64"
+version = "3.6.65"
 dependencies = [
  "embed-resource",
  "nova-assets",
@@ -760,7 +760,7 @@ dependencies = [
 
 [[package]]
 name = "nova-services"
-version = "3.6.64"
+version = "3.6.65"
 dependencies = [
  "nova-core",
  "nova-prayer",

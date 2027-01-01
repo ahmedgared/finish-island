@@ -289,6 +289,9 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
                 PickMode::Manage => st.press_manage(x, y),
                 PickMode::Form => st.press_form(x, y),
             }
+            if st.ui.mode == PickMode::Form {
+                unsafe { crate::app::take_keyboard(hwnd) };
+            }
             st.draw(hwnd);
             LRESULT(0)
         }
@@ -302,6 +305,11 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
                 }
                 0x08 => {
                     field.pop();
+                }
+                0x01 => field.clear(),
+                0x03 => {
+                    let text = field.clone();
+                    let _ = crate::app::copy_text(hwnd, &text);
                 }
                 c if c >= 0x20 => {
                     if let Some(ch) = char::from_u32(c) {
@@ -398,7 +406,9 @@ impl Picker {
             let state = Box::new(State { owner, kit, s, view, ui, dir, k });
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, Box::into_raw(state) as isize);
             let _ = ShowWindow(hwnd, SW_SHOW);
-            let _ = SetForegroundWindow(hwnd);
+            // plain SetForegroundWindow is refused from a background process,
+            // and then the add-station form never hears a key (3.6.65)
+            crate::app::take_keyboard(hwnd);
             let state = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut State;
             (*state).draw(hwnd);
             Some(Picker(hwnd))

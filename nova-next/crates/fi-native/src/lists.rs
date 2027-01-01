@@ -269,4 +269,24 @@ mod tests {
         assert_eq!((open().notes(), open().clip(0)), (vec!["new".to_string(), "old".into()], Some(("a\nb".into(), true))));
         let _ = std::fs::remove_dir_all(dir);
     }
+
+    #[test]
+    fn typing_arabic_and_english_edits_at_the_caret() {
+        // (3.6.65) the buffer every island input shares
+        let mut f = Field::default();
+        for c in "hgsghl".chars() { f.insert(&c.to_string(), 500); }
+        assert_eq!(f.text, "hgsghl");
+        f.key(Key::Back, false);
+        assert_eq!(f.text, "hgsgh");
+        f.all();
+        f.insert("السلام", 500);
+        assert_eq!(f.text, "السلام");
+        f.key(Key::Left, false);
+        f.insert("!", 500);
+        assert!(f.text.contains('!'));
+        f.key(Key::Home, true);
+        assert_eq!(f.selected().start, 0);
+        f.key(Key::Delete, false);
+        assert!(f.text.chars().count() < 7);
+    }
 }
