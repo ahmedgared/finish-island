@@ -1,3 +1,23 @@
+## 3.6.62 — نسخة مستقرة / stable
+
+**ألوان كل ثيم بقت متناسقة، والعناصر باينة.** زي ما قلت: بعض الودجات والعناصر في الجزيرة وهي مفتوحة ما كانتش باينة بسبب الخلفية، خصوصاً فوق صورة CR7. السبب إن العناصر كانت مرسومة مباشرة فوق الخلفية بحشوات بيضا شفافة 10% ونصوص خافتة. دلوقتي كل ثيم له لوحة ألوان متناسقة مشتقة منه نفسه: المحتوى واقف على لوحات وبطاقات بلون الثيم (أحمر غامق لـ CR7، أخضر/أحمر/دهبي لكريستيانو، أزرق/عنابي/دهبي لميسي، فاتح للثيمات الفاتحة، زجاجي لثيم «أحمد»)، وشريط التبويبات له سطحه المقروء، والنصوص والأيقونات والأزرار والشرائط والمفضلة وصفوف الصلاة والتطبيقات وبرو ونافذة المحطات كلها بألوان مضمونة التباين فوق لوحتها — متأكد منها برقم تباين لكل ثيم. الصورة والزجاج لسه باينين حوالين اللوحات ومن خلال شفافيتها، بس مفيش عنصر تايه فوق الخلفية.
+
+**ثيمات البرو بقت متحركة.** سألت ليه ثيمات البرو مش متحركة: لأن الحركة في الجزيرة كانت مربوطة بثيمات التأثيرات الجاهزة بس، وثيمات البرو جاية بملف ألوان وصورة من غير تأثير، وحركتها كانت في بطاقة المعاينة بس. دلوقتي كريستيانو وميسي (وCR7 وأي ثيم مستورده بصورة) عندهم حركة هادية بألوانهم: لمعة ضوئية بطيئة، وغبار دهبي بيطلع، واللاعب بيتنفس وبيتحرك سنة زي بطاقة المعاينة. الحركة شغالة والجزيرة مفتوحة بس وبتقف وهي مقفولة، وخفيفة على الجهاز. وكريستيانو وميسي اتنسقوا: اللاعب واقف جنب المحتوى من غير ما يزاحم صورة المحطة والتبويبات، واللوحات بألوان النادي، والمعاينة شبه الجزيرة.
+
+**بصراحة:** محتاج تجربته على جهازك: افتح الراديو بثيم CR7 وشوف كل عنصر باين، جرّب ثيم فاتح، وثيم «أحمد» فوق نافذة بيضا، وكريستيانو وميسي في الراديو والوسائط والصلاة وشوف الحركة هادية ومتناسقة ولا مزعجة.
+
+---
+
+## 3.6.62 — stable
+
+**Every theme's colours are coordinated now, and the elements show.** As you said, some widgets and elements in the open island were not visible because of the background, especially over the CR7 photo. The cause: elements were drawn straight over the background with 10%-white fills and faint words. Now every theme has a coordinated palette derived from itself: content stands on panels and chips in the theme's own colours (deep red for CR7, green/red/gold for Cristiano, blaugrana/gold for Messi, pale for the light themes, glassy for «أحمد»), the tab bar has its own readable surface, and words, icons, buttons, sliders, favourites, prayer rows, apps, Pro and the stations window all use colours with guaranteed contrast against their panel — checked by a contrast number for every theme. The photo and glass still show around the panels and through their translucency, but no element is lost over the background.
+
+**The PRO themes move now.** You asked why they were not animated: motion in the island was tied to the built-in effect themes only, and the PRO themes arrive as a colour sheet plus a picture with no effect, their animation living only on the preview card. Now Cristiano and Messi (and CR7, and any imported theme with a picture) have gentle motion in their own colours: a slow light sweep, gold dust drifting up, and the player breathing and bobbing a little as on the preview card. It runs only while the island is open, stops when it closes, and is light on the machine. Cristiano and Messi are coordinated too: the player stands beside the content without fighting the artwork tile and tabs, the panels wear the club colours, and the preview matches the island.
+
+**Honestly:** it needs your device: open Radio in the CR7 theme and check every element shows, try a light theme, «أحمد» over a white window, and Cristiano/Messi on Radio, Media and Prayer, and say whether the motion is calm and coordinated or distracting.
+
+---
+
 ## 3.6.61 — نسخة مستقرة / stable
 
 **زجاج سائل شفاف بجد، وثيم جديد اسمه «أحمد».** التعديل اللي بعتّه اتركّب زي ما هو واتظبط على النسخة الحالية: التغبيش على اللي ورا الجزيرة نزل من 22 لـ 7 فاللي وراها بيبان أوضح بكتير، وانكسار الحواف (الخلفية بتتلوي عند الأطراف زي العدسة) بقى شغال في كل حالات الجزيرة مش الإشعارات بس، وصورة الخلفية بتتاخد بنص المقاس بدل التلت فأنضف. وطبقة اللون الخفيفة اللي بعتّها بقت ثيم جاهز في المعرض باسم **«أحمد»** زي ما طلبت — اختاره من الإعدادات › المظاهر وهيتطبق على طول، الكبسولة المقفولة والمفتوحة زجاج شفاف فوق اللي وراه.

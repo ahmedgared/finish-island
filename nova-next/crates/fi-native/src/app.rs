@@ -3811,7 +3811,9 @@ impl App {
         let Some(kind) = theme::now().and_then(|t| t.live) else {
             (self.over_fx, self.lifting, self.fx_first) = (None, None, None);
             (self.scene.fx, self.scene.fx_bmp) = (None, None);
-            return false;
+            // (3.6.62) a paid/photo theme's gentle motion runs on the same clock
+            self.scene.motion_t = self.fx.t;
+            return theme::now().is_some_and(|t| t.motion.is_some());
         };
         let k = self.place.k;
         let fits = |f: &fx::Fx| f.is(kind, k);
@@ -3837,9 +3839,17 @@ impl App {
     }
     /// It moves: the island is open, and a song plays or it has just opened.
     fn fx_runs(&self) -> bool {
-        self.mode == Mode::Open && (self.song.playing || self.fx.age < FX_ENTRY || self.fx.rate > 0.02) && theme::now().is_some_and(|t| t.live.is_some())
+        // a moving fx theme dances with the song; a paid/photo theme's sheen
+        // and dust drift whenever the island is open, and stop when it closes
+        self.mode == Mode::Open && theme::now().is_some_and(|t| {
+            t.motion.is_some() || (t.live.is_some() && (self.song.playing || self.fx.age < FX_ENTRY || self.fx.rate > 0.02))
+        })
     }
     fn fx_step(&self) -> Duration {
+        // the paid themes' sheen is slow: twelve frames a second is plenty
+        if theme::now().is_some_and(|t| t.live.is_none() && t.motion.is_some()) {
+            return Duration::from_millis(80);
+        }
         if self.facts.sys.bat.is_some_and(|b| !b.1) { FX_SPARING } else { FX_EVERY }
     }
     /// Its clock goes on, by the song, once a step.
@@ -3850,7 +3860,7 @@ impl App {
         let dt = (now - self.fx.at).as_secs_f32().min(0.1);
         self.fx.at = now;
         self.fx.beat.hear(if self.song.playing { nova_sys::audio::peak().unwrap_or(0.0) } else { 0.0 }, dt);
-        let to = if self.song.playing || self.fx.age < 1.2 { 1.0 } else { 0.0 };
+        let to = if self.song.playing || self.fx.age < 1.2 || theme::now().is_some_and(|t| t.motion.is_some()) { 1.0 } else { 0.0 };
         self.fx.rate += (to - self.fx.rate) * (1.0 - (-dt / 0.35).exp());
         self.fx.t = (self.fx.t + dt * self.fx.rate) % 36000.0;
         self.fx.age += dt;
@@ -3924,6 +3934,12 @@ impl App {
         self.dirty |= landed && !light;
         // a moving theme goes on under all of it
         let live = self.fx_runs();
+        // a paid/photo theme's motion is drawn in the scene itself, not laid
+        // over it: when its clock steps, the whole picture is due again
+        if live && theme::now().is_some_and(|t| t.live.is_none() && t.motion.is_some()) && now - self.fx.at >= self.fx_step() {
+            self.fx_goes(now);
+            self.dirty = true;
+        }
         if self.fx_first.as_ref().is_some_and(|f| f.is_finished()) && self.mode >= Mode::Peek {
             self.dirty = true;
         }

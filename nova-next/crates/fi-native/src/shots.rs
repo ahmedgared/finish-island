@@ -352,6 +352,7 @@ pub fn run(refs: &str, out: &str) -> Result<()> {
                 continue;
             }
             let mut scene = Scene::new();
+            scene.motion_t = 1.2;
             scene.set_glass(Some(glass.clone()));
             scene.set_art(art.clone());
             if let Some(kind) = crate::theme::now().and_then(|t| t.live).filter(|_| fr.open == Layer::IN) {
@@ -649,7 +650,9 @@ pub fn theme_shots(out: &str) -> Result<()> {
     let song = Facts { time: "9:41 PM".into(), temp: Some("17°".into()), has: true, title: "Blinding Lights".into(), artist: "The Weeknd".into(), playing: true, pos: 83.0, dur: 200.0, vol: 0.4, alerts: true, ..Default::default() };
     let none = Facts { has: false, playing: false, ..song.clone() };
     let prayer = Facts { tab: 1, prayer: Some(day("العصر", "2:13:00", "اليوم 2:43 PM", 3)), ..none.clone() };
-    for name in ["matcha", "papyrus", "hibiscus", "royal", "madar", "liquid", "electric", "nody", "cr7", "ahmed", "glass"] {
+    // (3.6.62) every gallery theme, so element coordination can be judged on
+    // each one, not a sample
+    for name in nova_core::features::THEMES.iter().copied().filter(|n| *n != "custom") {
         crate::theme::set(name);
         let states: Vec<(&str, Frame, Facts)> = vec![
             ("closed", Frame { info: Layer::IN, ..still(IDLE) }, none.clone()),
@@ -676,12 +679,17 @@ pub fn theme_shots(out: &str) -> Result<()> {
         let sheet = String::from_utf8_lossy(bytes).into_owned();
         for name in ["cristiano", "messi-barca"] {
             crate::theme::set_custom(&sheet, name);
-            for (what, fr, f) in [
-                ("closed", Frame { info: Layer::IN, ..still(IDLE) }, none.clone()),
-                ("compact", Frame { compact: Layer::IN, ..still(COMPACT) }, song.clone()),
-                ("open", opened(1.0), song.clone()),
+            for (what, fr, f, mt) in [
+                ("closed", Frame { info: Layer::IN, ..still(IDLE) }, none.clone(), 1.2),
+                ("compact", Frame { compact: Layer::IN, ..still(COMPACT) }, song.clone(), 1.2),
+                ("open", opened(1.0), song.clone(), 1.2),
+                ("prayer", Frame { tabs: tab_looks(1), ..opened(0.0) }, prayer.clone(), 1.2),
+                // a second moment of the gentle motion, so the sweep/dust/bob
+                // can be seen to have moved between the two frames
+                ("open-motion2", opened(1.0), song.clone(), 3.5),
             ] {
                 let mut scene = Scene::new();
+                scene.motion_t = mt;
                 scene.set_glass(Some(glass.clone()));
                 scene.set_art(art.clone());
                 s.at.set((0, 0));
@@ -769,7 +777,7 @@ pub fn theme_shots(out: &str) -> Result<()> {
         ready: true,
         ..Default::default()
     };
-    for name in ["matcha", "hibiscus", "madar", "cr7"] {
+    for name in nova_core::features::THEMES.iter().copied().filter(|n| *n != "custom") {
         crate::theme::set(name);
         for (what, f) in [
             ("radio", Facts { tab: RADIO, radio: radio.clone(), kept: true, ..none.clone() }),
@@ -777,11 +785,18 @@ pub fn theme_shots(out: &str) -> Result<()> {
         ] {
             let fr = Frame { tabs: tab_looks(f.tab), wave: Some(1.7), ..opened(0.0) };
             let mut scene = Scene::new();
+            scene.motion_t = 1.2;
             scene.set_glass(Some(glass.clone()));
             scene.set_art(art.clone());
+            if let Some(kind) = crate::theme::now().and_then(|t| t.live) {
+                scene.stage(kind, K, fr.pose, crate::fx::Now { t: 5.04, hit: 0.75, loud: 0.6, age: 9.0, media: false, open: true, lower: 0.0 });
+            }
             s.at.set((0, 0));
             scene.draw(&kit, &s, &fr, &f, &Touch::default())?;
             kit.write_png(&format!("{out}/theme-{name}-{what}.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
+        }
+        if !["matcha", "hibiscus", "madar", "cr7"].contains(&name) {
+            continue;
         }
         // the stations window: القرآن الكريم open, the playing one marked تعمل الآن
         let ps = Surface::new(&kit, (PICK_W * K) as i32, (PICK_H * K) as i32, K)?;
@@ -818,6 +833,24 @@ pub fn theme_shots(out: &str) -> Result<()> {
             s.at.set((0, 0));
             scene.draw(&kit, &s, &fr, &f, &Touch::default())?;
             kit.write_png(&format!("{out}/theme-{name}-{what}.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
+        }
+    }
+    // the paid themes on the Radio tab, two moments of their motion
+    if let Some((bytes, _)) = nova_web::asset("prefs/prefs-4.css") {
+        let sheet = String::from_utf8_lossy(bytes).into_owned();
+        for name in ["cristiano", "messi-barca"] {
+            crate::theme::set_custom(&sheet, name);
+            for (what, mt) in [("radio", 1.2), ("radio-motion2", 3.5)] {
+                let f = Facts { tab: RADIO, radio: radio.clone(), kept: true, ..none.clone() };
+                let fr = Frame { tabs: tab_looks(RADIO), wave: Some(1.7), ..opened(0.0) };
+                let mut scene = Scene::new();
+                scene.motion_t = mt;
+                scene.set_glass(Some(glass.clone()));
+                scene.set_art(art.clone());
+                s.at.set((0, 0));
+                scene.draw(&kit, &s, &fr, &f, &Touch::default())?;
+                kit.write_png(&format!("{out}/theme-{name}-{what}.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
+            }
         }
     }
     crate::theme::set("liquid");

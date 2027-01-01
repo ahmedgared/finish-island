@@ -31,7 +31,7 @@ const MINT: Rgba = Rgba(126.0, 240.0, 200.0, 1.0);
 const WHITE: Rgba = Rgba(255.0, 255.0, 255.0, 1.0);
 const SOFT: Rgba = Rgba(255.0, 255.0, 255.0, 0.72); // --text-2 of the theme
 const DIM: Rgba = Rgba(235.0, 235.0, 245.0, 0.45); // --text-3
-const FILL_1: Rgba = Rgba(255.0, 255.0, 255.0, 0.10);
+const FILL_1: Rgba = Rgba(255.0, 255.0, 255.0, 0.16); // a chip fill; theme::paint lands it on the theme palette
 const INK: Rgba = Rgba(29.0, 29.0, 31.0, 1.0); // the active tab
 const PLAY_INK: Rgba = Rgba(16.0, 32.0, 27.0, 1.0);
 /// The Liquid capsule shut: its own solid glass colour (themes.css --th-solid), not black.
@@ -884,6 +884,8 @@ impl Played {
 pub struct Scene {
     /// a moving theme's effect while the island is open, and the picture of it
     pub fx: Option<Fx>,
+    /// (3.6.62) the paid/photo themes' gentle-motion clock, seconds
+    pub motion_t: f32,
     pub fx_bmp: Option<ID2D1Bitmap>,
     /// this colour in the effect's place: what lies over it is taken apart from two such pictures
     pub plate: Option<Rgba>,
@@ -1810,12 +1812,15 @@ pub fn along_slider(shape: Shape, t: Target, v: &sound::View, x: f32) -> f32 {
 
 /// A frosted card inside the island.
 fn panel(kit: &Kit, s: &Surface, b: Rect, r: f32) -> Result<()> {
+    // (3.6.62) a card in the theme's own coordinated colours, strong enough
+    // to carry its words over a photo — not a 10%-white wash
+    let pal = theme::palette();
     s.shadow(kit, b, r, false, Shadow { y: 6.0, blur: 18.0, spread: 0.0, color: Rgba(6.0, 8.0, 24.0, 0.22) })?;
-    s.linear(b, r, b, 180.0, &[(0.0, white(0.13)), (1.0, white(0.06))])?;
+    s.linear(b, r, b, 180.0, &[(0.0, pal.chip), (1.0, pal.panel_strong)])?;
     s.push_clip(kit, b, r)?;
-    s.ring(kit, b.inset(-4.0), r + 4.0, Rect { y: b.y + 1.0, ..b }, r, white(0.26))?;
+    s.ring(kit, b.inset(-4.0), r + 4.0, Rect { y: b.y + 1.0, ..b }, r, pal.border.alpha(0.55))?;
     s.pop();
-    s.ring(kit, b, r, b.inset(1.0), r - 1.0, white(0.12))
+    s.ring(kit, b, r, b.inset(1.0), r - 1.0, pal.border)
 }
 
 /// A list's scrollbar, if it is longer than its box.
@@ -1906,7 +1911,7 @@ fn about(x: f32, y: f32, sx: f32, sy: f32) -> Matrix3x2 {
 
 impl Scene {
     pub fn new() -> Scene {
-        Scene { fx: None, fx_bmp: None, plate: None, crests: Default::default(), apps: Default::default(), glass: None, glass_bmp: None, photo: None, photo_bmp: None, art: Art::default(), card: None, art_bmp: [None, None], pic: None, aside: None }
+        Scene { fx: None, fx_bmp: None, motion_t: 0.0, plate: None, crests: Default::default(), apps: Default::default(), glass: None, glass_bmp: None, photo: None, photo_bmp: None, art: Art::default(), card: None, art_bmp: [None, None], pic: None, aside: None }
     }
     /// What belongs to a surface that is gone is made again.
     pub fn renew(&mut self) {
@@ -2304,8 +2309,15 @@ impl Scene {
                         if *figure {
                             t.surface(s, shape, fr.r, r)?;
                             // fitted to the visible island (r), not shape: shape reaches 60px
-                            // past the screen edge, and fitting to it hid the face up there
-                            s.image_in(b, theme::photo_figure(r, aspect), shape, fr.r)?;
+                            // past the screen edge, and fitting to it hid the face up there.
+                            // (3.6.62) he breathes: the preview sheets bob the figure
+                            // (fi-cr7-pose/fi-messi-pose), the island now does too, and
+                            // a touch smaller so he stands beside the content panels
+                            // instead of fighting the artwork tile and the tabs
+                            let bob = (self.motion_t * 0.9).sin();
+                            let mut fig = theme::photo_figure(r, aspect);
+                            fig = Rect::new(fig.x, fig.y + fig.h * 0.06 - bob * 1.5, fig.w, fig.h * 0.94);
+                            s.image_in_alpha(b, fig, shape, fr.r, 0.92 + 0.08 * bob)?;
                             veiled = true; // the background is already down
                         } else {
                             s.image_in(b, theme::photo_cover(r, aspect, t.photo_at()), shape, fr.r)?;
@@ -2363,6 +2375,27 @@ impl Scene {
                 return Ok(());
             }
             t.deco(s, shape, fr.r, r)?;
+            // (3.6.62) a paid/photo theme's gentle motion, under the content
+            // panels: a slow light sweep in its own colours and gold dust
+            // drifting up, as its preview card animates. Cheap: one gradient
+            // band and a few dozen dots, only while the island is open.
+            if let Some([c1, c2]) = t.motion.filter(|_| opened > 0.0) {
+                let phase = (self.motion_t % 7.0) / 7.0;
+                let band = Rect::new(shape.x - shape.w * 0.35 + phase * shape.w * 1.7, shape.y, shape.w * 0.42, shape.h);
+                s.linear(shape, fr.r, band, 100.0, &[(0.0, c1.alpha(0.0)), (0.5, c1.alpha(0.15 * opened)), (1.0, c1.alpha(0.0))])?;
+                for i in 0..26 {
+                    let h1 = ((i * 37 + 11) % 101) as f32 / 101.0;
+                    let h2 = ((i * 53 + 7) % 103) as f32 / 103.0;
+                    let rise = (self.motion_t * (0.014 + h2 * 0.02) + h1).fract();
+                    let x = shape.x + h2 * shape.w + (self.motion_t * 0.35 + h1 * 6.28).sin() * 4.0;
+                    let y = shape.y + shape.h - rise * shape.h;
+                    let a = (rise * std::f32::consts::PI).sin() * 0.5 * opened;
+                    if a > 0.02 {
+                        let d = 1.6 + h1 * 1.8;
+                        s.fill(Rect::new(x, y, d, d), d / 2.0, if i % 3 == 0 { c2.alpha(a) } else { c1.alpha(a) })?;
+                    }
+                }
+            }
             if !t.light && !t.mono {
                 s.linear(shape, fr.r, r, 180.0, &[(0.0, white(0.06)), (0.45, white(0.0))])?;
             }
@@ -2994,22 +3027,36 @@ impl Scene {
         if shape == Shape::Artwork {
             let [big, ..] = self.arts(s, fr.open != Layer::IN)?;
             s.image_rounded(&big, s.snap_rect(content), fr.r.min(34.0))?;
-            s.fill(s.snap_rect(content), fr.r.min(34.0), black(0.55))?;
+            theme::raw(|| s.fill(s.snap_rect(content), fr.r.min(34.0), black(0.55)))?;
         }
+        // (3.6.62) the coordinated ground every element stands on: a header
+        // strip behind the tabs/clock and a body panel behind the tab's
+        // content, both in the theme's own colours. The photo/effect/glass
+        // still shows around them and through their translucency, but no
+        // widget is left reading straight off a busy background.
+        let pal = theme::palette();
+        let inset = if shape == Shape::Capsule { 22.0 } else { 8.0 };
+        let header = Rect::new(content.x + inset, 6.0, content.w - inset * 2.0, 40.0);
+        s.fill(s.snap_rect(header), 18.0, pal.panel.alpha(pal.panel.3 * 0.82))?;
+        s.ring(kit, header, 18.0, header.inset(1.0), 17.0, pal.border.alpha(0.55))?;
+        let body = Rect::new(content.x + inset, 50.0, content.w - inset * 2.0, (content.h - 58.0).max(0.0));
+        let body_a = if shape == Shape::Artwork { pal.panel.3 * 0.78 } else { pal.panel.3 };
+        s.fill(s.snap_rect(body), 24.0, pal.panel.alpha(body_a))?;
+        s.ring(kit, body, 24.0, body.inset(1.0), 23.0, pal.border.alpha(0.60))?;
         // the tab chrome: a pill row, a side rail, a bottom dock, or quiet words
         let seg = s.snap_rect(p.seg);
         let live = theme::now().filter(|t| t.live.is_some());
         if shape != Shape::Quiet {
             let rad = if shape == Shape::Rail { 20.0 } else { 14.0 };
-            s.fill(seg, rad, black(if live.is_some() { 0.62 } else { 0.22 }))?;
-            s.ring(kit, seg, rad, seg.inset(0.5), rad - 0.5, white(0.08))?;
+            s.fill(seg, rad, pal.panel_strong)?;
+            s.ring(kit, seg, rad, seg.inset(0.5), rad - 0.5, pal.border)?;
         } else {
-            // a hairline under the words, nothing filled in
-            s.fill(Rect::new(content.x + 16.0, 47.0, content.w - 32.0, 1.0), 0.5, white(0.14))?;
+            // a hairline under the words, on the header strip
+            s.fill(Rect::new(content.x + 16.0, 47.0, content.w - 32.0, 1.0), 0.5, pal.border)?;
         }
         if live.is_some() && !matches!(shape, Shape::Rail | Shape::Dock) {
             let x = if f.temp.is_some() { p.temp.unwrap_or(p.clock) } else { p.clock } - 11.0;
-            s.fill(s.snap_rect(Rect::new(x, 14.0, p.gear.x + p.gear.w + 3.0 - x, 28.0)), 14.0, black(0.5))?;
+            s.fill(s.snap_rect(Rect::new(x, 14.0, p.gear.x + p.gear.w + 3.0 - x, 28.0)), 14.0, pal.panel_strong)?;
         }
         if matches!(shape, Shape::Rail | Shape::Dock) {
             // the open tab's light box sits in the rail/dock itself
@@ -3060,13 +3107,13 @@ impl Scene {
             s.text(kit, &f.time[..p.time_len], TIME, p.clock, 20.3, 15.4, 1000.0, false, WHITE)?;
         }
         let g = t.hover[Target::Settings.index()];
-        s.fill(p.gear, 13.0, FILL_1.alpha(g))?;
+        s.fill(p.gear, 13.0, pal.chip.alpha(0.62 + 0.38 * g))?;
         let (gx, gy) = p.gear.center();
         s.transform(&Matrix3x2::rotation_around(60f32.to_radians() * fr.gear, Vector2 { X: gx, Y: gy }));
         s.icon(kit, GEAR, Rect::new(p.gear.x + 5.5, p.gear.y + 5.5, 15.0, 15.0), S, DIM.mix(WHITE, g))?;
         s.transform(&Matrix3x2::identity());
         let g = t.hover[Target::Keep.index()];
-        s.fill(p.keep, 13.0, if f.kept { MINT.alpha(0.18 + 0.08 * g) } else { FILL_1.alpha(g) })?;
+        s.fill(p.keep, 13.0, if f.kept { MINT.alpha(0.30 + 0.10 * g) } else { pal.chip.alpha(0.62 + 0.38 * g) })?;
         s.icon(kit, PIN, Rect::new(p.keep.x + 5.5, p.keep.y + 5.5, 15.0, 15.0), S, if f.kept { MINT } else { DIM.mix(WHITE, g) })?;
         // the split card's hairline: information on one side, controls on the other
         if shape == Shape::Split {

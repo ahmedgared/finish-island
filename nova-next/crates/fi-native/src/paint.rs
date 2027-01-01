@@ -809,10 +809,13 @@ impl Surface {
     }
     /// A picture over the box `r`, painted in the rounded box `fill`.
     pub fn image_in(&self, b: &ID2D1Bitmap, r: Rect, fill: Rect, radius: f32) -> Result<()> {
+        self.image_in_alpha(b, r, fill, radius, 1.0)
+    }
+    pub fn image_in_alpha(&self, b: &ID2D1Bitmap, r: Rect, fill: Rect, radius: f32, opacity: f32) -> Result<()> {
         unsafe {
             let s = b.GetSize();
             let m = Matrix3x2 { M11: r.w / s.width, M12: 0.0, M21: 0.0, M22: r.h / s.height, M31: r.x, M32: r.y };
-            let brush = self.rt.CreateBitmapBrush(b, Some(&D2D1_BITMAP_BRUSH_PROPERTIES { extendModeX: D2D1_EXTEND_MODE_CLAMP, extendModeY: D2D1_EXTEND_MODE_CLAMP, interpolationMode: D2D1_BITMAP_INTERPOLATION_MODE_LINEAR }), Some(&D2D1_BRUSH_PROPERTIES { opacity: 1.0, transform: m }))?;
+            let brush = self.rt.CreateBitmapBrush(b, Some(&D2D1_BITMAP_BRUSH_PROPERTIES { extendModeX: D2D1_EXTEND_MODE_CLAMP, extendModeY: D2D1_EXTEND_MODE_CLAMP, interpolationMode: D2D1_BITMAP_INTERPOLATION_MODE_LINEAR }), Some(&D2D1_BRUSH_PROPERTIES { opacity, transform: m }))?;
             self.rt.FillRoundedRectangle(&fill.rounded(radius), &brush);
         }
         Ok(())
@@ -931,7 +934,7 @@ impl Surface {
             *to = v.to_bits();
         }
         if let Some(m) = kit.shadows.borrow().get(&key) {
-            return self.stamp(&m.a, m.w, m.h, (x0, y0), s.color);
+            return theme::raw(|| self.stamp(&m.a, m.w, m.h, (x0, y0), s.color));
         }
         let (w, h) = ((x1 - x0) as usize, (y1 - y0) as usize);
         // past the corners and the blur every column (and row) of the middle is the same one: the
@@ -965,7 +968,7 @@ impl Surface {
             mask
         };
         let (w, h) = full;
-        self.stamp(&mask, w, h, (x0, y0), s.color)?;
+        theme::raw(|| self.stamp(&mask, w, h, (x0, y0), s.color))?;
         let mut all = kit.shadows.borrow_mut();
         // the island's own change size on the way and pile up: all go, and the cards' are made once more
         if all.len() >= 32 {

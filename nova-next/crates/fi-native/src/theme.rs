@@ -61,6 +61,13 @@ pub struct Theme {
     /// dark slice; the crop now follows the subject (3.6.59).
     photo_at: (f32, f32),
     pub hi: Rgba,
+    /// (3.6.62) a paid/photo theme's gentle motion colours: a light sweep and
+    /// drifting dust over its background, under the content panels. The paid
+    /// sheets only ever carried CSS keyframes for the preview card; the native
+    /// island's moving themes are the --th-fx ones, so PRO themes stood still.
+    pub motion: Option<[Rgba; 2]>,
+    /// the theme's name, for the few whose identity colours are known whole
+    name: String,
     /// the lowest first
     bg: Vec<Coat>,
     deco: Vec<Coat>,
@@ -127,80 +134,246 @@ pub fn flow_colors() -> [[f32; 3]; 2] {
     })
 }
 
-const ROSE: Rgba = Rgba(131.0, 24.0, 67.0, 1.0);
-
 /// Something moves under the open island's words.
 pub fn moving() -> bool {
-    NOW.with_borrow(|t| t.as_ref().is_some_and(|t| t.live.is_some()))
+    NOW.with_borrow(|t| t.as_ref().is_some_and(|t| t.live.is_some() || t.motion.is_some()))
+}
+
+/// (3.6.62) One coordinated set of element colours for a theme, derived from
+/// the theme itself: Ahmed's open island had widgets drawn straight over a
+/// busy photo with 10%-white fills, so they vanished («بعض العناصر مبتبقاش
+/// باينة بسبب الخلفية… كل ثيم محتاجة الألوان بتاعة كل حاجة تبقى متناسقة»).
+/// Content now stands on these panels/chips, and every text/icon/accent
+/// colour is checked against the panel it stands on.
+#[derive(Clone, Copy, Debug)]
+pub struct Palette {
+    pub panel: Rgba,
+    pub panel_strong: Rgba,
+    pub chip: Rgba,
+    pub border: Rgba,
+    pub text: Rgba,
+    pub soft: Rgba,
+    pub dim: Rgba,
+    pub accent: Rgba,
+    pub thumb: Rgba,
+    pub thumb_text: Rgba,
+    /// a photo, a moving effect or clear glass behind the content: the panels
+    /// must carry more of the weight
+    pub busy: bool,
+    pub light: bool,
+}
+
+fn lum(c: Rgba) -> f32 {
+    let f = |v: f32| {
+        let v = (v / 255.0).clamp(0.0, 1.0);
+        if v <= 0.03928 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+    };
+    0.2126 * f(c.0) + 0.7152 * f(c.1) + 0.0722 * f(c.2)
+}
+pub fn contrast(a: Rgba, b: Rgba) -> f32 {
+    let (x, y) = (lum(a), lum(b));
+    (x.max(y) + 0.05) / (x.min(y) + 0.05)
+}
+/// `fg` laid over `bg`, as the screen shows it.
+fn over(fg: Rgba, bg: Rgba) -> Rgba {
+    let a = fg.3.clamp(0.0, 1.0);
+    Rgba(fg.0 * a + bg.0 * (1.0 - a), fg.1 * a + bg.1 * (1.0 - a), fg.2 * a + bg.2 * (1.0 - a), 1.0)
+}
+fn opaque(c: Rgba) -> Rgba {
+    Rgba(c.0, c.1, c.2, 1.0)
+}
+/// The worst a translucent panel can look: over a black backdrop and a white
+/// one (a photo or clear glass can be either, in the same breath).
+fn worst(panel: Rgba, ink: Rgba) -> f32 {
+    let ink = over(ink, panel);
+    contrast(ink, over(panel, Rgba(0.0, 0.0, 0.0, 1.0))).min(contrast(ink, over(panel, Rgba(255.0, 255.0, 255.0, 1.0))))
+}
+/// `c` walked towards `towards` until it reads on `panel` even at its worst.
+fn readable(mut c: Rgba, towards: Rgba, panel: Rgba, want: f32) -> Rgba {
+    for _ in 0..24 {
+        if worst(panel, c) >= want {
+            break;
+        }
+        c = opaque(c).mix(opaque(towards), 0.18).alpha(c.3);
+    }
+    c
+}
+
+impl Theme {
+    /// The theme surface's own colour, averaged over its coats: what the
+    /// panels are tinted from, so a red theme's panels are red-dark, a light
+    /// theme's are its own pale, never a generic grey.
+    fn base(&self) -> Rgba {
+        // the paid clubs whole: their gradients average to mud, their identity
+        // does not (Portugal green/red/gold, Barça blaugrana/gold)
+        match self.name.as_str() {
+            "cristiano" => return Rgba(22.0, 40.0, 26.0, 1.0),
+            "messi-barca" => return Rgba(20.0, 26.0, 58.0, 1.0),
+            "cr7" => return Rgba(42.0, 18.0, 20.0, 1.0),
+            _ => {}
+        }
+        let coats = if self.glass && self.photo.is_none() { &self.solid } else { &self.bg };
+        let mut sum = [0.0f32; 3];
+        let mut n = 0.0f32;
+        for coat in coats {
+            let stops: Vec<Rgba> = match coat {
+                Coat::Flat(c) => vec![*c],
+                Coat::Down(stops) => stops.iter().map(|(_, c)| *c).collect(),
+                _ => vec![],
+            };
+            for c in stops {
+                if c.3 > 0.05 {
+                    sum[0] += c.0 * c.3;
+                    sum[1] += c.1 * c.3;
+                    sum[2] += c.2 * c.3;
+                    n += c.3;
+                }
+            }
+        }
+        if n > 0.0 {
+            return Rgba(sum[0] / n, sum[1] / n, sum[2] / n, 1.0);
+        }
+        if self.glass {
+            // clear glass with no solid of its own («أحمد»): its tint, deepened
+            return opaque(self.tint[1]).mix(Rgba(10.0, 16.0, 28.0, 1.0), 0.45);
+        }
+        Rgba(24.0, 28.0, 34.0, 1.0)
+    }
+    pub fn busy(&self) -> bool {
+        self.photo.is_some() || self.live.is_some() || self.glass
+    }
+    pub fn palette(&self) -> Palette {
+        let base = self.base();
+        let busy = self.busy();
+        let (panel_c, strong_c) = if self.light {
+            (base.mix(Rgba(255.0, 255.0, 255.0, 1.0), 0.42), base.mix(Rgba(255.0, 255.0, 255.0, 1.0), 0.62))
+        } else {
+            (base.mix(Rgba(0.0, 0.0, 0.0, 1.0), 0.42), base.mix(Rgba(0.0, 0.0, 0.0, 1.0), 0.58))
+        };
+        let panel = panel_c.alpha(if busy { 0.80 } else if self.light { 0.74 } else { 0.66 });
+        let panel_strong = strong_c.alpha(if busy { 0.93 } else { 0.88 });
+        let text = readable(opaque(self.text), if self.light { Rgba(0.0, 0.0, 0.0, 1.0) } else { Rgba(255.0, 255.0, 255.0, 1.0) }, panel, 4.5);
+        let soft = readable(opaque(self.soft).mix(text, 0.38).alpha(0.96), text, panel, 3.6);
+        let dim = readable(opaque(self.soft).mix(text, 0.18).alpha(0.88), text, panel, 3.0);
+        let accent = readable(opaque(self.hi), text, panel, 3.2);
+        let chip = opaque(panel_strong).mix(accent, 0.14).alpha(if busy { 0.90 } else { 0.82 });
+        let thumb = opaque(panel_strong).mix(accent, 0.34).alpha(0.97);
+        let thumb_text = readable(text, if lum(thumb) > 0.35 { Rgba(0.0, 0.0, 0.0, 1.0) } else { Rgba(255.0, 255.0, 255.0, 1.0) }, thumb, 4.5);
+        Palette {
+            panel,
+            panel_strong,
+            chip,
+            border: text.mix(accent, 0.30).alpha(0.42),
+            text,
+            soft,
+            dim,
+            accent,
+            thumb,
+            thumb_text,
+            busy,
+            light: self.light,
+        }
+    }
+}
+
+/// The current theme's palette; the default Liquid look has its own.
+pub fn palette() -> Palette {
+    NOW.with_borrow(|t| match t {
+        Some(t) => t.palette(),
+        None => {
+            let panel = Rgba(18.0, 24.0, 34.0, 0.72);
+            let text = Rgba(255.0, 255.0, 255.0, 1.0);
+            Palette {
+                panel,
+                panel_strong: Rgba(14.0, 20.0, 30.0, 0.90),
+                chip: Rgba(30.0, 44.0, 48.0, 0.86),
+                border: Rgba(190.0, 240.0, 220.0, 0.40),
+                text,
+                soft: Rgba(238.0, 244.0, 248.0, 0.94),
+                dim: Rgba(220.0, 230.0, 238.0, 0.86),
+                accent: Rgba(126.0, 240.0, 200.0, 1.0),
+                thumb: Rgba(36.0, 70.0, 62.0, 0.97),
+                thumb_text: text,
+                busy: true,
+                light: false,
+            }
+        }
+    })
+}
+
+thread_local! {
+    static RAW: Cell<bool> = const { Cell::new(false) };
+}
+/// What `f` draws keeps its literal colour (shadows, the artwork scrim):
+/// the coordinated remapping below is for elements, not for shade.
+pub fn raw<T>(f: impl FnOnce() -> T) -> T {
+    let was = RAW.replace(true);
+    let done = f();
+    RAW.set(was);
+    done
 }
 
 /// A colour of the default look as the theme has it: every colour passes here on its way to the
-/// picture, so the tabs know nothing of themes.
+/// picture, so the tabs know nothing of themes. (3.6.62) The sentinel colours of the default
+/// look now land on the theme's coordinated palette: faint white/black fills become its
+/// panels and chips at a strength that survives a photo, and soft/dim words are walked to a
+/// readable contrast against those panels.
 pub fn paint(c: Rgba) -> Rgba {
+    if RAW.get() {
+        return c;
+    }
     NOW.with_borrow(|t| {
         let Some(t) = t else { return c };
+        let pal = t.palette();
         let is = |r, g, b| c.0 == r && c.1 == g && c.2 == b;
         if is(126.0, 240.0, 200.0) {
-            return t.hi.alpha(c.3);
+            return pal.accent.alpha(c.3);
         }
         if ON_BLACK.get() {
             return c;
         }
-        // a moving one keeps the light box and its dark words: they stand out over anything
-        if t.live.is_some() && ((is(255.0, 255.0, 255.0) && c.3 == 0.92) || is(29.0, 29.0, 31.0)) {
-            return c;
+        if is(16.0, 32.0, 27.0) {
+            return if lum(pal.accent) > 0.30 { Rgba(14.0, 22.0, 18.0, c.3) } else { Rgba(252.0, 252.0, 248.0, c.3) };
         }
         if is(255.0, 255.0, 255.0) && c.3 == 1.0 {
-            return t.text;
+            return pal.text;
         }
-        if is(255.0, 255.0, 255.0) && c.3 == 0.72 {
-            return t.soft;
+        if is(255.0, 255.0, 255.0) && (0.60..0.95).contains(&c.3) {
+            if (c.3 - 0.92).abs() < 0.001 {
+                return pal.thumb;
+            }
+            let k = ((c.3 - 0.72) / 0.28).clamp(0.0, 1.0);
+            return pal.soft.mix(pal.text, k).alpha(0.96);
         }
-        // the faintest text (DIM) and the white fills: on a light surface they vanish
-        if is(235.0, 235.0, 245.0) {
-            return t.soft.alpha((c.3 * 1.5).min(0.85));
+        if is(255.0, 255.0, 255.0) && c.3 > 0.20 {
+            return pal.soft.alpha((c.3 / 0.72).clamp(0.0, 1.0) * 0.96);
         }
-        if t.light && is(255.0, 255.0, 255.0) && c.3 < 0.6 {
-            return t.text.alpha(c.3 * 0.85);
-        }
-        if t.light && is(0.0, 0.0, 0.0) && c.3 > 0.3 {
-            return c.alpha(0.3);
-        }
-        // the light box behind the open tab, and the tab on it
-        if !t.light && is(255.0, 255.0, 255.0) && c.3 == 0.92 {
-            return if t.mint { Rgba(0.0, 0.0, 0.0, 0.28) } else { c.alpha(0.2 / 0.92) };
+        if c.0.min(c.1).min(c.2) >= 230.0 && c.3 >= 0.40 {
+            let k = ((c.3 - 0.45) / 0.55).clamp(0.0, 1.0);
+            return pal.dim.mix(pal.text, k).alpha(0.88 + 0.12 * k);
         }
         if is(29.0, 29.0, 31.0) {
-            return if t.mint { t.hi } else { t.text };
+            return pal.thumb_text.alpha(c.3);
         }
-        // the prayer card's gold and green
-        if t.light && is(255.0, 212.0, 121.0) {
-            return if c.3 == 1.0 { Rgba(190.0, 24.0, 93.0, 1.0) } else { Rgba(236.0, 72.0, 153.0, c.3) };
+        if is(255.0, 255.0, 255.0) && c.3 <= 0.20 {
+            let a = (c.3 * 4.6).clamp(0.0, 0.90);
+            return if c.3 >= 0.17 { pal.border.alpha(a) } else { pal.chip.alpha(a) };
         }
-        if is(48.0, 180.0, 140.0) && (t.light || t.mint) {
-            return if t.light { Rgba(236.0, 72.0, 153.0, c.3 * 0.55) } else { t.hi.alpha(c.3 * 0.55) };
+        if is(0.0, 0.0, 0.0) && c.3 > 0.0 && c.3 < 0.85 {
+            return pal.panel_strong.alpha((c.3 * 1.9).clamp(0.52, 0.94));
         }
-        // on a light surface the white cards and the black shades turn rose
-        if t.light && c.0.min(c.1).min(c.2) >= 235.0 && c.3 < 0.6 {
-            return ROSE.alpha(c.3);
-        }
-        if t.light && is(0.0, 0.0, 0.0) {
-            return ROSE.alpha(c.3 * 0.4);
+        if is(255.0, 212.0, 121.0) || is(48.0, 180.0, 140.0) {
+            let base = if t.light && is(255.0, 212.0, 121.0) { Rgba(190.0, 24.0, 93.0, 1.0) } else { opaque(c) };
+            return readable(base, pal.text, pal.panel, 3.2).alpha(c.3);
         }
         c
     })
 }
 
-/// The theme surface's own colour, for panels that sit on the island (device menu, ears).
+/// The theme surface's own colour, for panels that sit on the island (device menu, ears,
+/// the stations window): its coordinated strong panel, near-opaque.
 pub fn tone() -> Option<Rgba> {
-    NOW.with_borrow(|t| {
-        let t = t.as_ref()?;
-        match if t.glass { &t.solid } else { &t.bg }.first()? {
-            Coat::Flat(c) => Some(c.alpha(0.985)),
-            Coat::Down(stops) => Some(stops[stops.len() / 2].1.alpha(0.985)),
-            _ => None,
-        }
-    })
+    NOW.with_borrow(|t| t.as_ref().map(|t| t.palette().panel_strong.alpha(0.985)))
 }
 
 impl Theme {
@@ -287,6 +460,26 @@ fn read(css: &str, name: &str) -> Option<Theme> {
     // a glass theme with no tint of its own (glass) wears its --th-bg as the sheet over the capture
     let tint = c("tint", var("bg").and_then(color).unwrap_or(Rgba(0.0, 0.0, 0.0, 0.0)));
     let text = c("text", white);
+    let hi = c("hi", white);
+    let photo = photo_of(block).or_else(|| {
+        // only inside that theme's own rule, or the next theme's picture leaks in
+        css.match_indices(&format!("[data-theme=\"{name}\"]")).find_map(|(at, _)| {
+            let rule = &css[at..];
+            photo_of(&rule[..rule.find('}').unwrap_or(rule.len())])
+        })
+    });
+    // (3.6.62) the paid/photo themes move gently, in their own colours: the
+    // preview sheets animate them with CSS keyframes, but the native island
+    // only ever animated the --th-fx themes, so PRO stood still
+    let motion = match name {
+        "cristiano" => Some([Rgba(250.0, 204.0, 21.0, 1.0), Rgba(34.0, 197.0, 94.0, 1.0)]),
+        "messi-barca" => Some([Rgba(237.0, 187.0, 0.0, 1.0), Rgba(165.0, 0.0, 68.0, 1.0)]),
+        "cr7" => Some([Rgba(250.0, 204.0, 21.0, 1.0), Rgba(220.0, 38.0, 38.0, 1.0)]),
+        _ if var("fx").is_some_and(|f| f == "sheen") || photo.is_some() => {
+            Some([hi, c("glow", hi)])
+        }
+        _ => None,
+    };
     Some(Theme {
         glass: var("glass").is_some(),
         // (3.6.55) a light surface is known by its dark text too: graphite, porcelain, papyrus,
@@ -305,19 +498,15 @@ fn read(css: &str, name: &str) -> Option<Theme> {
         play: [c("play", white), c("play-ink", Rgba(16.0, 16.0, 24.0, 1.0))],
         text,
         soft: c("soft", white.alpha(0.7)),
-        hi: c("hi", white),
+        hi,
+        motion,
+        name: name.to_string(),
         bg: coats(var("bg")),
         deco: coats(var("deco")),
         solid: coats(var("solid")),
         // the picture may live in a second rule for the same theme (the paid sheets put
         // the figure in a background-image rule of its own), not in the vars block
-        photo: photo_of(block).or_else(|| {
-            // only inside that theme's own rule, or the next theme's picture leaks in
-            css.match_indices(&format!("[data-theme=\"{name}\"]")).find_map(|(at, _)| {
-                let rule = &css[at..];
-                photo_of(&rule[..rule.find('}').unwrap_or(rule.len())])
-            })
-        }),
+        photo,
         // --th-img-pos: 62% 24%; a sheet that says nothing gets the upper third,
         // where a portrait's face stands, not the dead centre
         photo_at: var("img-pos")
@@ -466,6 +655,28 @@ mod tests {
             };
             assert!((lum(th.text) - lum(surface)).abs() > 0.35, "{name}: text on surface");
             assert_eq!(th.light, lum(surface) > 0.55, "{name}: light flag vs surface");
+        }
+        // (3.6.62) every theme's elements are coordinated: text, soft, dim and
+        // accent read on its panel even over a black or a white backdrop (a
+        // photo or clear glass can be either), and the thumb's words read on it
+        for name in nova_core::features::THEMES.iter().filter(|n| **n != "custom" && **n != "liquid") {
+            let pal = t(name).palette();
+            assert!(worst(pal.panel, pal.text) >= 4.4, "{name}: text on panel {}", worst(pal.panel, pal.text));
+            assert!(worst(pal.panel, pal.soft) >= 3.5, "{name}: soft on panel {}", worst(pal.panel, pal.soft));
+            assert!(worst(pal.panel, pal.dim) >= 2.9, "{name}: dim on panel {}", worst(pal.panel, pal.dim));
+            assert!(worst(pal.panel, pal.accent) >= 3.1, "{name}: accent on panel {}", worst(pal.panel, pal.accent));
+            assert!(worst(pal.thumb, pal.thumb_text) >= 4.4, "{name}: thumb text {}", worst(pal.thumb, pal.thumb_text));
+            assert!(pal.chip.3 >= 0.8 && pal.panel.3 >= 0.65, "{name}: panels carry the content");
+        }
+        // the paid/photo themes move; a plain solid theme does not
+        assert!(t("cr7").motion.is_some(), "cr7 motion");
+        assert!(t("matcha").motion.is_none(), "matcha still");
+        let sheet = String::from_utf8_lossy(&nova_web::asset("prefs/prefs-4.css").unwrap().0).into_owned();
+        for name in ["cristiano", "messi-barca"] {
+            let th = read(&sheet, name).unwrap_or_else(|| panic!("{name}"));
+            assert!(th.motion.is_some() && th.photo().is_some(), "{name}: paid theme moves with its figure");
+            let pal = th.palette();
+            assert!(worst(pal.panel, pal.text) >= 4.4 && worst(pal.panel, pal.accent) >= 3.1, "{name}: coordinated");
         }
         // an imported sheet applies by its own block name, or its first block
         set_custom("[data-theme=\"mine\"] { --th-bg: #123456; --th-line: #fff; --th-text: #fff; --th-hi: #ff0; }", "mine");
