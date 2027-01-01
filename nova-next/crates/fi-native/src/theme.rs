@@ -348,7 +348,7 @@ pub fn paint(c: Rgba) -> Rgba {
         if is(255.0, 255.0, 255.0) && c.3 > 0.20 {
             return pal.soft.alpha((c.3 / 0.72).clamp(0.0, 1.0) * 0.96);
         }
-        if c.0.min(c.1).min(c.2) >= 230.0 && c.3 >= 0.40 {
+        if c.0 >= 235.0 && c.1 >= 235.0 && c.2 >= 245.0 && (0.40..0.98).contains(&c.3) {
             let k = ((c.3 - 0.45) / 0.55).clamp(0.0, 1.0);
             return pal.dim.mix(pal.text, k).alpha(0.88 + 0.12 * k);
         }
@@ -400,6 +400,11 @@ impl Theme {
 }
 
 fn lay(coats: &[Coat], s: &Surface, shape: Rect, radius: f32, r: Rect, fade: f32) -> windows::core::Result<()> {
+    // the theme's own coats are literal colours, not element sentinels: a pale
+    // light-theme background must not be remapped as dim text (3.6.63)
+    raw(|| lay_coats(coats, s, shape, radius, r, fade))
+}
+fn lay_coats(coats: &[Coat], s: &Surface, shape: Rect, radius: f32, r: Rect, fade: f32) -> windows::core::Result<()> {
     let thin = |c: Rgba| c.alpha(c.3 * fade);
     for c in coats {
         match c {

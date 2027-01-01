@@ -778,6 +778,7 @@ pub fn theme_shots(out: &str) -> Result<()> {
         ..Default::default()
     };
     for name in nova_core::features::THEMES.iter().copied().filter(|n| *n != "custom") {
+        eprintln!("radio/apps shots: {name}");
         crate::theme::set(name);
         for (what, f) in [
             ("radio", Facts { tab: RADIO, radio: radio.clone(), kept: true, ..none.clone() }),

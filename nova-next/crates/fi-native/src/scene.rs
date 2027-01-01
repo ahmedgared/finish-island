@@ -1816,11 +1816,11 @@ fn panel(kit: &Kit, s: &Surface, b: Rect, r: f32) -> Result<()> {
     // to carry its words over a photo — not a 10%-white wash
     let pal = theme::palette();
     s.shadow(kit, b, r, false, Shadow { y: 6.0, blur: 18.0, spread: 0.0, color: Rgba(6.0, 8.0, 24.0, 0.22) })?;
-    s.linear(b, r, b, 180.0, &[(0.0, pal.chip), (1.0, pal.panel_strong)])?;
+    theme::raw(|| s.linear(b, r, b, 180.0, &[(0.0, pal.chip), (1.0, pal.panel_strong)]))?;
     s.push_clip(kit, b, r)?;
-    s.ring(kit, b.inset(-4.0), r + 4.0, Rect { y: b.y + 1.0, ..b }, r, pal.border.alpha(0.55))?;
+    theme::raw(|| s.ring(kit, b.inset(-4.0), r + 4.0, Rect { y: b.y + 1.0, ..b }, r, pal.border.alpha(0.55)))?;
     s.pop();
-    s.ring(kit, b, r, b.inset(1.0), r - 1.0, pal.border)
+    theme::raw(|| s.ring(kit, b, r, b.inset(1.0), r - 1.0, pal.border))
 }
 
 /// A list's scrollbar, if it is longer than its box.
@@ -2106,7 +2106,7 @@ impl Scene {
         }
         if fr.pose == Pose::Low && !fr.is_line && look.is_some_and(|t| t.ears) {
             for x in [sr.x + sr.w * 0.16, sr.x + sr.w * 0.84 - 16.0] {
-                s.icon(kit, &["M0 24 12 0 24 24Z"], Rect::new(x, sr.y - 9.0, 16.0, 11.0), None, theme::tone().unwrap_or(Rgba(43.0, 43.0, 51.0, 1.0)))?;
+                theme::raw(|| s.icon(kit, &["M0 24 12 0 24 24Z"], Rect::new(x, sr.y - 9.0, 16.0, 11.0), None, theme::tone().unwrap_or(Rgba(43.0, 43.0, 51.0, 1.0))))?;
             }
         }
         if fr.is_line {
@@ -3037,26 +3037,36 @@ impl Scene {
         let pal = theme::palette();
         let inset = if shape == Shape::Capsule { 22.0 } else { 8.0 };
         let header = Rect::new(content.x + inset, 6.0, content.w - inset * 2.0, 40.0);
-        s.fill(s.snap_rect(header), 18.0, pal.panel.alpha(pal.panel.3 * 0.82))?;
-        s.ring(kit, header, 18.0, header.inset(1.0), 17.0, pal.border.alpha(0.55))?;
+        theme::raw(|| s.fill(s.snap_rect(header), 18.0, pal.panel.alpha(pal.panel.3 * 0.82)))?;
+        theme::raw(|| s.ring(kit, header, 18.0, header.inset(1.0), 17.0, pal.border.alpha(0.55)))?;
         let body = Rect::new(content.x + inset, 50.0, content.w - inset * 2.0, (content.h - 58.0).max(0.0));
         let body_a = if shape == Shape::Artwork { pal.panel.3 * 0.78 } else { pal.panel.3 };
-        s.fill(s.snap_rect(body), 24.0, pal.panel.alpha(body_a))?;
-        s.ring(kit, body, 24.0, body.inset(1.0), 23.0, pal.border.alpha(0.60))?;
+        theme::raw(|| s.fill(s.snap_rect(body), 24.0, pal.panel.alpha(body_a)))?;
+        theme::raw(|| s.ring(kit, body, 24.0, body.inset(1.0), 23.0, pal.border.alpha(0.60)))?;
+        // (3.6.63) the paid figure stands over the body panel too, softened, or
+        // the panel buries him and the theme loses its player; the words and
+        // cards still draw after him, on the panel beneath
+        if let (Some((_, px, true)), Some(b)) = (&self.photo, &self.photo_bmp) {
+            let aspect = px.w as f32 / px.h.max(1) as f32;
+            let bob = (self.motion_t * 0.9).sin();
+            let mut fig = theme::photo_figure(r, aspect);
+            fig = Rect::new(fig.x, fig.y + fig.h * 0.06 - bob * 1.5, fig.w, fig.h * 0.94);
+            s.image_in_alpha(b, fig, body, 24.0, 0.50 + 0.06 * bob)?;
+        }
         // the tab chrome: a pill row, a side rail, a bottom dock, or quiet words
         let seg = s.snap_rect(p.seg);
         let live = theme::now().filter(|t| t.live.is_some());
         if shape != Shape::Quiet {
             let rad = if shape == Shape::Rail { 20.0 } else { 14.0 };
-            s.fill(seg, rad, pal.panel_strong)?;
-            s.ring(kit, seg, rad, seg.inset(0.5), rad - 0.5, pal.border)?;
+            theme::raw(|| s.fill(seg, rad, pal.panel_strong))?;
+            theme::raw(|| s.ring(kit, seg, rad, seg.inset(0.5), rad - 0.5, pal.border))?;
         } else {
             // a hairline under the words, on the header strip
-            s.fill(Rect::new(content.x + 16.0, 47.0, content.w - 32.0, 1.0), 0.5, pal.border)?;
+            theme::raw(|| s.fill(Rect::new(content.x + 16.0, 47.0, content.w - 32.0, 1.0), 0.5, pal.border))?;
         }
         if live.is_some() && !matches!(shape, Shape::Rail | Shape::Dock) {
             let x = if f.temp.is_some() { p.temp.unwrap_or(p.clock) } else { p.clock } - 11.0;
-            s.fill(s.snap_rect(Rect::new(x, 14.0, p.gear.x + p.gear.w + 3.0 - x, 28.0)), 14.0, pal.panel_strong)?;
+            theme::raw(|| s.fill(s.snap_rect(Rect::new(x, 14.0, p.gear.x + p.gear.w + 3.0 - x, 28.0)), 14.0, pal.panel_strong))?;
         }
         if matches!(shape, Shape::Rail | Shape::Dock) {
             // the open tab's light box sits in the rail/dock itself
@@ -3107,13 +3117,17 @@ impl Scene {
             s.text(kit, &f.time[..p.time_len], TIME, p.clock, 20.3, 15.4, 1000.0, false, WHITE)?;
         }
         let g = t.hover[Target::Settings.index()];
-        s.fill(p.gear, 13.0, pal.chip.alpha(0.62 + 0.38 * g))?;
+        theme::raw(|| s.fill(p.gear, 13.0, pal.chip.alpha(0.62 + 0.38 * g)))?;
         let (gx, gy) = p.gear.center();
         s.transform(&Matrix3x2::rotation_around(60f32.to_radians() * fr.gear, Vector2 { X: gx, Y: gy }));
         s.icon(kit, GEAR, Rect::new(p.gear.x + 5.5, p.gear.y + 5.5, 15.0, 15.0), S, DIM.mix(WHITE, g))?;
         s.transform(&Matrix3x2::identity());
         let g = t.hover[Target::Keep.index()];
-        s.fill(p.keep, 13.0, if f.kept { MINT.alpha(0.30 + 0.10 * g) } else { pal.chip.alpha(0.62 + 0.38 * g) })?;
+        if f.kept {
+            s.fill(p.keep, 13.0, MINT.alpha(0.30 + 0.10 * g))?;
+        } else {
+            theme::raw(|| s.fill(p.keep, 13.0, pal.chip.alpha(0.62 + 0.38 * g)))?;
+        }
         s.icon(kit, PIN, Rect::new(p.keep.x + 5.5, p.keep.y + 5.5, 15.0, 15.0), S, if f.kept { MINT } else { DIM.mix(WHITE, g) })?;
         // the split card's hairline: information on one side, controls on the other
         if shape == Shape::Split {
@@ -3417,7 +3431,7 @@ impl Scene {
         if v.picker {
             let all = Rect::new(left, 54.0, right - left, 190.0);
             s.shadow(kit, all, 16.0, false, Shadow { y: 10.0, blur: 26.0, spread: 0.0, color: black(0.35) })?;
-            s.fill(s.snap_rect(all), 16.0, theme::tone().unwrap_or(Rgba(24.0, 28.0, 30.0, 0.985)))?;
+            theme::raw(|| s.fill(s.snap_rect(all), 16.0, theme::tone().unwrap_or(Rgba(24.0, 28.0, 30.0, 0.985))))?;
             s.ring(kit, all, 16.0, all.inset(1.0), 15.0, white(0.12))?;
             let box_ = apps_search(left);
             s.fill(s.snap_rect(box_), 10.0, white(0.08))?;
@@ -3831,7 +3845,7 @@ impl Scene {
         let Some(m) = v.menu else { return Ok(()) };
         let all = s.snap_rect(Rect::new(cards[0].x, cards[0].y, 229.0, cards[2].h));
         s.shadow(kit, all, 14.0, false, Shadow { y: 12.0, blur: 30.0, spread: 0.0, color: black(0.35) })?;
-        s.fill(all, 14.0, theme::tone().unwrap_or(Rgba(30.0, 32.0, 46.0, 0.985)))?;
+        theme::raw(|| s.fill(all, 14.0, theme::tone().unwrap_or(Rgba(30.0, 32.0, 46.0, 0.985))))?;
         s.ring(kit, all, 14.0, all.inset(1.0), 13.0, white(0.14))?;
         if v.devices[m].is_empty() {
             return self.text_left(kit, s, "مفيش أجهزة", plain, all.x + 16.0, all.y + 14.0, 0.0, DIM);
@@ -4819,7 +4833,7 @@ pub fn draw_station_picker(kit: &Kit, s: &Surface, v: &radio_tab::View, ui: &Pic
     let all = Rect::new(0.0, 0.0, PICK_W, PICK_H);
     s.begin();
     s.shadow(kit, all.inset(6.0), 22.0, false, Shadow { y: 10.0, blur: 28.0, spread: 0.0, color: black(0.42) })?;
-    s.fill(s.snap_rect(all.inset(6.0)), 22.0, theme::tone().unwrap_or(Rgba(20.0, 26.0, 28.0, 0.99)))?;
+    theme::raw(|| s.fill(s.snap_rect(all.inset(6.0)), 22.0, theme::tone().unwrap_or(Rgba(20.0, 26.0, 28.0, 0.99))))?;
     s.ring(kit, all.inset(6.0), 22.0, all.inset(7.0), 21.0, white(0.14))?;
     match ui.mode {
         PickMode::List => pick_list(kit, s, v, ui)?,

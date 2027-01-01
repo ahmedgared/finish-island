@@ -1,3 +1,19 @@
+## 3.6.63 — نسخة مستقرة / stable
+
+**تصليح سريع للثيمات الفاتحة.** صور 3.6.62 بيّنت إن الثيمات الفاتحة (ماتشا، جرافيت، نودي) لوحاتها طلعت غامقة والنص الغامق تاه فيها: لون خلفية الثيم الفاتح نفسه كان بيتلخبط مع لون النص الخافت وبيتقلب. دلوقتي ألوان الثيم ولوحاته بتترسم زي ما هي بالظبط، والثيمات الفاتحة فاتحة ومقروءة، ولاعب كريستيانو وميسي واقف فوق اللوحة باين مش مدفون تحتها. باقي تنسيق 3.6.62 زي ما هو: كل عنصر على لوحة بلون ثيمه، وثيمات البرو متحركة بحركة هادية.
+
+**بصراحة:** محتاج تجربته على جهازك: ثيم فاتح (ماتشا) في الصلاة والراديو، وCR7 في الراديو، وكريستيانو وميسي واقفين باينين، وثيم «أحمد» فوق نافذة بيضا.
+
+---
+
+## 3.6.63 — stable
+
+**A quick fix for the light themes.** The 3.6.62 pictures showed the light themes (matcha, graphite, nody) with dark panels and their dark words lost in them: a light theme's own background colour was being mistaken for dim text and flipped. Now the theme's colours and its panels draw exactly as they are, the light themes are light and readable, and the Cristiano/Messi player stands over the panel visible, not buried under it. The rest of 3.6.62 stands: every element on a panel in its theme's colours, and the PRO themes moving gently.
+
+**Honestly:** it needs your device: a light theme (matcha) on Prayer and Radio, CR7 on Radio, Cristiano and Messi standing visible, and «أحمد» over a white window.
+
+---
+
 ## 3.6.62 — نسخة مستقرة / stable
 
 **ألوان كل ثيم بقت متناسقة، والعناصر باينة.** زي ما قلت: بعض الودجات والعناصر في الجزيرة وهي مفتوحة ما كانتش باينة بسبب الخلفية، خصوصاً فوق صورة CR7. السبب إن العناصر كانت مرسومة مباشرة فوق الخلفية بحشوات بيضا شفافة 10% ونصوص خافتة. دلوقتي كل ثيم له لوحة ألوان متناسقة مشتقة منه نفسه: المحتوى واقف على لوحات وبطاقات بلون الثيم (أحمر غامق لـ CR7، أخضر/أحمر/دهبي لكريستيانو، أزرق/عنابي/دهبي لميسي، فاتح للثيمات الفاتحة، زجاجي لثيم «أحمد»)، وشريط التبويبات له سطحه المقروء، والنصوص والأيقونات والأزرار والشرائط والمفضلة وصفوف الصلاة والتطبيقات وبرو ونافذة المحطات كلها بألوان مضمونة التباين فوق لوحتها — متأكد منها برقم تباين لكل ثيم. الصورة والزجاج لسه باينين حوالين اللوحات ومن خلال شفافيتها، بس مفيش عنصر تايه فوق الخلفية.
