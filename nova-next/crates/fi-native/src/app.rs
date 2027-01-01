@@ -1548,7 +1548,7 @@ impl App {
             let battery = self.facts.sys.bat.map(|(p, ac)| (p as f32 / 100.0, if ac { Rgba(48.0, 209.0, 88.0, 1.0) } else { Rgba(138.0, 180.0, 255.0, 1.0) }, String::new()));
             near.or(battery)
         }).flatten();
-        let today = (face == Face::Match).then(|| self.facts.matches.as_ref()).flatten().filter(|m| m.ours && m.when.0 == "Today" && !m.live()).map(|m| {
+        let today = (face == Face::Match).then(|| self.facts.matches.as_ref()).flatten().filter(|m| m.ours && m.when.0 == "اليوم" && !m.live()).map(|m| {
             let [a, b] = &m.big.sides;
             let color = |s: &matches::Side| s.colors.first().copied().unwrap_or(Rgba(255.0, 255.0, 255.0, 1.0));
             (format!("{} - {} {}", a.short, b.short, m.when.1).trim_end().to_string(), [color(a), color(b)])
@@ -1671,6 +1671,12 @@ impl App {
         }
         if self.facts.matches.is_none() && self.facts.tab == MATCHES {
             self.select(Instant::now(), 0);
+        }
+        // (3.6.67) تنبيه قبل المباراة: once per match, a quarter of an hour before it,
+        // and only while the app is running
+        if let Some((teams, hour)) = self.matches.kickoff(now_ms(), &self.zone.clone()) {
+            let value = if hour.is_empty() { teams } else { format!("{teams} · {hour}") };
+            self.toast(Instant::now(), Toast { note: Note::MatchSoon, label: "مباراة فريقك بعد قليل".into(), value, ..Default::default() }, 7000);
         }
     }
 
@@ -2927,7 +2933,7 @@ impl App {
                 self.matches.scroll(&t, (m.wParam.0 >> 16) as i16 <= 0);
                 self.show_matches();
             }
-            WM_MOUSEWHEEL if self.active && self.mode == Mode::Open && self.facts.tab == MATCHES && self.cursor().1 >= 168.0 && self.facts.matches.as_ref().is_some_and(|v| v.rows.len() > MATCH_ROWS) => {
+            WM_MOUSEWHEEL if self.active && self.mode == Mode::Open && self.facts.tab == MATCHES && self.cursor().1 >= 184.0 && self.facts.matches.as_ref().is_some_and(|v| v.rows.len() > MATCH_ROWS) => {
                 let v = self.facts.matches.as_mut().unwrap();
                 v.at = if (m.wParam.0 >> 16) as i16 > 0 { v.at.saturating_sub(1) } else { (v.at + 1).min(v.rows.len() - MATCH_ROWS) };
                 self.dirty = true;
@@ -3516,6 +3522,13 @@ impl App {
             }
             Target::Table(i) => {
                 self.matches.press(i);
+                self.show_matches();
+            }
+            Target::MatchFilter(i) => {
+                self.matches.press_filter(i);
+                if let Some(v) = &mut self.facts.matches {
+                    v.at = 0;
+                }
                 self.show_matches();
             }
             Target::RadioFav(i) => {

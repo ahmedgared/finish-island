@@ -1,3 +1,22 @@
+## 3.6.67 — التحكم الكامل في الماتشات
+
+أحمد شاف تبويب الماتشات وقال «محتاج أتحكم في المباريات دي». السبب: محرك الماتشات كان موجود من نقل Notchy (فريق ودوريات وجدول وتنبيه هدف)، بس صفحة التحكم في الإعدادات ما اتنقلتش، فمكنش فيه أي طريقة تغيّر الفريق أو الدوريات.
+
+**في الإعدادات قسم جديد «الماتشات»:**
+- تشغيل/إيقاف الماتشات خالص.
+- فريقك بشعاره، وزر «غيّر الفريق» بيفتح بحث: اكتب اسم الفريق (عربي أو إنجليزي، الأهلي والزمالك وباقي أندية مصر موجودة) واختار من النتائج، والجزيرة بتتحدث على طول.
+- الدوريات اللي تتابعها، اختار اللي يعجبك من 13: الدوري المصري، الإسباني، دوري أبطال أوروبا، الإنجليزي، الإيطالي، الألماني، الفرنسي، السعودي، دوري أبطال أفريقيا، الدوري الأوروبي، البرتغالي، كأس أمم أفريقيا، كأس العالم.
+- تنبيه الأهداف (شريط الهدف) وتنبيه قبل المباراة (قبل ماتش فريقك بربع ساعة)، كل واحد لوحده.
+
+**في تبويب الماتشات نفسه:** فلاتر فوق الماتش الكبير: **الكل** (ماتشات اليوم واللي جاي)، **فريقي** (ماتشاته الجاية وآخر نتائجه)، **مباشر** (اللي شغال دلوقتي في دورياتك)، **النتائج** (اللي خلص النهاردة وآخر نتائج فريقك)، وزر **الجدول** زي ما هو. اليوم والمواعيد بقوا بالعربي (اليوم/غداً/أمس) وبتوقيتك.
+
+**بصراحة:** البيانات من ESPN والدوري المصري من 365Scores، مصادر مجانية مش مضمونة: ممكن تتأخر دقايق أو تقف فترة، وكأس أمم أفريقيا وكأس العالم مفيهمش ماتشات دلوقتي فهيبقوا فاضيين لحد بطولاتهم. التنبيهات بتشتغل والبرنامج مفتوح بس. محتاج تجربته على جهازك: غيّر الفريق من الإعدادات (جرّب الأهلي)، فعّل الدوري المصري، وجرّب الفلاتر الأربعة والجدول.
+
+### English
+3.6.67 gives full control over Matches. The engine came over in the Notchy port (team, leagues, standings, goal banner) but its Settings page was dropped, so there was no way to change the team or the leagues. Settings now has a Matches section: on/off, your team with its crest and a search box (Arabic or English; Egyptian clubs included) that updates the island live, 13 leagues to follow (Egyptian, La Liga, Champions League, Premier League, Serie A, Bundesliga, Ligue 1, Saudi, CAF Champions, Europa League, Primeira Liga, Africa Cup, World Cup), and separate goal-alert and kickoff-reminder toggles. The Matches tab gains filter chips — All, My team (coming matches and latest results), Live, Results — beside the standings button, with Arabic day labels (اليوم/غداً/أمس) in your time zone. Honestly: data comes from ESPN and, for Egypt, 365Scores — free feeds that can lag or stop; the Africa Cup and World Cup have no matches right now; alerts only work while the app is running. It needs your device test: change the team in Settings (try Al Ahly), enable the Egyptian league, and try the four filters and the standings.
+
+---
+
 ## 3.6.66 — حذف تبويب «أدوات» وترتيب التبويبات حسب الأهمية
 
 أحمد طلب حذف تبويب «أدوات» خالص، فاتشال بالكامل: التبويب ولوحاته واختصار Ctrl+Alt+T واختياره من الإعدادات. كتم المايك Ctrl+Alt+K لسه شغال زي ما هو في تبويب الصوت، وصوت كل برنامج وتبديل السماعة والمايك مكانهم، وإصلاح الكتابة في الخانات (بحث التطبيقات، إضافة محطة، الملاحظات) زي ما هو.

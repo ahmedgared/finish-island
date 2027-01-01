@@ -55,3 +55,23 @@ a { color: #7ef0c8; }
 .content::-webkit-scrollbar-thumb { background: rgba(126,240,200,.25); }
 :focus-visible { outline: 2px solid rgba(126,240,200,.9); outline-offset: 2px; }
 [disabled], .disabled { opacity: .45; }
+
+/* (3.6.67) Settings › الماتشات */
+.mt-team-row { gap: 14px; }
+.mt-team-row b { flex: 1; font-size: 17px; }
+.mt-crest { border-radius: 12px; background: rgba(255,255,255,.06); object-fit: contain; padding: 3px; }
+.mt-find input { flex: 1; }
+.mt-results { display: grid; gap: 6px; padding: 10px 14px 14px; }
+.mt-result {
+  display: flex; align-items: center; gap: 12px; text-align: start;
+  background: rgba(255,255,255,.05); border: 1px solid var(--stroke);
+  color: var(--text-1); border-radius: 14px; padding: 9px 14px; cursor: pointer;
+  font: inherit;
+}
+.mt-result:hover { background: rgba(126,240,200,.12); border-color: #7ef0c8; }
+.mt-result img { object-fit: contain; }
+.mt-result b { flex: 1; }
+.mt-result span { color: var(--text-3); font-size: 12.5px; }
+.mt-none { color: var(--text-2); padding: 6px 2px; }
+.mt-chip { display: inline-flex; align-items: center; gap: 8px; }
+.mt-chip img { object-fit: contain; }

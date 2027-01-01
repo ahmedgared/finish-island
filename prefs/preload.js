@@ -46,4 +46,9 @@ contextBridge.exposeInMainWorld('prefs', {
   enablePlugin: (id, on) => ipcRenderer.send('plugin-enable', id, on),
   pluginSet: (id, key, value) => ipcRenderer.send('plugin-setting', id, key, value),
   onShowPage: on('show-page'),
+  // (3.6.67) Settings › الماتشات: the followed team, leagues and alerts
+  matches: () => ipcRenderer.invoke('matches-get'),
+  setMatches: (patch) => ipcRenderer.invoke('matches-set', patch),
+  searchTeam: (q) => ipcRenderer.invoke('team-search', q),
+  matchPictures: (leagues, ids) => ipcRenderer.invoke('match-pictures', { leagues, ids }),
 });

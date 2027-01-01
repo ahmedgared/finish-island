@@ -104,6 +104,15 @@ pub fn coming(team: &str) -> Option<Vec<Match>> {
     Some(l)
 }
 
+/// The team's last results, newest first. None: no answer. (3.6.67)
+pub fn recent(team: &str) -> Option<Vec<Match>> {
+    let team = number(team)?;
+    let mut l: Vec<Match> = read(&ask("games/results", &format!("competitors={team}"))?).into_iter().filter(|m| m.stage == Stage::Over).collect();
+    l.sort_by(|a, b| b.start.total_cmp(&a.start));
+    l.truncate(5);
+    Some(l)
+}
+
 /// One league's matches on the day `at` is in, as matches.rs counts days.
 pub fn on_day(slug: &str, at: f64) -> Option<Vec<Match>> {
     let date = |d: i64| { let (y, m, d) = nova_core::log::civil(d); format!("{d:02}/{m:02}/{y}") };

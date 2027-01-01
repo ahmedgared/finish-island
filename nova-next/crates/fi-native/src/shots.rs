@@ -804,6 +804,31 @@ pub fn theme_shots(out: &str, part: usize) -> Result<()> {
             scene.draw(&kit, &s, &fr, &f, &Touch::default())?;
             kit.write_png(&format!("{out}/theme-{name}-{what}.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
         }
+        // (3.6.67) the Matches tab with its filter chips, light and dark (sample data)
+        if ["matcha", "madar"].contains(&name) {
+            let mut g = crate::matches::Matches::default();
+            g.made_up(1.8e12, 2);
+            for (what, filter) in [("matches", 0usize), ("matches-ours", 1), ("matches-results", 3)] {
+                g.press_filter(filter);
+                let f = Facts { tab: MATCHES, matches: g.view(1.8e12, "Africa/Cairo"), ..none.clone() };
+                let fr = Frame { tabs: tab_looks(MATCHES), ..opened(0.0) };
+                let mut scene = Scene::new();
+                scene.set_glass(Some(glass.clone()));
+                scene.set_art(art.clone());
+                s.at.set((0, 0));
+                scene.draw(&kit, &s, &fr, &f, &Touch::default())?;
+                kit.write_png(&format!("{out}/theme-{name}-{what}.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
+            }
+            g.press(1);
+            let f = Facts { tab: MATCHES, matches: g.view(1.8e12, "Africa/Cairo"), ..none.clone() };
+            let fr = Frame { tabs: tab_looks(MATCHES), ..opened(0.0) };
+            let mut scene = Scene::new();
+            scene.set_glass(Some(glass.clone()));
+            scene.set_art(art.clone());
+            s.at.set((0, 0));
+            scene.draw(&kit, &s, &fr, &f, &Touch::default())?;
+            kit.write_png(&format!("{out}/theme-{name}-matches-table.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
+        }
         if !["matcha", "hibiscus", "madar", "cr7"].contains(&name) {
             continue;
         }

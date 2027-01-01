@@ -390,6 +390,8 @@ pub enum Note {
     Update,
     /// another app's notification, or how many waited while the user focused
     App,
+    /// (3.6.67) the followed team's match starts in a quarter of an hour
+    MatchSoon,
 }
 /// Where the dots of the microphone and camera in use are.
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
@@ -608,6 +610,8 @@ pub enum Target {
     AppsEdit,
     AppsPick(usize),
     AppsSearch,
+    /// (3.6.67) a Matches filter chip: 0 الكل, 1 فريقي, 2 مباشر, 3 النتائج
+    MatchFilter(usize),
     /// the Pro tab's buttons: Settings' Pro section, the accounts site, ask again
     ProSettings,
     ProSite,
@@ -676,6 +680,7 @@ impl Target {
             Target::AppsEdit => 126,
             Target::AppsPick(i) => 127 + i % apps_tab::PICK_ROWS,
             Target::AppsSearch => 135,
+            Target::MatchFilter(i) => 108 + i % 4,
             Target::ProSettings => 105,
             Target::ProSite => 106,
             Target::ProRefresh => 107,
@@ -916,7 +921,7 @@ pub struct Scene {
 const CREST: f32 = 19.0;
 const CREST_BIG: f32 = 48.0;
 /// A row of the Matches tab, and how many are in sight.
-const MATCH_ROW: f32 = 36.0;
+const MATCH_ROW: f32 = 28.0;
 pub const MATCH_ROWS: usize = 2;
 /// The standings: the line of buttons over them, and a line of theirs.
 const TABLE_HEAD: f32 = 36.0;
@@ -927,7 +932,8 @@ const TABLE_LINE: f32 = 30.0;
 fn table_parts(kit: &Kit, x: f32, v: &matches::View) -> Vec<(Target, Rect)> {
     let wide = |t: &str| kit.measure(t, SWITCH) + 18.0;
     let Some(t) = &v.table else {
-        return if v.leagues { vec![(Target::Table(1), Rect::new(x + 8.0, 62.0, wide("الجدول"), 22.0))] } else { vec![] };
+        // (3.6.67) beside the filter chips, over the big match
+        return if v.leagues { vec![(Target::Table(1), Rect::new(x, 54.0, wide("الجدول"), 24.0))] } else { vec![] };
     };
     let (mut l, mut at) = (vec![], x + 10.0);
     if t.back {
@@ -941,6 +947,21 @@ fn table_parts(kit: &Kit, x: f32, v: &matches::View) -> Vec<(Target, Rect)> {
     let n = t.choose.as_ref().map_or(0, |c| c.len()).min(matches::LINES);
     l.extend((0..n).map(|i| (Target::Table(3 + i), Rect::new(x + 6.0, 54.0 + TABLE_HEAD + i as f32 * TABLE_LINE, OPEN.0 - 44.0, TABLE_LINE))));
     l
+}
+/// (3.6.67) The filter chips over the big match: الكل، فريقي، مباشر، النتائج.
+pub const MATCH_FILTERS: [&str; 4] = ["الكل", "فريقي", "مباشر", "النتائج"];
+fn filter_parts(kit: &Kit, x: f32, v: &matches::View) -> Vec<(Target, Rect, &'static str)> {
+    if v.game.is_some() || v.table.is_some() {
+        return vec![];
+    }
+    let widths: Vec<f32> = MATCH_FILTERS.iter().map(|t| kit.measure(t, SWITCH) + 18.0).collect();
+    let total: f32 = widths.iter().sum::<f32>() + 6.0 * 3.0;
+    let mut at = x + (OPEN.0 - 32.0) - total;
+    MATCH_FILTERS.iter().enumerate().map(|(i, name)| {
+        let b = Rect::new(at, 54.0, widths[i], 24.0);
+        at += widths[i] + 6.0;
+        (Target::MatchFilter(i), b, *name)
+    }).collect()
 }
 /// What opens a match, or the opened one's two buttons.
 fn game_parts(kit: &Kit, x: f32, v: &matches::View) -> Vec<(Target, Rect, &'static str)> {
@@ -957,9 +978,9 @@ fn game_parts(kit: &Kit, x: f32, v: &matches::View) -> Vec<(Target, Rect, &'stat
     let mut l = vec![];
     if opens(0) {
         let said = if v.big.stage == matches::Stage::Soon { "الفرق" } else { "الأحداث" };
-        l.push((Target::Game(0), Rect::new(right - wide(said) + 6.0, 62.0, wide(said) - 6.0, 22.0), said));
+        l.push((Target::Game(0), Rect::new(right - wide(said) + 6.0, 90.0, wide(said) - 6.0, 22.0), said));
     }
-    l.extend((0..MATCH_ROWS).filter(|i| opens(1 + v.at + i)).map(|i| (Target::Game(1 + i), Rect::new(x + 4.0, 172.0 + i as f32 * MATCH_ROW, OPEN.0 - 40.0, MATCH_ROW - 4.0), "")));
+    l.extend((0..MATCH_ROWS).filter(|i| opens(1 + v.at + i)).map(|i| (Target::Game(1 + i), Rect::new(x + 4.0, 186.0 + i as f32 * MATCH_ROW, OPEN.0 - 40.0, MATCH_ROW - 4.0), "")));
     l
 }
 const SWITCH: Font = font(11.5, 600);
@@ -1183,6 +1204,9 @@ impl Places {
         }
         if f.tab == MATCHES {
             let v = f.matches.as_ref()?;
+            if let Some((t, ..)) = filter_parts(kit, self.content.x + 16.0, v).into_iter().find(|(_, b, _)| b.has(x, y)) {
+                return Some(t);
+            }
             if let Some((t, ..)) = game_parts(kit, self.content.x + 16.0, v).into_iter().find(|(_, b, _)| b.has(x, y)) {
                 return Some(t);
             }
@@ -1569,6 +1593,7 @@ fn note_look(f: &Facts) -> (&'static [&'static str], Rgba, Rgba) {
         Note::Phone => (kind_icon(f.toast.kind), MINT, WHITE),
         Note::Update => (ARRIVE, MINT, WHITE),
         Note::Video => (TICK, MINT, WHITE),
+        Note::MatchSoon => (BALL, MINT, WHITE),
         Note::Volume => (if f.muted || f.vol <= 0.0 { SPEAKER_MUTE } else if f.vol < 0.4 { SPEAKER_LOW } else { SPEAKER }, WHITE, WHITE),
     }
 }
@@ -2698,13 +2723,20 @@ impl Scene {
     /// Barcelona's match, on or coming, over the rest of the day's and the next ones.
     fn matches(&self, kit: &Kit, s: &Surface, r: Rect, v: &matches::View, t: &Touch) -> Result<()> {
         let (x, w) = (r.x + 16.0, r.w - 32.0);
-        let b = s.snap_rect(Rect::new(x, 54.0, w, 106.0));
-        match_card(kit, s, b, 16.0)?;
+        // (3.6.67) the chips' row: الجدول, and الكل / فريقي / مباشر / النتائج
         for (at, b) in table_parts(kit, x, v) {
             let h = t.hover[at.index()];
-            s.fill(s.snap_rect(b), 9.0, black(0.24).mix(white(0.17), h))?;
+            s.fill(s.snap_rect(b), 12.0, black(0.24).mix(white(0.17), h))?;
             self.middle(kit, s, b, "الجدول", SWITCH, b.y + (b.h - kit.line(SWITCH)) / 2.0, SOFT.mix(WHITE, h))?;
         }
+        for (at, b, said) in filter_parts(kit, x, v) {
+            let on = matches!(at, Target::MatchFilter(i) if i == v.filter);
+            let h = t.hover[at.index()];
+            s.fill(s.snap_rect(b), 12.0, if on { MINT.alpha(0.22 + 0.1 * h) } else { black(0.24).mix(white(0.17), h) })?;
+            self.middle(kit, s, b, said, SWITCH, b.y + (b.h - kit.line(SWITCH)) / 2.0, if on { MINT } else { SOFT.mix(WHITE, h) })?;
+        }
+        let b = s.snap_rect(Rect::new(x, 84.0, w, 94.0));
+        match_card(kit, s, b, 16.0)?;
         let parts = game_parts(kit, x, v);
         for (at, b, said) in parts.iter().filter(|p| !p.2.is_empty()) {
             self.switch(kit, s, *b, said, t.hover[at.index()])?;
@@ -2714,10 +2746,10 @@ impl Scene {
         for (i, side) in m.sides.iter().enumerate() {
             let c = Rect::new(if i == 0 { b.x } else { b.x + b.w - 156.0 }, b.y, 156.0, b.h);
             // a name is lower than a crest, and stays clear of the buttons in the corners
-            let y = b.y + if cfg!(feature = "store") { 26.0 } else { 16.0 };
+            let y = b.y + if cfg!(feature = "store") { 18.0 } else { 10.0 };
             self.crest(s, &side.id, c.x + (c.w - CREST_BIG) / 2.0, y, true)?;
             let room = kit.measure(&side.name, name).min(c.w - 16.0);
-            s.text(kit, &side.name, name, c.x + (c.w - room) / 2.0, b.y + 72.0, 0.0, room + 0.5, false, WHITE)?;
+            s.text(kit, &side.name, name, c.x + (c.w - room) / 2.0, b.y + 66.0, 0.0, room + 0.5, false, WHITE)?;
         }
         let (small, big) = (font(12.5, 600), Font { size: if m.stage == Stage::Soon { 22.0 } else { 36.0 }, weight: 700, ..TIME });
         // before it, the hour stands where the score will be
@@ -2727,14 +2759,20 @@ impl Scene {
             Stage::Live => (score(m), m.clock.as_str(), MINT),
             Stage::Over => (score(m), "انتهت المباراة", SOFT),
         };
-        self.middle(kit, s, b, &m.league, font(10.5, 500), b.y + 14.0, quiet())?;
-        self.middle(kit, s, b, &said, big, b.y + 50.0 - kit.line(big) / 2.0, WHITE)?;
-        self.middle(kit, s, b, under, small, b.y + 74.0, c)?;
+        self.middle(kit, s, b, &m.league, font(10.5, 500), b.y + 10.0, quiet())?;
+        self.middle(kit, s, b, &said, big, b.y + 42.0 - kit.line(big) / 2.0, WHITE)?;
+        self.middle(kit, s, b, under, small, b.y + 64.0, c)?;
+        let b = s.snap_rect(Rect::new(x, 184.0, w, 60.0));
         if v.rows.is_empty() {
+            // (3.6.67) a filter with nothing in it says so, never a blank card
+            if !v.empty.is_empty() {
+                match_card(kit, s, b, 16.0)?;
+                let f = font(13.0, 500);
+                self.middle(kit, s, b, v.empty, f, b.y + (b.h - kit.line(f)) / 2.0, SOFT)?;
+            }
             return Ok(());
         }
         let rows = &v.rows[v.at..(v.at + MATCH_ROWS).min(v.rows.len())];
-        let b = s.snap_rect(Rect::new(x, 168.0, w, 76.0));
         match_card(kit, s, b, 16.0)?;
         for (at, b, _) in parts.iter().filter(|p| p.2.is_empty()) {
             s.fill(s.snap_rect(*b), 12.0, white(0.08 * t.hover[at.index()]))?;
@@ -2759,7 +2797,7 @@ impl Scene {
             self.to_right(kit, s, &said, Font { tabular: true, ..f }, b.x + b.w - 14.0, line, 0.0, c)?;
         }
         let over = v.rows.len().saturating_sub(MATCH_ROWS) as f32 * MATCH_ROW;
-        scrollbar(s, Rect::new(b.x, b.y + 12.0, b.w - 4.0, b.h - 24.0), over, v.at as f32 * MATCH_ROW)
+        scrollbar(s, Rect::new(b.x, b.y + 8.0, b.w - 4.0, b.h - 16.0), over, v.at as f32 * MATCH_ROW)
     }
 
     fn switch(&self, kit: &Kit, s: &Surface, b: Rect, said: &str, hover: f32) -> Result<()> {

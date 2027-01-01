@@ -13,6 +13,7 @@
     'Themes': 'المظاهر',
     'Prayer & Dhikr': 'الصلاة والأذكار',
     'Alerts & Privacy': 'التنبيهات',
+    'Matches': 'الماتشات',
     'Connections': 'الاتصالات',
     'Plugins': 'الإضافات',
     'About': 'حول',
@@ -94,6 +95,7 @@
     'themes-page': '<path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4.5 4H15a2 2 0 0 0-1.5 3.3A1.6 1.6 0 0 1 12 22Z"/><circle cx="7.5" cy="10.5" r="1.2"/><circle cx="12" cy="7" r="1.2"/><circle cx="16.5" cy="10.5" r="1.2"/>',
     faith: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
     alerts: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    matches: '<circle cx="12" cy="12" r="9.5"/><path d="M12 7.5l4.3 3.1-1.6 5H9.3l-1.6-5ZM12 7.5V2.6M16.3 10.6l4.8-1.5M14.7 15.6l2.9 4M9.3 15.6l-2.9 4M7.7 10.6 2.9 9.1"/>',
     connections: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/>',
     plugins: '<path d="M19.4 13.6a2.4 2.4 0 1 0 0-3.2H18V7a1 1 0 0 0-1-1h-3.4V4.6a2.4 2.4 0 1 0-3.2 0V6H7a1 1 0 0 0-1 1v3.4H4.6a2.4 2.4 0 1 0 0 3.2H6V17a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3.4Z"/>',
     games: '<path d="M7 12h4M9 10v4M15.5 12h.01M17.5 14h.01"/><rect x="2" y="6" width="20" height="12" rx="4"/>',
@@ -109,7 +111,7 @@
   // not named here never gets a tab however present it is in the document. That is why the import
   // button was unreachable even after the removal above was taken out.
   // (3.6.8) the Dock page is gone with the dock itself; the code below stays for the later pass
-  const ORDER = ['general', 'island', 'themes-page', 'faith', 'alerts', 'games', 'connections', 'plugins', 'pro-page', 'about'];
+  const ORDER = ['general', 'island', 'themes-page', 'faith', 'matches', 'alerts', 'games', 'connections', 'plugins', 'pro-page', 'about'];
 
   const labelOf = (p) => (p.querySelector('h1')?.textContent || p.id).trim();
 
