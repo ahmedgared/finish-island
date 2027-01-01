@@ -652,7 +652,10 @@ pub fn theme_shots(out: &str, part: usize) -> Result<()> {
     let prayer = Facts { tab: 1, prayer: Some(day("العصر", "2:13:00", "اليوم 2:43 PM", 3)), ..none.clone() };
     // (3.6.62) every gallery theme, so element coordination can be judged on
     // each one, not a sample
-    for name in nova_core::features::THEMES.iter().copied().filter(|n| *n != "custom") {
+    for (idx, name) in nova_core::features::THEMES.iter().copied().filter(|n| *n != "custom").enumerate() {
+        if idx % 4 != part {
+            continue;
+        }
         crate::theme::set(name);
         let states: Vec<(&str, Frame, Facts)> = vec![
             ("closed", Frame { info: Layer::IN, ..still(IDLE) }, none.clone()),
@@ -677,7 +680,7 @@ pub fn theme_shots(out: &str, part: usize) -> Result<()> {
     // figure standing whole at the side can be seen at every size.
     if let Some((bytes, _)) = nova_web::asset("prefs/prefs-4.css") {
         let sheet = String::from_utf8_lossy(bytes).into_owned();
-        for name in ["cristiano", "messi-barca"] {
+        for name in if part == 0 { &["cristiano", "messi-barca"][..] } else { &[][..] } {
             crate::theme::set_custom(&sheet, name);
             for (what, fr, f, mt) in [
                 ("closed", Frame { info: Layer::IN, ..still(IDLE) }, none.clone(), 1.2),
@@ -844,7 +847,7 @@ pub fn theme_shots(out: &str, part: usize) -> Result<()> {
     // the paid themes on the Radio tab, two moments of their motion
     if let Some((bytes, _)) = nova_web::asset("prefs/prefs-4.css") {
         let sheet = String::from_utf8_lossy(bytes).into_owned();
-        for name in ["cristiano", "messi-barca"] {
+        for name in if part == 0 { &["cristiano", "messi-barca"][..] } else { &[][..] } {
             crate::theme::set_custom(&sheet, name);
             for (what, mt) in [("radio", 1.2), ("radio-motion2", 3.5)] {
                 let f = Facts { tab: RADIO, radio: radio.clone(), kept: true, ..none.clone() };
