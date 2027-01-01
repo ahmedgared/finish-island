@@ -3656,7 +3656,7 @@ impl Scene {
         chip(s, tool_back(left), "رجوع", false, t.hover[Target::ToolBack.index()])?;
         let title = kit.cut(&v.title, font(16.0, 700), right - left - 96.0, 1);
         self.to_right(kit, s, &title, font(16.0, 700), right, 58.0, 0.0, WHITE)?;
-        let mut y = 92.0;
+        let mut y = 88.0;
         if let Some(deg) = v.compass {
             // the qibla compass: a ring, north up, the arrow at its bearing
             let (cx, cy, rad) = (left + 74.0, 148.0, 52.0);
@@ -3666,7 +3666,7 @@ impl Scene {
             let (ex, ey) = (cx + rad * 0.82 * a.cos(), cy + rad * 0.82 * a.sin());
             s.icon(kit, &["M12 2l4 10h-8Z"], Rect::new(ex - 11.0, ey - 11.0, 22.0, 22.0), None, GOLD)?;
             s.fill(Rect::new(cx - 4.0, cy - 4.0, 8.0, 8.0), 4.0, GOLD)?;
-            y = 92.0;
+            y = 88.0;
         }
         if !v.big.is_empty() {
             let fnt = font(34.0, 700);
@@ -3687,7 +3687,7 @@ impl Scene {
                 let value = kit.cut(value, font(12.5, 700), right - lx - kit.measure(&label, font(12.5, 600)) - 24.0, 1);
                 self.text_left(kit, s, &value, font(12.5, 700), lx, y, 0.0, WHITE)?;
             }
-            y += 21.0;
+            y += if v.hint.is_empty() { 21.0 } else { 19.0 };
         }
         if let Some(b) = tool_input(left, v) {
             panel(kit, s, b, 14.0)?;
