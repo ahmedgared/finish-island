@@ -15,6 +15,7 @@ pub fn defaults() -> Map<String, Value> {
         ("tabMedia", json!(true)),
         ("tabApps", json!(true)),
         ("tabPro", json!(true)), // (3.6.57) Pro inside the capsule itself
+        ("tabTools", json!(true)), // (3.6.64) «أدوات»: every tool in one tab
         ("tabShelf", json!(true)),
         ("tabPrayer", json!(true)),
         ("tabTimer", json!(true)),

@@ -65,6 +65,9 @@ mod system;
 mod tasks_window;
 mod text;
 mod theme;
+mod tools_files;
+mod tools_logic;
+mod tools_tab;
 mod timer;
 mod tray;
 mod update;
@@ -87,7 +90,7 @@ fn main() {
     }
     match args.get(1).map(String::as_str) {
         Some("--shots") => shots::run(&args[2], &args[3]).expect("shots"),
-        Some("--theme-shots") => shots::theme_shots(&args[2]).expect("theme shots"),
+        Some("--theme-shots") => shots::theme_shots(&args[2], args.get(3).and_then(|a| a.parse().ok()).unwrap_or(0)).expect("theme shots"),
         Some("--record") => {
             record::run(&args[2..]).expect("the recorder");
             // the file is finished: not a second more for the drivers to leave

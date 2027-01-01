@@ -5,7 +5,7 @@
 use windows::{core::Result, Win32::{Foundation::RECT, Graphics::Direct2D::ID2D1Bitmap}};
 use windows_numerics::{Matrix3x2, Vector2};
 
-use crate::{ai, apps_tab, pro_tab, fx::{self, Fx}, closed, closed::{Face, Mood}, inbox, theme, blur, card, card::Card, paint::*, lists::{self, Kind}, matches::{self, Stage}, names, prayer, qr, radio_tab, sound, system, timer::{self, Phase}};
+use crate::{ai, apps_tab, pro_tab, tools_tab, fx::{self, Fx}, closed, closed::{Face, Mood}, inbox, theme, blur, card, card::Card, paint::*, lists::{self, Kind}, matches::{self, Stage}, names, prayer, qr, radio_tab, sound, system, timer::{self, Phase}};
 
 pub const WIN_W: f32 = 640.0;
 pub const WIN_H: f32 = 360.0;
@@ -113,8 +113,8 @@ const CROSS: &[&str] = &["M18 6 6 18M6 6l12 12"];
 // the prayer card's moon: a 90 px circle less the same circle 14 px up and to the left (104 px box)
 const CRESCENT: &[&str] = &["M19.1633 4.8367A10.3846 10.3846 0 1 1 4.8367 19.1633A10.3846 10.3846 0 0 0 19.1633 4.8367Z"];
 const S: Option<f32> = Some(1.9);
-pub const TABS: usize = 12;
-pub const TAB_NAMES: [&str; TABS] = ["الوسائط", "الصلاة", "المؤقت", "الصوت", "النظام", "ملاحظات", "الحافظة", "الماتشات", "التنبيهات", "راديو", "التطبيقات", "برو"];
+pub const TABS: usize = 13;
+pub const TAB_NAMES: [&str; TABS] = ["الوسائط", "الصلاة", "المؤقت", "الصوت", "النظام", "ملاحظات", "الحافظة", "الماتشات", "التنبيهات", "راديو", "التطبيقات", "برو", "أدوات"];
 /// The Matches tab: second in the row, once the matches are known.
 pub const MATCHES: usize = 7;
 /// Other apps' notifications: last in the row, unless Settings has it off.
@@ -125,11 +125,14 @@ pub const RADIO: usize = 9;
 pub const APPS: usize = 10;
 /// Pro, inside the capsule itself (3.6.57, Ahmed: «لا في الكبسولة»).
 pub const PRO: usize = 11;
+/// (3.6.64) «أدوات»: every tool Ahmed asked for, in one tab.
+pub const TOOLS: usize = 12;
 /// How many favourite chips the Radio tab shows at once (3.6.58: the station list
 /// under the player is gone — the stations window has them all).
 pub const RADIO_FAVS: usize = 6;
-const ROW: [usize; TABS] = [0, MATCHES, 1, RADIO, APPS, PRO, 2, 3, 4, 5, 6, ALERTS];
+const ROW: [usize; TABS] = [0, MATCHES, 1, RADIO, APPS, TOOLS, PRO, 2, 3, 4, 5, 6, ALERTS];
 const APPS_ICON: &[&str] = &["M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"];
+const TOOLS_ICON: &[&str] = &["M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"];
 const PRO_ICON: &[&str] = &["M12 2.6l2.3 6.4 6.4 2.3-6.4 2.3L12 21.4l-2.3-7.8-6.4-2.3 6.4-2.3z"];
 const RADIO_ICON: &[&str] = &["M4.9 19.1a10 10 0 0 1 0-14.2M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M19.1 4.9a10 10 0 0 1 0 14.2", "M12 12h.01"];
 /// A tab's name: one that is closing is smaller at once.
@@ -319,6 +322,8 @@ pub struct Facts {
     pub apps: apps_tab::View,
     /// the account and plan, for the Pro tab
     pub pro: pro_tab::View,
+    /// the tools tab (3.6.64)
+    pub tools: tools_tab::View,
     /// None: the times are not known yet
     pub prayer: Option<prayer::View>,
     pub alerts: bool,
@@ -533,7 +538,7 @@ impl Default for Touch {
         Self { hover: [0.0; TARGETS], press: [0.0; TARGETS] }
     }
 }
-pub const TARGETS: usize = 146;
+pub const TARGETS: usize = 190;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Target {
     Tab(usize), // 0 Media .. 6 Clipboard, 7 Matches
@@ -611,6 +616,12 @@ pub enum Target {
     ProSettings,
     ProSite,
     ProRefresh,
+    /// the Tools tab: a category chip, a tool in the grid, a panel button, back, the input line
+    ToolCat(usize),
+    ToolPick(u32),
+    ToolBtn(u32),
+    ToolBack,
+    ToolInput,
 }
 impl Target {
     pub fn index(self) -> usize {
@@ -678,6 +689,12 @@ impl Target {
             Target::ProSettings => 105,
             Target::ProSite => 106,
             Target::ProRefresh => 107,
+            Target::Tab(TOOLS) => 150,
+            Target::ToolCat(i) => 151 + i % 5,
+            Target::ToolPick(id) => 156 + (id as usize) % 16,
+            Target::ToolBtn(id) => 172 + (id as usize) % 16,
+            Target::ToolBack => 188,
+            Target::ToolInput => 189,
         }
     }
 }
@@ -1219,6 +1236,9 @@ impl Places {
         if f.tab == PRO {
             return pro_hit(self.content.x + 16.0, x, y);
         }
+        if f.tab == TOOLS {
+            return tools_hit(self.content.x + 16.0, &f.tools, x, y);
+        }
         if f.tab >= 5 {
             return lists_hit(kit, self.content.x + 16.0, f.tab == 6, &f.lists, x, y);
         }
@@ -1242,7 +1262,7 @@ impl Places {
 fn tab_pad(f: &Facts) -> f32 {
     // ten tabs now (the radio among them): they stand closer so the clock keeps its room
     match tabs_shown(f) {
-        12 | 11 | 10 => 2.0,
+        13 | 12 | 11 | 10 => 2.0,
         9 => 4.0,
         8 => 6.0,
         _ => 9.0,
@@ -1513,6 +1533,58 @@ fn apps_hit(x0: f32, v: &apps_tab::View, x: f32, y: f32) -> Option<Target> {
 fn pro_settings(x0: f32) -> Rect { Rect::new(x0 + 468.0 - 196.0, 196.0, 196.0, 38.0) }
 fn pro_site(x0: f32) -> Rect { Rect::new(x0 + 468.0 - 196.0 - 12.0 - 150.0, 196.0, 150.0, 38.0) }
 fn pro_refresh(x0: f32) -> Rect { Rect::new(x0, 196.0, 98.0, 38.0) }
+
+/// (3.6.64) The Tools tab's places, from its left edge: category chips, then
+/// the grid of tools or one tool's panel. Draw and hit share these rects.
+fn tool_cat(x0: f32, i: usize) -> Rect {
+    let w = (468.0 - 4.0 * 6.0) / 5.0;
+    Rect::new(x0 + i as f32 * (w + 6.0), 54.0, w, 30.0)
+}
+fn tool_tile(x0: f32, i: usize) -> Rect {
+    let w = (468.0 - 2.0 * 8.0) / 3.0;
+    Rect::new(x0 + (i % 3) as f32 * (w + 8.0), 92.0 + (i / 3) as f32 * 60.0, w, 52.0)
+}
+fn tool_back(x0: f32) -> Rect { Rect::new(x0, 54.0, 74.0, 30.0) }
+fn tool_buttons(x0: f32, v: &tools_tab::View) -> Vec<(u32, Rect)> {
+    let n = v.buttons.len();
+    if n == 0 {
+        return vec![];
+    }
+    if n > 12 {
+        // the emoji/symbol wall: small squares, twelve across
+        let w = (468.0 - 11.0 * 4.0) / 12.0;
+        return v.buttons.iter().enumerate().map(|(i, b)| (b.id, Rect::new(x0 + (i % 12) as f32 * (w + 4.0), 96.0 + (i / 12) as f32 * 36.0, w, 32.0))).collect();
+    }
+    let per = if n <= 3 { n } else if n <= 8 { 4 } else { 5 };
+    let rows = n.div_ceil(per);
+    let w = (468.0 - (per - 1) as f32 * 6.0) / per as f32;
+    let top = 248.0 - rows as f32 * 38.0;
+    v.buttons.iter().enumerate().map(|(i, b)| (b.id, Rect::new(x0 + (i % per) as f32 * (w + 6.0), top + (i / per) as f32 * 38.0, w, 32.0))).collect()
+}
+fn tool_input(x0: f32, v: &tools_tab::View) -> Option<Rect> {
+    if v.hint.is_empty() {
+        return None;
+    }
+    let rows = if v.buttons.len() > 12 { 0 } else if v.buttons.is_empty() { 0 } else if v.buttons.len() <= 4 { 1 } else if v.buttons.len() <= 8 { 2 } else { 3 };
+    Some(Rect::new(x0, 248.0 - rows as f32 * 38.0 - 42.0, 468.0, 36.0))
+}
+fn tools_hit(x0: f32, v: &tools_tab::View, x: f32, y: f32) -> Option<Target> {
+    if v.tool == 0 {
+        if let Some(i) = (0..5).find(|i| tool_cat(x0, *i).has(x, y)) {
+            return Some(Target::ToolCat(i));
+        }
+        return tools_tab::tools(v.cat).iter().enumerate().find(|(i, _)| tool_tile(x0, *i).has(x, y)).map(|(_, t)| Target::ToolPick(t.id));
+    }
+    if tool_back(x0).has(x, y) {
+        return Some(Target::ToolBack);
+    }
+    if let Some(b) = tool_input(x0, v).filter(|b| b.has(x, y)) {
+        let _ = b;
+        return Some(Target::ToolInput);
+    }
+    tool_buttons(x0, v).into_iter().find(|(_, b)| b.has(x, y)).map(|(id, _)| Target::ToolBtn(id))
+}
+
 fn pro_hit(x0: f32, x: f32, y: f32) -> Option<Target> {
     if pro_settings(x0).has(x, y) {
         Some(Target::ProSettings)
@@ -3080,7 +3152,7 @@ impl Scene {
             s.shadow(kit, th, 11.0, false, Shadow { y: 2.0, blur: 8.0, spread: 0.0, color: black(0.25) })?;
             s.fill(th, 11.0, white(0.92))?;
         }
-        for (i, icon) in [NOTE, MOON, CLOCK, SPEAKER, PULSE, PAGE, CLIP, BALL, BELL, RADIO_ICON, APPS_ICON, PRO_ICON].into_iter().enumerate().filter(|(i, _)| p.tabs[*i].w > 0.0) {
+        for (i, icon) in [NOTE, MOON, CLOCK, SPEAKER, PULSE, PAGE, CLIP, BALL, BELL, RADIO_ICON, APPS_ICON, PRO_ICON, TOOLS_ICON].into_iter().enumerate().filter(|(i, _)| p.tabs[*i].w > 0.0) {
             let b = p.tabs[i];
             let l = fr.tabs[i];
             let c = SOFT.mix(WHITE, t.hover[Target::Tab(i).index()] * (1.0 - l.ink)).mix(INK, l.ink);
@@ -3176,6 +3248,9 @@ impl Scene {
         }
         if f.tab == PRO {
             return self.pro(kit, s, r, &f.pro, t);
+        }
+        if f.tab == TOOLS {
+            return self.tools(kit, s, r, f, t);
         }
         if f.tab >= 5 {
             return self.lists(kit, s, r, f.tab == 6, &f.lists, t);
@@ -3541,6 +3616,100 @@ impl Scene {
             let f = font(12.5, 700);
             let label = kit.cut(label, f, b.w - 20.0, 1);
             self.to_right(kit, s, &label, f, b.x + (b.w + kit.measure(&label, f)) / 2.0, b.y + (b.h - kit.line(f)) / 2.0, 0.0, WHITE)?;
+        }
+        Ok(())
+    }
+
+
+    /// (3.6.64) «أدوات»: category chips and a grid of tools, or one tool's panel.
+    fn tools(&self, kit: &Kit, s: &Surface, r: Rect, f: &Facts, t: &Touch) -> Result<()> {
+        let v = &f.tools;
+        let (left, right) = (r.x + 16.0, r.x + r.w - 16.0);
+        let chip = |s: &Surface, b: Rect, label: &str, lit: bool, hover: f32| -> Result<()> {
+            s.fill(s.snap_rect(b), 15.0, MINT.alpha(if lit { 0.30 + 0.08 * hover } else { 0.10 + 0.10 * hover }))?;
+            s.ring(kit, b, 15.0, b.inset(1.0), 14.0, MINT.alpha(if lit { 0.65 } else { 0.32 }))?;
+            let fnt = font(12.5, 700);
+            let label = kit.cut(label, fnt, b.w - 14.0, 1);
+            self.to_right(kit, s, &label, fnt, b.x + (b.w + kit.measure(&label, fnt)) / 2.0, b.y + (b.h - kit.line(fnt)) / 2.0, 0.0, WHITE)
+        };
+        if v.tool == 0 {
+            for i in 0..5 {
+                chip(s, tool_cat(left, i), tools_tab::CATS[i], i == v.cat, t.hover[Target::ToolCat(i).index()])?;
+            }
+            for (i, tool) in tools_tab::tools(v.cat).iter().enumerate() {
+                let b = tool_tile(left, i);
+                let h = t.hover[Target::ToolPick(tool.id).index()];
+                panel(kit, s, b, 16.0)?;
+                s.fill(s.snap_rect(b), 16.0, MINT.alpha(0.10 * h))?;
+                let name = kit.cut(tool.name, font(14.0, 700), b.w - 20.0, 1);
+                self.to_right(kit, s, &name, font(14.0, 700), b.x + b.w - 12.0, b.y + 8.0, 0.0, WHITE)?;
+                let hint = kit.cut(tool.hint, font(11.0, 500), b.w - 20.0, 1);
+                self.to_right(kit, s, &hint, font(11.0, 500), b.x + b.w - 12.0, b.y + 30.0, 0.0, SOFT)?;
+            }
+            if !v.msg.is_empty() {
+                let msg = kit.cut(&v.msg, font(12.0, 600), right - left - 16.0, 1);
+                self.to_right(kit, s, &msg, font(12.0, 600), right, 228.0, 0.0, MINT)?;
+            }
+            return Ok(());
+        }
+        // one tool's panel: back, title, big words or lines, input, buttons
+        chip(s, tool_back(left), "رجوع", false, t.hover[Target::ToolBack.index()])?;
+        let title = kit.cut(&v.title, font(16.0, 700), right - left - 96.0, 1);
+        self.to_right(kit, s, &title, font(16.0, 700), right, 58.0, 0.0, WHITE)?;
+        let mut y = 92.0;
+        if let Some(deg) = v.compass {
+            // the qibla compass: a ring, north up, the arrow at its bearing
+            let (cx, cy, rad) = (left + 74.0, 148.0, 52.0);
+            s.ring(kit, Rect::new(cx - rad, cy - rad, rad * 2.0, rad * 2.0), rad, Rect::new(cx - rad + 1.5, cy - rad + 1.5, rad * 2.0 - 3.0, rad * 2.0 - 3.0), rad - 1.5, MINT.alpha(0.55))?;
+            self.to_right(kit, s, "شمال", font(11.0, 700), cx + 14.0, cy - rad - 2.0, 0.0, SOFT)?;
+            let a = (deg - 90.0).to_radians();
+            let (ex, ey) = (cx + rad * 0.82 * a.cos(), cy + rad * 0.82 * a.sin());
+            s.icon(kit, &["M12 2l4 10h-8Z"], Rect::new(ex - 11.0, ey - 11.0, 22.0, 22.0), None, GOLD)?;
+            s.fill(Rect::new(cx - 4.0, cy - 4.0, 8.0, 8.0), 4.0, GOLD)?;
+            y = 92.0;
+        }
+        if !v.big.is_empty() {
+            let fnt = font(34.0, 700);
+            let big = kit.cut(&v.big, fnt, if v.compass.is_some() { 300.0 } else { right - left - 32.0 }, 1);
+            let at = if v.compass.is_some() { right } else { left + (right - left + kit.measure(&big, fnt)) / 2.0 };
+            self.to_right(kit, s, &big, fnt, at, y, 0.0, WHITE)?;
+            y += 46.0;
+        }
+        for (label, value) in v.lines.iter().take(6) {
+            if y > 196.0 {
+                break;
+            }
+            let lx = if v.compass.is_some() { left + 148.0 } else { left };
+            let label = kit.cut(label, font(12.5, 600), right - lx - 8.0, 1);
+            self.to_right(kit, s, &label, font(12.5, 600), right, y, 0.0, SOFT)?;
+            if !value.is_empty() {
+                let value = kit.cut(value, font(12.5, 700), right - lx - kit.measure(&label, font(12.5, 600)) - 24.0, 1);
+                s.text(kit, &value, font(12.5, 700), lx, y, 0.0, 1000.0, false, WHITE)?;
+            }
+            y += 23.0;
+        }
+        if let Some(b) = tool_input(left, v) {
+            panel(kit, s, b, 14.0)?;
+            let text = &f.lists.write.text;
+            let shown = if text.is_empty() { v.hint.clone() } else { text.clone() };
+            let shown = kit.cut(&shown, font(13.0, 600), b.w - 28.0, 1);
+            self.to_right(kit, s, &shown, font(13.0, 600), b.x + b.w - 14.0, b.y + (b.h - kit.line(font(13.0, 600))) / 2.0, 0.0, if text.is_empty() { DIM } else { WHITE })?;
+            if f.lists.typing && f.lists.caret {
+                let w = kit.measure(&shown, font(13.0, 600));
+                s.fill(Rect::new(b.x + b.w - 16.0 - w, b.y + 9.0, 2.0, b.h - 18.0), 1.0, MINT)?;
+            }
+        }
+        for (b, (id, rect)) in v.buttons.iter().zip(tool_buttons(left, v)) {
+            let _ = id;
+            chip(s, rect, &b.label, b.lit, t.hover[Target::ToolBtn(b.id).index()])?;
+        }
+        if !v.msg.is_empty() && v.buttons.len() <= 12 {
+            let msg = kit.cut(&v.msg, font(11.5, 600), right - left - 16.0, 1);
+            let rows = if v.buttons.is_empty() { 0 } else if v.buttons.len() <= 4 { 1 } else if v.buttons.len() <= 8 { 2 } else { 3 };
+            let my = if v.hint.is_empty() { 248.0 - rows as f32 * 38.0 - 20.0 } else { tool_input(left, v).map_or(200.0, |b| b.y - 20.0) };
+            if my > y {
+                self.to_right(kit, s, &msg, font(11.5, 600), right, my, 0.0, MINT)?;
+            }
         }
         Ok(())
     }

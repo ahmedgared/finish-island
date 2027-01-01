@@ -30,7 +30,11 @@ jobs:
 
       - name: Draw the themes
         shell: pwsh
-        run: .\target\release\nova-island.exe --theme-shots theme-shots
+        run: |
+          .\target\release\nova-island.exe --theme-shots theme-shots 0
+          .\target\release\nova-island.exe --theme-shots theme-shots 1
+          .\target\release\nova-island.exe --theme-shots theme-shots 2
+          .\target\release\nova-island.exe --theme-shots theme-shots 3
 
       - name: Keep the pictures
         uses: actions/upload-artifact@v4

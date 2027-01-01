@@ -631,7 +631,7 @@ mod tests {
 /// (3.6.55) Theme pictures without the page's references: a synthetic backdrop and
 /// placeholder art, each sampled theme closed and open, plus the Radio tab with its
 /// «عرض الإذاعات» button, the picker panel, and the Apps tab. Sample data only.
-pub fn theme_shots(out: &str) -> Result<()> {
+pub fn theme_shots(out: &str, part: usize) -> Result<()> {
     std::fs::create_dir_all(out)?;
     let kit = Kit::new(K)?;
     let s = Surface::new(&kit, (WIN_W * K) as i32, (WIN_H * K) as i32, K)?;
@@ -777,7 +777,12 @@ pub fn theme_shots(out: &str) -> Result<()> {
         ready: true,
         ..Default::default()
     };
-    for name in nova_core::features::THEMES.iter().copied().filter(|n| *n != "custom") {
+    for (idx, name) in nova_core::features::THEMES.iter().copied().filter(|n| *n != "custom").enumerate() {
+        // (3.6.64) the shots process dies silently after ~15 radio draws
+        // (GDI handles), so the workflow runs it in four parts
+        if idx % 4 != part {
+            continue;
+        }
         eprintln!("radio/apps shots: {name}");
         crate::theme::set(name);
         for (what, f) in [
@@ -852,6 +857,45 @@ pub fn theme_shots(out: &str) -> Result<()> {
                 scene.draw(&kit, &s, &fr, &f, &Touch::default())?;
                 kit.write_png(&format!("{out}/theme-{name}-{what}.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
             }
+        }
+    }
+
+    // (3.6.64) the Tools tab: every category grid and a panel of each kind
+    if part == 0 {
+        crate::theme::set("madar");
+        let panels: Vec<(&str, crate::tools_tab::View)> = {
+            use crate::tools_tab::{Btn, View as TV};
+            let mut v = vec![];
+            for cat in 0..5 {
+                v.push((Box::leak(format!("tools-grid-{cat}").into_boxed_str()) as &str, TV::grid(cat)));
+            }
+            v.push(("tools-tasbih", TV { cat: 0, tool: 2, title: "المسبحة".into(), big: "17".into(),
+                lines: vec![("الذكر".into(), "سبحان الله".into()), ("الهدف".into(), "33 · Ctrl+Alt+T يعدّ من الكيبورد".into())],
+                buttons: vec![Btn::lit(201, "سبّح +1"), Btn::new(202, "الذكر اللي بعده"), Btn::new(203, "الهدف"), Btn::new(204, "تصفير")], ..Default::default() }));
+            v.push(("tools-qibla", TV { cat: 0, tool: 6, title: "اتجاه القبلة".into(), big: "136°".into(), compass: Some(136.0),
+                lines: vec![("من".into(), "الجيزة".into()), ("الاتجاه".into(), "136.1° من الشمال مع عقارب الساعة".into())], ..Default::default() }));
+            v.push(("tools-prices", TV { cat: 2, tool: 21, title: "عملات ودهب".into(),
+                lines: vec![("الدولار".into(), "50.25 جنيه".into()), ("اليورو".into(), "54.10 جنيه".into()), ("الريال السعودي".into(), "13.40 جنيه".into()), ("جرام دهب 21".into(), "3,450 جنيه".into())],
+                hint: "سعر تنبيه للدولار بالجنيه".into(),
+                buttons: vec![Btn::lit(2101, "تحديث الأسعار"), Btn::new(2102, "حط التنبيه"), Btn::new(2103, "شيل التنبيه")], ..Default::default() }));
+            v.push(("tools-shelf", TV { cat: 3, tool: 30, title: "رف الملفات".into(),
+                lines: vec![("ملف".into(), "تقرير.pdf".into()), ("ملف".into(), "صورة.png".into()), ("على الرف".into(), "2 ملف".into())],
+                buttons: vec![Btn::lit(3001, "اختيار ملفات"), Btn::new(3002, "ضغط ZIP"), Btn::new(3003, "فك ضغط"), Btn::new(3004, "فضّي الرف")], ..Default::default() }));
+            v.push(("tools-habits", TV { cat: 4, tool: 42, title: "متابعة العادات".into(),
+                lines: vec![("رياضة".into(), "سلسلة 6 يوم · اتعملت النهارده ✓".into()), ("قراءة".into(), "سلسلة 3 يوم".into())],
+                hint: "عادة جديدة (رياضة، قراءة…)".into(),
+                buttons: vec![Btn::new(4200, "عملتها 1"), Btn::new(4201, "عملتها 2"), Btn::lit(4210, "إضافة عادة")], ..Default::default() }));
+            v
+        };
+        for (name, tv) in panels {
+            let f = Facts { tab: TOOLS, tools: tv, ..none.clone() };
+            let fr = Frame { tabs: tab_looks(TOOLS), ..opened(0.0) };
+            let mut scene = Scene::new();
+            scene.set_glass(Some(glass.clone()));
+            scene.set_art(art.clone());
+            s.at.set((0, 0));
+            scene.draw(&kit, &s, &fr, &f, &Touch::default())?;
+            kit.write_png(&format!("{out}/{name}.png"), &Pixels { w: s.w as usize, h: s.h as usize, px: s.pixels().to_vec() })?;
         }
     }
     crate::theme::set("liquid");

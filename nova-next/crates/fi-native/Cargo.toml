@@ -1,6 +1,6 @@
 [package]
 name = "fi-native"
-version = "3.6.63"
+version = "3.6.64"
 edition = "2021"
 publish = false
 # the exe's icon and version
@@ -28,6 +28,8 @@ sha2 = "0.10"
 # (3.6.59) paid themes carry WebP figures; Windows only decodes WebP with an optional
 # codec pack, so the island decodes it itself (pure Rust, no system codec needed)
 image-webp = "0.2"
+# (3.6.64) merging PDFs in the Tools tab
+lopdf = { version = "0.34", default-features = false, features = ["nom_parser"] }
 # (3.6.52) the Quran radio's sound is played by the app itself (rodio), as in nova-app.
 # Both decoders are a standing invariant: without AAC, Sharjah and Kuwait never play.
 rodio = { version = "0.19", default-features = false, features = ["symphonia-mp3", "symphonia-aac"] }

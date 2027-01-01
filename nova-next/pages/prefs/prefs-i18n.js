@@ -202,6 +202,7 @@
     'Open on click only': 'الفتح بالضغط بس',
     'The island no longer opens when the mouse passes over it; a click still opens it': 'الجزيرة ما تتفتحش لما الماوس يعدي عليها، والضغط عليها بيفتحها زي ما هو',
     'Pro': 'برو',
+    'Tools': 'أدوات',
     'Licence and source': 'الترخيص والمصدر',
     'Published and developed by Ahmed Rabie, built on Nova Island.': 'الناشر والمطوّر: أحمد رابي. مبني على Nova Island.',
     'The base is Nova Island, with its own copyright and licence. The additions and modifications are (c) 2026 Ahmed Rabie.': 'الأساس هو Nova Island، وحقوقه ورخصته بتاعته. الإضافات والتعديلات © 2026 أحمد رابي.',
