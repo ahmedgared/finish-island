@@ -251,22 +251,6 @@ impl App {
                 self.facts.apps.set_running(&v["running"]);
                 self.dirty = true;
             }
-            "prices" => self.prices_arrived(now, v),
-            "shelf-files" => {
-                if let Some(a) = v.as_array() {
-                    self.tools.shelf.extend(a.iter().filter_map(|x| x.as_str().map(PathBuf::from)).filter(|f| f.is_file()));
-                    self.tool_msg("اتحطت على الرف");
-                }
-            }
-            "tool-msg" => {
-                let msg = v.as_str().unwrap_or("").to_string();
-                if let Some(hex) = msg.strip_prefix("COLOR:") {
-                    self.put_copy(hex);
-                    self.tool_msg(format!("اللون {hex} — اتنسخ"));
-                } else {
-                    self.tool_msg(msg);
-                }
-            }
             "mini" => {
                 self.popping = false;
                 if *v == true {

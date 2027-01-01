@@ -1,3 +1,16 @@
+## 3.6.66 — حذف تبويب «أدوات» وترتيب التبويبات حسب الأهمية
+
+أحمد طلب حذف تبويب «أدوات» خالص، فاتشال بالكامل: التبويب ولوحاته واختصار Ctrl+Alt+T واختياره من الإعدادات. كتم المايك Ctrl+Alt+K لسه شغال زي ما هو في تبويب الصوت، وصوت كل برنامج وتبديل السماعة والمايك مكانهم، وإصلاح الكتابة في الخانات (بحث التطبيقات، إضافة محطة، الملاحظات) زي ما هو.
+
+التبويبات الباقية اترتبت حسب الأهمية: الوسائط، راديو، الصلاة، التطبيقات، الصوت، برو، المؤقت، النظام، ملاحظات، الحافظة، الماتشات، التنبيهات. واختيارات إظهار التبويبات في الإعدادات اترتبت بنفس الترتيب.
+
+**بصراحة:** محتاج تجربته على جهازك: افتح الجزيرة وشوف ترتيب التبويبات، واتأكد إن مفيش «أدوات»، وإن الصوت وبعده برو، وجرّب كتم المايك Ctrl+Alt+K والكتابة في بحث التطبيقات.
+
+### English
+3.6.66 removes the Tools tab entirely at Ahmed's request: the tab, its panels, the Ctrl+Alt+T hotkey and its Settings switch are gone. Mic mute (Ctrl+Alt+K), per-app sound and speaker/mic switching stay in the Sound tab, and the text-input keyboard fix stays for apps search, add-station and notes. Remaining tabs are ordered by importance: Media, Radio, Prayer, Apps, Sound, Pro, Timer, System, Notes, Clipboard, Matches, Alerts; Settings tab switches follow the same order.
+
+---
+
 ## 3.6.65 — الكتابة في خانات الجزيرة اشتغلت
 
 أحمد جرّب «تصحيح اللغة» وقال «مش راضي يكتب حاجة». السبب: الجزيرة نافذة مش بتتنشّط (NOACTIVATE)، وويندوز كان بيرفض يدّيها الكيبورد بالطريقة العادية، فكل حرف كان بيروح للبرنامج اللي وراها، والجزيرة كانت بتلغي وضع الكتابة بعد أجزاء من الثانية.

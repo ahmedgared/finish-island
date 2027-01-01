@@ -21,13 +21,12 @@ use windows::{
     },
 };
 
-use crate::{ai, call, picker, tools_tab, closed::Face, fx, game, inbox, theme, banners, blur, settings, card, card::Card, grab, lists::{self, Key, Lists}, matches::{self, Matches}, mini, motion::*, names, paint::*, phone, prayer, prayer::Prayer, pro_tab, radio_tab, record::{self, Take}, scene::*, startup, sound::{self, Ask, Told}, song, song::Song, system, timer::{self, Done, Timer}, tray::{self, Pick}};
+use crate::{ai, call, picker, closed::Face, fx, game, inbox, theme, banners, blur, settings, card, card::Card, grab, lists::{self, Key, Lists}, matches::{self, Matches}, mini, motion::*, names, paint::*, phone, prayer, prayer::Prayer, pro_tab, radio_tab, record::{self, Take}, scene::*, startup, sound::{self, Ask, Told}, song, song::Song, system, timer::{self, Done, Timer}, tray::{self, Pick}};
 
 mod alerts;
 mod from_phone;
 mod new_version;
 mod month;
-mod tools;
 use alerts::*;
 use from_phone::Phone;
 
@@ -442,8 +441,11 @@ fn apply_tab_switches(facts: &mut Facts, f: &Features) {
     facts.hidden[4] = !f.bool("tabSystem");
     facts.hidden[APPS] = !f.bool("tabApps");
     facts.hidden[PRO] = !f.bool("tabPro");
-    facts.hidden[TOOLS] = !f.bool("tabTools");
     facts.hide_clock = !f.bool("slideClock");
+    // (3.6.66) a saved Tools tab (index 12) no longer exists: fall back to Media
+    if facts.tab >= TABS {
+        facts.tab = 0;
+    }
     if facts.hidden[facts.tab] {
         facts.tab = (0..TABS).find(|i| !facts.hidden[*i]).unwrap_or(0);
     }
@@ -701,8 +703,6 @@ struct App {
     game: (isize, Option<game::Over>),
     /// the user's own days counted down to
     days: Vec<timer::Day>,
-    /// (3.6.64) the Tools tab state
-    tools: tools::ToolsState,
     /// the reminders still to come before any is repeated
     bag: Vec<card::Item>,
     /// when the next one is due, ms since 1970
@@ -915,7 +915,7 @@ pub(crate) fn copy_text(hwnd: HWND, s: &str) -> Result<()> {
 }
 
 /// The shortcuts' numbers and letters, with Ctrl+Alt: the island, a note, the microphone, the recorder.
-const KEYS: [(i32, char); 5] = [(1, 'I'), (2, 'N'), (3, 'K'), (4, 'R'), (5, 'T')];
+const KEYS: [(i32, char); 4] = [(1, 'I'), (2, 'N'), (3, 'K'), (4, 'R')];
 
 /// AltGr is Ctrl+Alt to Windows, and on some keyboards it writes a letter with one of these keys (ń, í).
 fn writes(key: char, layout: HKL) -> bool {
@@ -1016,8 +1016,6 @@ pub fn run(trial: Trial) -> Result<()> {
             let _ = RegisterHotKey(Some(hwnd), 2, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 'N' as u32);
             let _ = RegisterHotKey(Some(hwnd), 3, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 'K' as u32);
             let _ = RegisterHotKey(Some(hwnd), 4, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 'R' as u32);
-            // Ctrl+Alt+T: one tasbih count from anywhere (3.6.64)
-            let _ = RegisterHotKey(Some(hwnd), 5, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 'T' as u32);
             windows::Win32::UI::Shell::DragAcceptFiles(hwnd, true);
         }
 
@@ -1054,14 +1052,13 @@ pub fn run(trial: Trial) -> Result<()> {
         known.follow(matches::Follow::load(&Store::new(dir.clone())));
         // a new version is looked for a minute after start
         let first_look = Duration::from_secs(if trial.hidden { 2 } else { 60 });
-        let tools_state = tools::ToolsState::load(&dir);
         let mut app = App {
             hwnd, trial, times: Vec::new(), sent: Vec::new(), place, kit, s, scene: Scene::new(), m: Moves::new(), tx, system, glass, sound, sound_at: now, vol_due: None, app_due: None, vol_sent: now, slide: None,
             seen, seen_now: (false, true, false), bright_due: None, bright_sent: now, bright_until: now, hot_at: None,
             lists: Lists::load(Store::new(dir.clone()), Store::new(dir.clone())), copies: None, blinked: now, half: 0, month: None, noting: false, keys_from: 0, keys_since: now,
             song: Song::default(), song_at: now, play_lock: None, facts, vol_until: now, vol_known: false, lines: Vec::new(), seek: None, down: None, over: None,
             mode: Mode::Idle, shrinking: false, active: false, hover: false, out_at: None, pinned: false, screened: false, aside: false, inside: None, pace: Pace::default(), lit_last: Vec::new(), lit_only: false, look: now, closing: false, far: true, line: false, line_off: None, browser: None, full: true, covered: true, recording: false, take: None, phone: None, front: 0, shown: false,
-            days: timer::load(&dir), tools: tools_state, timer: Timer::default(), alarm: None, shaken: None, party: None, ai: ai::Ai::new(), ai_view: None, ai_rings: false, game: (0, None),
+            days: timer::load(&dir), timer: Timer::default(), alarm: None, shaken: None, party: None, ai: ai::Ai::new(), ai_view: None, ai_rings: false, game: (0, None),
             dir, features, prayer: None, looked: now_ms() - 60e3, toast_until: None, adhan: None, cal_url: String::new(), calendar: None, meetings: Meetings::default(), matches: known, zone: nova_prayer::icu::default_zone(), times_file: None, act: None, note_h: 0.0, heard: Heard::default(), focused: false, held_back: 0, count: Default::default(), news: false, notes: None, ctx, weather, plugins, apps, picker: None, dots, peek_until: None, bag: Vec::new(), remind_at: 0.0, card: None, card_h: 140.0, card_cursor: (0.0, 0.0), counted: now, copied_until: None, oops_until: None, popping: false, away: false, press: None, touch: false, swipe: None, roll: Roll(0, now), rest: None, vol_shown: None, grab: (0.0, 0.0), leave: false,
             glass_asked: false, glass_at: None, front_glass: Vec::new(), next_glass: Vec::new(), fade: 0,
             start: now, dirty: true, moved: false, update: None, update_at: now + first_look, ask_at: now, updating: false, install_now: false, boost_until: None, under: None, fx: Moving { t: 3.0, age: 0.0, rate: 0.0, beat: fx::Beat::default(), at: now }, over_fx: None, fx_first: None, lifting: None, drawn_bar: (0, 0), drawn_at: now, reach: RECT::default(), layout: HKL::default(), failed: 0,
@@ -1496,7 +1493,6 @@ impl App {
             }
         }
         self.hear(now);
-        self.tools_second(now);
         self.radio_look();
         self.look_for_update(now);
         self.tell_count(now);
@@ -1714,10 +1710,6 @@ impl App {
     }
 
     fn toast(&mut self, now: Instant, t: Toast, ms: u64) {
-        // (3.6.64) presentation mode: no island alerts while he shares his screen
-        if self.tools.presentation && !self.trial.hidden {
-            return;
-        }
         if self.trial.hidden {
             self.sent.push(format!("toast {} / {}", t.label, t.value));
         }
@@ -1997,39 +1989,6 @@ impl App {
                 _ => return,
             }
             self.dirty = true;
-            return;
-        }
-        if self.facts.tab == TOOLS {
-            let held = |k: VIRTUAL_KEY| unsafe { GetKeyState(k.0 as i32) } < 0;
-            let (ctrl, shift) = (held(VK_CONTROL) && !held(VK_MENU), held(VK_SHIFT));
-            let back = rtl(&self.facts.lists.write.text);
-            match vk {
-                VK_BACK => self.facts.lists.write.key(Key::Back, false),
-                VK_DELETE => self.facts.lists.write.key(Key::Delete, false),
-                VK_LEFT => self.facts.lists.write.key(if back { Key::Right } else { Key::Left }, shift),
-                VK_RIGHT => self.facts.lists.write.key(if back { Key::Left } else { Key::Right }, shift),
-                VK_HOME => self.facts.lists.write.key(Key::Home, shift),
-                VK_END => self.facts.lists.write.key(Key::End, shift),
-                VK_A if ctrl => self.facts.lists.write.all(),
-                VK_V if ctrl => self.facts.lists.write.insert(&nova_sys::clip::read_text(), NOTE_LENGTH),
-                VK_C | VK_X if ctrl && !self.facts.lists.write.selected().is_empty() => {
-                    let text = self.facts.lists.write.text[self.facts.lists.write.selected()].to_string();
-                    if vk == VK_X {
-                        self.facts.lists.write.insert("", NOTE_LENGTH);
-                    }
-                    self.put_copy(&text);
-                }
-                VK_ESCAPE => self.type_here(now, false),
-                VK_RETURN => {
-                    // Enter presses the panel's first lit button
-                    if let Some(b) = self.facts.tools.buttons.iter().find(|b| b.lit).map(|b| b.id) {
-                        self.tool_btn(now, b);
-                    }
-                }
-                _ => return,
-            }
-            (self.facts.lists.caret, self.blinked, self.dirty) = (true, now, true);
-            self.show_tools();
             return;
         }
         let held = |k: VIRTUAL_KEY| unsafe { GetKeyState(k.0 as i32) } < 0;
@@ -2860,7 +2819,7 @@ impl App {
                     self.type_here(now, true);
                     self.facts.timer.form.go(i);
                     self.dirty = true;
-                } else if matches!(self.down, Some(Target::ToolInput | Target::AppsSearch)) {
+                } else if matches!(self.down, Some(Target::AppsSearch)) {
                     // take the keyboard on the press itself, while the user's
                     // gesture is fresh — not on release (3.6.65)
                     self.type_here(now, true);
@@ -3042,7 +3001,6 @@ impl App {
                     _ => self.menu(),
                 }
             }
-            WM_HOTKEY if m.wParam.0 == 5 => self.tasbih_count(),
             WM_HOTKEY if m.wParam.0 == 4 => self.record(now),
             WM_HOTKEY if m.wParam.0 == 3 => self.ask(Ask::Mic),
             WM_HOTKEY if m.wParam.0 == 2 => {
@@ -3189,15 +3147,7 @@ impl App {
             }
             WM_DROPFILES => {
                 let files = dropped(m.wParam);
-                // (3.6.64) dropped on the Tools tab: onto the shelf; elsewhere, to the phone as before
-                if self.facts.tab == TOOLS && self.mode == Mode::Open {
-                    self.tools.shelf.extend(files.into_iter().filter(|f| f.is_file()));
-                    self.tools.tool = 30;
-                    self.tools.cat = 3;
-                    self.tool_msg("اتحطت على الرف");
-                } else {
-                    self.to_phone(now, files);
-                }
+                self.to_phone(now, files);
             }
             MENU => self.menu(),
             WOKE => self.catch_up(),
@@ -3609,21 +3559,6 @@ impl App {
             Target::ProSettings => self.open_settings_at(Some("pro")),
             Target::ProSite => self.open_accounts_site(),
             Target::ProRefresh => self.refresh_pro(),
-            Target::ToolCat(i) => {
-                self.tools.cat = i;
-                self.tools.tool = 0;
-                self.show_tools();
-                self.dirty = true;
-            }
-            Target::ToolPick(id) => self.tool_pick(now, id),
-            Target::ToolBtn(id) => self.tool_btn(now, id),
-            Target::ToolBack => {
-                self.tools.tool = 0;
-                self.type_here(now, false);
-                self.show_tools();
-                self.dirty = true;
-            }
-            Target::ToolInput => self.type_here(now, true),
             Target::PopOut => self.pop_out(now),
             _ => {}
         }
@@ -3761,6 +3696,8 @@ impl App {
     }
 
     fn select(&mut self, now: Instant, tab: usize) {
+        // (3.6.66) a saved Tools tab no longer exists: fall back to Media
+        let tab = if tab >= TABS { 0 } else { tab };
         if tab != self.facts.tab {
             self.leave_alerts();
             (self.facts.tab, self.dirty) = (tab, true);
@@ -3778,9 +3715,6 @@ impl App {
             }
             if tab == PRO {
                 self.refresh_pro();
-            }
-            if tab == TOOLS {
-                self.show_tools();
             }
             self.m.tab(now, tab);
             self.sound_at = now - LOOK_EVERY;
