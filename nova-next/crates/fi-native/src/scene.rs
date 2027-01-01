@@ -3675,8 +3675,9 @@ impl Scene {
             self.to_right(kit, s, &big, fnt, at, y, 0.0, WHITE)?;
             y += 46.0;
         }
+        let lines_top = tool_input(left, v).map_or(204.0, |b| b.y - 22.0);
         for (label, value) in v.lines.iter().take(6) {
-            if y > 196.0 {
+            if y > lines_top {
                 break;
             }
             let lx = if v.compass.is_some() { left + 148.0 } else { left };
@@ -3684,9 +3685,9 @@ impl Scene {
             self.to_right(kit, s, &label, font(12.5, 600), right, y, 0.0, SOFT)?;
             if !value.is_empty() {
                 let value = kit.cut(value, font(12.5, 700), right - lx - kit.measure(&label, font(12.5, 600)) - 24.0, 1);
-                s.text(kit, &value, font(12.5, 700), lx, y, 0.0, 1000.0, false, WHITE)?;
+                self.text_left(kit, s, &value, font(12.5, 700), lx, y, 0.0, WHITE)?;
             }
-            y += 23.0;
+            y += 21.0;
         }
         if let Some(b) = tool_input(left, v) {
             panel(kit, s, b, 14.0)?;
